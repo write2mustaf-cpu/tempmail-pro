@@ -16,16 +16,13 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
-        app:cardCornerRadius="20dp"
-        app:cardElevation="0dp"
-        app:strokeColor="?attr/colorOutlineVariant"
-        app:strokeWidth="1dp">
+        style="@style/Widget.TempMailPro.Card.Outlined">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="18dp">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -68,7 +65,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/newAddressButton"
-                    style="@style/Widget.Material3.Button.TextButton"
+                    style="@style/Widget.TempMailPro.Button.Tonal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/new_address"
@@ -76,7 +73,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/shareButton"
-                    style="@style/Widget.Material3.Button.TextButton"
+                    style="@style/Widget.TempMailPro.Button.Outlined"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/share_address"
@@ -87,7 +84,7 @@
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/searchLayout"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        style="@style/Widget.TempMailPro.TextField"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
@@ -177,6 +174,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/retryButton"
+                style="@style/Widget.TempMailPro.Button"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
