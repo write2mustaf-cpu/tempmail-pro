@@ -15,14 +15,14 @@
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
+        android:layout_marginHorizontal="@dimen/space_screen"
         style="@style/Widget.TempMailPro.Card.Outlined">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="@dimen/space_card">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -45,13 +45,13 @@
                     android:fontFamily="monospace"
                     android:text="@string/loading"
                     android:textIsSelectable="true"
-                    android:textSize="17sp"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
                     android:textStyle="bold" />
 
                 <ImageButton
                     android:id="@+id/copyButton"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:layout_width="@dimen/touch_target"
+                    android:layout_height="@dimen/touch_target"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/copy_address"
                     android:src="@drawable/ic_copy" />
@@ -87,7 +87,7 @@
         style="@style/Widget.TempMailPro.TextField"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
+        android:layout_marginHorizontal="@dimen/space_screen"
         android:layout_marginTop="12dp"
         app:endIconMode="clear_text"
         app:hintEnabled="false"

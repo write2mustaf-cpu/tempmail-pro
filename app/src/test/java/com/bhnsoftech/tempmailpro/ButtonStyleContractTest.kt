@@ -38,7 +38,7 @@ class ButtonStyleContractTest {
     fun baseButtonOwnsTheGeometry() {
         val base = style("Widget.TempMailPro.Button")
         assertEquals("@style/ShapeAppearance.TempMailPro.Button", base.item("shapeAppearance"))
-        assertEquals("48dp", base.item("android:minHeight"))
+        assertEquals("@dimen/touch_target", base.item("android:minHeight"))
         assertEquals("20dp", base.item("android:paddingStart"))
         assertEquals("20dp", base.item("android:paddingEnd"))
         assertEquals("0dp", base.item("android:insetTop"))
@@ -47,8 +47,8 @@ class ButtonStyleContractTest {
     }
 
     @Test
-    fun cornersAreSixteenDp() {
-        assertEquals("16dp", style("ShapeAppearance.TempMailPro.Button").item("cornerSize"))
+    fun cornersComeFromTheSharedToken() {
+        assertEquals("@dimen/corner_button", style("ShapeAppearance.TempMailPro.Button").item("cornerSize"))
     }
 
     @Test

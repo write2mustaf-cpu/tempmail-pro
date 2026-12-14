@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="space_screen">16dp</dimen>
+    <dimen name="space_card">20dp</dimen>
+    <dimen name="space_row">16dp</dimen>
+    <dimen name="space_row_vertical">12dp</dimen>
+    <dimen name="touch_target">48dp</dimen>
+    <dimen name="corner_card">24dp</dimen>
+    <dimen name="corner_button">16dp</dimen>
+</resources>

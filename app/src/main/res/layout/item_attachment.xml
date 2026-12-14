@@ -11,10 +11,10 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="10dp"
+        android:paddingStart="@dimen/space_row"
+        android:paddingTop="@dimen/space_row_vertical"
         android:paddingEnd="8dp"
-        android:paddingBottom="10dp">
+        android:paddingBottom="@dimen/space_row_vertical">
 
         <ImageView
             android:layout_width="20dp"
@@ -47,8 +47,8 @@
 
         <ImageButton
             android:id="@+id/download"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/download"
             android:src="@drawable/ic_download" />
