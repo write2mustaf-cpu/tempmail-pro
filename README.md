@@ -5,11 +5,11 @@
 ### صندوق بريد مؤقت على أندرويد — بلا إعلانات، بلا متتبّعات، بلا حساب
 
 [![Android CI](https://github.com/write2mustaf-cpu/tempmail-pro/actions/workflows/android.yml/badge.svg)](https://github.com/write2mustaf-cpu/tempmail-pro/actions/workflows/android.yml)
-[![Release](https://img.shields.io/github/v/release/write2mustaf-cpu/tempmail-pro?label=%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1&color=2ea043)](../../releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/write2mustaf-cpu/tempmail-pro/total?label=%D8%A7%D9%84%D8%AA%D9%86%D8%B2%D9%8A%D9%84%D8%A7%D8%AA&color=1f6feb)](../../releases)
-[![License](https://img.shields.io/badge/%D8%A7%D9%84%D8%AA%D8%B1%D8%AE%D9%8A%D8%B5-Free%20License%201.0-blueviolet)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/write2mustaf-cpu/tempmail-pro?label=release&color=2ea043)](../../releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/write2mustaf-cpu/tempmail-pro/total?label=downloads&color=1f6feb)](../../releases)
+[![License](https://img.shields.io/badge/license-Free%20License%201.0-blueviolet)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-8.1%2B-3ddc84?logo=android&logoColor=white)](https://developer.android.com)
-[![Languages](https://img.shields.io/badge/%D8%A7%D9%84%D9%84%D8%BA%D8%A7%D8%AA-AR%20%7C%20EN%20%7C%20RU-orange)](#)
+[![Languages](https://img.shields.io/badge/languages-AR%20%7C%20EN%20%7C%20RU-orange)](#)
 
 **[⬇️ تحميل أحدث نسخة](../../releases/latest)** &nbsp;·&nbsp; **[📦 كل الإصدارات](../../releases)** &nbsp;·&nbsp; **[📢 قناة التحديثات](https://t.me/SourceForging)** &nbsp;·&nbsp; **[💬 الدعم](https://t.me/+ZXt8aHvs5ok2ZjM0)**
 
