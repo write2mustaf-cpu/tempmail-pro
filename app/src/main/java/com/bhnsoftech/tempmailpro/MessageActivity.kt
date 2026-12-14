@@ -1,5 +1,7 @@
 package com.bhnsoftech.tempmailpro
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -18,7 +20,9 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
 import java.io.File
 import java.util.concurrent.Executors
@@ -32,6 +36,9 @@ class MessageActivity : AppCompatActivity() {
     private lateinit var toView: TextView
     private lateinit var dateView: TextView
     private lateinit var bodyView: TextView
+    private lateinit var actions: LinearLayout
+    private lateinit var copyCodeButton: MaterialButton
+    private lateinit var openLinkButton: MaterialButton
     private lateinit var attachmentsTitle: TextView
     private lateinit var attachmentsLayout: LinearLayout
     private lateinit var progress: ProgressBar
@@ -39,6 +46,8 @@ class MessageActivity : AppCompatActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var messageId: String = ""
+    private var codeToCopy: String = ""
+    private var linkToOpen: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,6 +65,11 @@ class MessageActivity : AppCompatActivity() {
         toView = findViewById(R.id.to)
         dateView = findViewById(R.id.date)
         bodyView = findViewById(R.id.body)
+        actions = findViewById(R.id.actions)
+        copyCodeButton = findViewById(R.id.copyCode)
+        openLinkButton = findViewById(R.id.openLink)
+        copyCodeButton.setOnClickListener { copyCode() }
+        openLinkButton.setOnClickListener { openLink() }
         attachmentsTitle = findViewById(R.id.attachmentsTitle)
         attachmentsLayout = findViewById(R.id.attachments)
         progress = findViewById(R.id.progress)
@@ -133,6 +147,7 @@ class MessageActivity : AppCompatActivity() {
         }
         bodyView.text = body
         bodyView.movementMethod = LinkMovementMethod.getInstance()
+        setupQuickActions(detail)
 
         if (detail.attachments.isNotEmpty()) {
             attachmentsTitle.visibility = View.VISIBLE
@@ -143,6 +158,35 @@ class MessageActivity : AppCompatActivity() {
             )
             attachmentsLayout.removeAllViews()
             detail.attachments.forEach { addAttachmentRow(it) }
+        }
+    }
+
+    private fun setupQuickActions(detail: MailDetail) {
+        val plain = if (detail.text.isNotBlank()) {
+            detail.text
+        } else {
+            Html.fromHtml(detail.html, Html.FROM_HTML_MODE_COMPACT).toString()
+        }
+        codeToCopy = CODE_REGEX.find(plain)?.value.orEmpty()
+        linkToOpen = LINK_REGEX.find(plain)?.value?.trimEnd('.', ',', ')', ']', '>', '"').orEmpty()
+        copyCodeButton.visibility = if (codeToCopy.isEmpty()) View.GONE else View.VISIBLE
+        openLinkButton.visibility = if (linkToOpen.isEmpty()) View.GONE else View.VISIBLE
+        actions.visibility = if (codeToCopy.isEmpty() && linkToOpen.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun copyCode() {
+        if (codeToCopy.isEmpty()) return
+        val clipboard = getSystemService(ClipboardManager::class.java)
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.copy_code), codeToCopy))
+        snackbar(getString(R.string.code_copied))
+    }
+
+    private fun openLink() {
+        if (linkToOpen.isEmpty()) return
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, linkToOpen.toUri()))
+        } catch (e: Exception) {
+            snackbar(getString(R.string.open_failed))
         }
     }
 
@@ -237,5 +281,7 @@ class MessageActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_ID = "extra_id"
         private const val CACHE_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
+        private val CODE_REGEX = Regex("""(?<!\d)\d{4,8}(?!\d)""")
+        private val LINK_REGEX = Regex("""https?://[^\s<>"]+""")
     }
 }

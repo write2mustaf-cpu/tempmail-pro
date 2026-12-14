@@ -97,4 +97,7 @@
         <item quantity="many">%1$d вложений</item>
         <item quantity="other">%1$d вложения</item>
     </plurals>
+    <string name="copy_code">Копировать код</string>
+    <string name="open_link">Открыть ссылку</string>
+    <string name="code_copied">Код скопирован</string>
 </resources>

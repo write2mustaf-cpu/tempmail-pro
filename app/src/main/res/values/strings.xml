@@ -91,4 +91,7 @@
         <item quantity="one">%1$d attachment</item>
         <item quantity="other">%1$d attachments</item>
     </plurals>
+    <string name="copy_code">Copy code</string>
+    <string name="open_link">Open link</string>
+    <string name="code_copied">Code copied</string>
 </resources>

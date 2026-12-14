@@ -103,4 +103,7 @@
         <item quantity="many">%1$d مرفقًا</item>
         <item quantity="other">%1$d مرفق</item>
     </plurals>
+    <string name="copy_code">نسخ الرمز</string>
+    <string name="open_link">فتح الرابط</string>
+    <string name="code_copied">تم نسخ الرمز</string>
 </resources>
