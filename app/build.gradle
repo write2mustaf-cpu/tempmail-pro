@@ -11,8 +11,8 @@ android {
         applicationId "com.bhnsoftech.tempmailpro"
         minSdk 26
         targetSdk 36
-        versionCode 10
-        versionName "1.4.4"
+        versionCode 11
+        versionName "1.4.5"
         resourceConfigurations += ["en", "ar", "ru"]
     }
 
@@ -54,6 +54,7 @@ android {
     lint {
         lintConfig file("lint.xml")
     }
+
 }
 
 dependencies {
