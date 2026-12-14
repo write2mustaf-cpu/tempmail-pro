@@ -55,11 +55,15 @@
 
 <div align="center">
 
-| الوضع الفاتح | الوضع الداكن |
-| :---: | :---: |
-| <img src="assets/screens/about-light.png" width="340" alt="شاشة حول التطبيق — الوضع الفاتح"> | <img src="assets/screens/about-dark.png" width="340" alt="شاشة حول التطبيق — الوضع الداكن"> |
+| صندوق الوارد | الوضع الداكن | قراءة الرسالة |
+| :---: | :---: | :---: |
+| <img src="assets/screens/inbox-light.png" width="265" alt="صندوق الوارد"> | <img src="assets/screens/inbox-dark.png" width="265" alt="صندوق الوارد — الوضع الداكن"> | <img src="assets/screens/message-light.png" width="265" alt="قراءة الرسالة"> |
 
-<sub>مأخوذة من تخطيطات التطبيق نفسها بدقة 1080×2160</sub>
+| شاشة حول التطبيق — فاتح | شاشة حول التطبيق — داكن |
+| :---: | :---: |
+| <img src="assets/screens/about-light.png" width="330" alt="حول التطبيق — فاتح"> | <img src="assets/screens/about-dark.png" width="330" alt="حول التطبيق — داكن"> |
+
+<sub>لقطات من واجهة التطبيق نفسها بدقة 1080×2160، والرسائل الظاهرة بيانات تجريبية</sub>
 
 </div>
 
