@@ -63,6 +63,8 @@
 | :---: | :---: | :---: | :---: |
 | <img src="assets/screens/inbox-empty.png" width="238" alt="صندوق الوارد فارغ"> | <img src="assets/screens/inbox-error.png" width="238" alt="لا يوجد اتصال بالإنترنت"> | <img src="assets/screens/about-light.png" width="238" alt="حول التطبيق"> | <img src="assets/screens/about-dark.png" width="238" alt="حول التطبيق — الوضع الداكن"> |
 
+<img src="assets/screens/license-dialog.png" width="300" alt="نص الترخيص داخل التطبيق">
+
 <sub>لقطات من واجهة التطبيق نفسها بدقة 1080×2160 — العنوان والرسائل المعروضة بيانات تجريبية</sub>
 
 </div>
