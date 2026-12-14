@@ -1,0 +1,481 @@
+package com.bhnsoftech.tempmailpro
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
+import android.widget.EditText
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.snackbar.Snackbar
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.util.concurrent.Executors
+import kotlin.random.Random
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var prefs: Prefs
+    private lateinit var adapter: MessageAdapter
+    private lateinit var toolbar: MaterialToolbar
+    private lateinit var addressView: TextView
+    private lateinit var swipe: SwipeRefreshLayout
+    private lateinit var listView: RecyclerView
+    private lateinit var emptyView: View
+    private lateinit var emptyTitle: TextView
+    private lateinit var emptyHint: TextView
+    private lateinit var errorView: View
+    private lateinit var errorText: TextView
+    private lateinit var progress: ProgressBar
+    private lateinit var footer: TextView
+    private lateinit var searchInput: EditText
+
+    private val all = ArrayList<MailSummary>()
+    private val io = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private var loading = false
+    private var query = ""
+
+    private val autoRefreshTask = object : Runnable {
+        override fun run() {
+            if (prefs.autoRefresh) {
+                loadMessages(silent = true)
+                main.postDelayed(this, REFRESH_INTERVAL_MS)
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        prefs = Prefs(this)
+        AppCompatDelegate.setDefaultNightMode(prefs.nightMode)
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        EdgeToEdge.setup(this)
+
+        toolbar = findViewById(R.id.toolbar)
+        setSupportActionBar(toolbar)
+
+        addressView = findViewById(R.id.address)
+        swipe = findViewById(R.id.swipe)
+        listView = findViewById(R.id.list)
+        emptyView = findViewById(R.id.empty)
+        emptyTitle = findViewById(R.id.emptyTitle)
+        emptyHint = findViewById(R.id.emptyHint)
+        errorView = findViewById(R.id.errorView)
+        errorText = findViewById(R.id.errorText)
+        progress = findViewById(R.id.progress)
+        footer = findViewById(R.id.footer)
+        searchInput = findViewById(R.id.searchInput)
+
+        adapter = MessageAdapter(this) { summary -> openMessage(summary) }
+        listView.layoutManager = LinearLayoutManager(this)
+        listView.adapter = adapter
+
+        swipe.setOnRefreshListener { loadMessages(silent = false) }
+        findViewById<View>(R.id.retryButton).setOnClickListener { loadMessages(silent = false) }
+        findViewById<View>(R.id.copyButton).setOnClickListener { copyAddress() }
+        findViewById<View>(R.id.shareButton).setOnClickListener { shareAddress() }
+        findViewById<View>(R.id.newAddressButton).setOnClickListener { confirmNewAddress() }
+
+        searchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                query = s?.toString()?.trim().orEmpty()
+                applyFilter()
+            }
+        })
+
+        ensureAccount()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (prefs.hasAccount) loadMessages(silent = true)
+        main.removeCallbacks(autoRefreshTask)
+        if (prefs.autoRefresh) main.postDelayed(autoRefreshTask, REFRESH_INTERVAL_MS)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        main.removeCallbacks(autoRefreshTask)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        main.removeCallbacksAndMessages(null)
+        io.shutdownNow()
+    }
+
+    private fun ui(block: () -> Unit) {
+        main.post { if (!isFinishing && !isDestroyed) block() }
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.menu_main, menu)
+        return true
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        menu.findItem(R.id.action_auto_refresh)?.isChecked = prefs.autoRefresh
+        return super.onPrepareOptionsMenu(menu)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.action_refresh -> {
+                loadMessages(silent = false)
+                true
+            }
+            R.id.action_new_address -> {
+                confirmNewAddress()
+                true
+            }
+            R.id.action_change_domain -> {
+                chooseDomain()
+                true
+            }
+            R.id.action_auto_refresh -> {
+                val enabled = !prefs.autoRefresh
+                prefs.autoRefresh = enabled
+                item.isChecked = enabled
+                main.removeCallbacks(autoRefreshTask)
+                if (enabled) main.postDelayed(autoRefreshTask, REFRESH_INTERVAL_MS)
+                snackbar(getString(if (enabled) R.string.auto_refresh_on else R.string.auto_refresh_off))
+                true
+            }
+            R.id.action_language -> {
+                chooseLanguage()
+                true
+            }
+            R.id.action_theme -> {
+                chooseTheme()
+                true
+            }
+            R.id.action_delete_account -> {
+                confirmDeleteAccount()
+                true
+            }
+            R.id.action_about -> {
+                showAbout()
+                true
+            }
+            else -> super.onOptionsItemSelected(item)
+        }
+    }
+
+    private fun ensureAccount() {
+        if (prefs.hasAccount) {
+            addressView.text = prefs.address
+            loadMessages(silent = false)
+        } else {
+            createAccount(forceNew = false)
+        }
+    }
+
+    private fun createAccount(forceNew: Boolean) {
+        showProgress(true)
+        addressView.text = getString(R.string.creating)
+        val previousId = prefs.accountId
+        val previousToken = prefs.token
+        io.execute {
+            try {
+                if (forceNew && previousId != null && previousToken != null) {
+                    runCatching { Api.deleteAccount(previousToken, previousId) }
+                }
+                val domains = Api.domains()
+                if (domains.isEmpty()) throw IllegalStateException(getString(R.string.no_domains))
+                val chosenDomain = prefs.domain?.takeIf { domains.contains(it) } ?: domains.first()
+
+                var address = ""
+                var password = ""
+                var accountId = ""
+                var failure: Throwable? = null
+                for (attempt in 0 until 4) {
+                    address = randomLocalPart() + "@" + chosenDomain
+                    password = randomPassword()
+                    try {
+                        accountId = Api.createAccount(address, password)
+                        failure = null
+                        break
+                    } catch (e: ApiException) {
+                        failure = e
+                        if (e.status != 422) throw e
+                    }
+                }
+                failure?.let { throw it }
+
+                val token = Api.login(address, password)
+                prefs.saveAccount(address, password, accountId, token, chosenDomain)
+                ui {
+                    showProgress(false)
+                    addressView.text = address
+                    snackbar(getString(R.string.new_address_created))
+                    loadMessages(silent = false)
+                }
+            } catch (t: Throwable) {
+                ui {
+                    showProgress(false)
+                    addressView.text = prefs.address ?: getString(R.string.address_label)
+                    if (prefs.hasAccount) snackbar(describe(t)) else showError(getString(R.string.create_failed))
+                }
+            }
+        }
+    }
+
+    private fun loadMessages(silent: Boolean) {
+        if (loading || !prefs.hasAccount) {
+            swipe.isRefreshing = false
+            return
+        }
+        loading = true
+        if (!silent && all.isEmpty()) showProgress(true)
+        errorView.visibility = View.GONE
+
+        io.execute {
+            try {
+                val list = fetchMessages()
+                ui {
+                    loading = false
+                    swipe.isRefreshing = false
+                    showProgress(false)
+                    all.clear()
+                    all.addAll(list)
+                    applyFilter()
+                    updateSubtitle()
+                }
+            } catch (t: Throwable) {
+                ui {
+                    loading = false
+                    swipe.isRefreshing = false
+                    showProgress(false)
+                    if (silent && all.isNotEmpty()) snackbar(describe(t)) else showError(describe(t))
+                }
+            }
+        }
+    }
+
+    private fun fetchMessages(): List<MailSummary> = withFreshToken(prefs) { Api.messages(it) }
+
+    private fun applyFilter() {
+        val filtered = if (query.isBlank()) {
+            ArrayList(all)
+        } else {
+            all.filter { item ->
+                item.subject.contains(query, true) ||
+                    item.senderName.contains(query, true) ||
+                    item.senderAddress.contains(query, true) ||
+                    item.intro.contains(query, true)
+            }
+        }
+        adapter.submit(filtered)
+        val isEmpty = filtered.isEmpty()
+        emptyView.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        listView.visibility = if (isEmpty) View.INVISIBLE else View.VISIBLE
+        if (isEmpty) {
+            emptyTitle.text = getString(if (query.isBlank()) R.string.no_messages else R.string.no_results)
+            emptyHint.visibility = if (query.isBlank()) View.VISIBLE else View.GONE
+            if (query.isBlank()) emptyHint.text = getString(R.string.no_messages_hint)
+        }
+    }
+
+    private fun updateSubtitle() {
+        val unread = all.count { !it.seen }
+        toolbar.subtitle = when {
+            all.isEmpty() -> null
+            unread > 0 -> resources.getQuantityString(R.plurals.unread_count, unread, unread)
+            else -> resources.getQuantityString(R.plurals.messages_count, all.size, all.size)
+        }
+        footer.visibility = if (all.isEmpty()) View.GONE else View.VISIBLE
+        footer.text = resources.getQuantityString(R.plurals.messages_count, all.size, all.size)
+    }
+
+    private fun showProgress(visible: Boolean) {
+        progress.visibility = if (visible) View.VISIBLE else View.GONE
+        if (visible) {
+            emptyView.visibility = View.GONE
+            errorView.visibility = View.GONE
+            listView.visibility = View.INVISIBLE
+        }
+    }
+
+    private fun showError(message: String) {
+        errorText.text = message
+        errorView.visibility = View.VISIBLE
+        emptyView.visibility = View.GONE
+        listView.visibility = View.INVISIBLE
+    }
+
+    private fun copyAddress() {
+        val address = prefs.address ?: return
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("email", address))
+        snackbar(getString(R.string.copied))
+    }
+
+    private fun shareAddress() {
+        val address = prefs.address ?: return
+        val intent = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, address)
+        startActivity(Intent.createChooser(intent, getString(R.string.share_address)))
+    }
+
+    private fun confirmNewAddress() {
+        AlertDialog.Builder(this)
+            .setMessage(R.string.confirm_new_address)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.ok) { _, _ -> createAccount(forceNew = true) }
+            .show()
+    }
+
+    private fun confirmDeleteAccount() {
+        AlertDialog.Builder(this)
+            .setMessage(R.string.confirm_delete_account)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.delete) { _, _ ->
+                val token = prefs.token
+                val accountId = prefs.accountId
+                prefs.clearAccount()
+                all.clear()
+                adapter.submit(emptyList())
+                updateSubtitle()
+                if (token != null && accountId != null) {
+                    io.execute { runCatching { Api.deleteAccount(token, accountId) } }
+                }
+                snackbar(getString(R.string.account_deleted))
+                createAccount(forceNew = false)
+            }
+            .show()
+    }
+
+    private fun chooseDomain() {
+        io.execute {
+            try {
+                val domains = Api.domains()
+                ui {
+                    if (domains.isEmpty()) {
+                        snackbar(getString(R.string.no_domains))
+                        return@ui
+                    }
+                    val current = domains.indexOf(prefs.domain ?: "").coerceAtLeast(0)
+                    AlertDialog.Builder(this)
+                        .setTitle(R.string.change_domain)
+                        .setSingleChoiceItems(domains.toTypedArray(), current) { dialog, which ->
+                            dialog.dismiss()
+                            val picked = domains[which]
+                            if (picked != prefs.domain) {
+                                prefs.domain = picked
+                                createAccount(forceNew = true)
+                            }
+                        }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
+                }
+            } catch (t: Throwable) {
+                ui { snackbar(describe(t)) }
+            }
+        }
+    }
+
+    private fun chooseLanguage() {
+        val tags = arrayOf("", "ar", "en", "ru")
+        val labels = arrayOf(
+            getString(R.string.language_system),
+            getString(R.string.language_ar),
+            getString(R.string.language_en),
+            getString(R.string.language_ru)
+        )
+        val current = tags.indexOf(prefs.language).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.language)
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                dialog.dismiss()
+                val tag = tags[which]
+                if (tag != prefs.language) {
+                    prefs.language = tag
+                    LocaleSettings.apply(tag)
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun chooseTheme() {
+        val modes = intArrayOf(
+            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
+            AppCompatDelegate.MODE_NIGHT_NO,
+            AppCompatDelegate.MODE_NIGHT_YES
+        )
+        val labels = arrayOf(
+            getString(R.string.theme_system),
+            getString(R.string.theme_light),
+            getString(R.string.theme_dark)
+        )
+        val current = modes.indexOf(prefs.nightMode).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.theme)
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                dialog.dismiss()
+                prefs.nightMode = modes[which]
+                AppCompatDelegate.setDefaultNightMode(modes[which])
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showAbout() {
+        startActivity(Intent(this, AboutActivity::class.java))
+    }
+
+    private fun openMessage(item: MailSummary) {
+        val intent = Intent(this, MessageActivity::class.java)
+        intent.putExtra(MessageActivity.EXTRA_ID, item.id)
+        startActivity(intent)
+    }
+
+    private fun snackbar(message: String) {
+        Snackbar.make(findViewById(android.R.id.content), message, Snackbar.LENGTH_SHORT).show()
+    }
+
+    private fun describe(t: Throwable): String = when (t) {
+        is ApiException -> "${getString(R.string.error_generic)} (HTTP ${t.status})"
+        is UnknownHostException, is SocketTimeoutException, is ConnectException ->
+            getString(R.string.error_network)
+        else -> t.message?.takeIf { it.isNotBlank() } ?: getString(R.string.error_generic)
+    }
+
+    private fun randomLocalPart(): String {
+        val chars = "abcdefghijklmnopqrstuvwxyz0123456789"
+        val builder = StringBuilder("user")
+        repeat(8) { builder.append(chars[Random.nextInt(chars.length)]) }
+        return builder.toString()
+    }
+
+    private fun randomPassword(): String {
+        val chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%"
+        val builder = StringBuilder()
+        repeat(14) { builder.append(chars[Random.nextInt(chars.length)]) }
+        return builder.toString()
+    }
+
+    private companion object {
+        const val REFRESH_INTERVAL_MS = 15_000L
+    }
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Adaptive icons must live in a -v26 folder for AAPT2 even when minSdk is 26. -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+    <!-- Dependencies are pinned to the newest line that still supports compileSdk 36;
+         core 1.19+ and appcompat 1.9+ require AGP 9.1 with compileSdk 37. -->
+    <issue id="GradleDependency" severity="ignore" />
+</lint>

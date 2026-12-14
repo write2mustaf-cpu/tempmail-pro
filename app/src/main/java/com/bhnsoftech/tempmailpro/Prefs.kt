@@ -1,0 +1,103 @@
+package com.bhnsoftech.tempmailpro
+
+import android.content.Context
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.edit
+
+class Prefs(context: Context) {
+
+    private val sp = context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
+
+    var address: String?
+        get() = sp.getString(KEY_ADDRESS, null)
+        set(value) {
+            sp.edit { putString(KEY_ADDRESS, value) }
+        }
+
+    var password: String?
+        get() = secret(KEY_PASSWORD)
+        set(value) {
+            putSecret(KEY_PASSWORD, value)
+        }
+
+    var accountId: String?
+        get() = sp.getString(KEY_ACCOUNT_ID, null)
+        set(value) {
+            sp.edit { putString(KEY_ACCOUNT_ID, value) }
+        }
+
+    var token: String?
+        get() = secret(KEY_TOKEN)
+        set(value) {
+            putSecret(KEY_TOKEN, value)
+        }
+
+    var domain: String?
+        get() = sp.getString(KEY_DOMAIN, null)
+        set(value) {
+            sp.edit { putString(KEY_DOMAIN, value) }
+        }
+
+    var autoRefresh: Boolean
+        get() = sp.getBoolean(KEY_AUTO_REFRESH, true)
+        set(value) {
+            sp.edit { putBoolean(KEY_AUTO_REFRESH, value) }
+        }
+
+    var language: String
+        get() = sp.getString(KEY_LANGUAGE, "") ?: ""
+        set(value) {
+            sp.edit { putString(KEY_LANGUAGE, value) }
+        }
+
+    var nightMode: Int
+        get() = sp.getInt(KEY_NIGHT_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        set(value) {
+            sp.edit { putInt(KEY_NIGHT_MODE, value) }
+        }
+
+    val hasAccount: Boolean
+        get() = !address.isNullOrBlank() && !password.isNullOrBlank()
+
+    fun saveAccount(address: String, password: String, accountId: String, token: String, domain: String) {
+        sp.edit {
+            putString(KEY_ADDRESS, address)
+            putString(KEY_PASSWORD, Crypto.encrypt(password) ?: password)
+            putString(KEY_ACCOUNT_ID, accountId)
+            putString(KEY_TOKEN, Crypto.encrypt(token) ?: token)
+            putString(KEY_DOMAIN, domain)
+        }
+    }
+
+    fun clearAccount() {
+        sp.edit {
+            remove(KEY_ADDRESS)
+            remove(KEY_PASSWORD)
+            remove(KEY_ACCOUNT_ID)
+            remove(KEY_TOKEN)
+        }
+    }
+
+    private fun secret(key: String): String? {
+        val stored = sp.getString(key, null) ?: return null
+        return Crypto.decrypt(stored) ?: stored
+    }
+
+    private fun putSecret(key: String, value: String?) {
+        sp.edit {
+            if (value == null) remove(key) else putString(key, Crypto.encrypt(value) ?: value)
+        }
+    }
+
+    private companion object {
+        const val NAME = "tempmail_pro"
+        const val KEY_ADDRESS = "address"
+        const val KEY_PASSWORD = "password"
+        const val KEY_ACCOUNT_ID = "account_id"
+        const val KEY_TOKEN = "token"
+        const val KEY_DOMAIN = "domain"
+        const val KEY_AUTO_REFRESH = "auto_refresh"
+        const val KEY_LANGUAGE = "language"
+        const val KEY_NIGHT_MODE = "night_mode"
+    }
+}
