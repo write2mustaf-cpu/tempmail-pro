@@ -1,0 +1,52 @@
+name: بلاغ عن مشكلة
+description: أبلغ عن خلل في التطبيق ليساعدنا على إصلاحه
+title: "[مشكلة] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        شكرًا لمساعدتك في تحسين التطبيق. املأ الحقول التالية بدقة.
+  - type: input
+    id: version
+    attributes:
+      label: إصدار التطبيق
+      description: تجده في شاشة «حول التطبيق»
+      placeholder: "1.4.0"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: الجهاز ونظام أندرويد
+      placeholder: "Samsung A52 — Android 13"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: خطوات إعادة المشكلة
+      placeholder: |
+        1. افتح التطبيق
+        2. اضغط على ...
+        3. تظهر المشكلة
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: السلوك المتوقّع
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: السلوك الفعلي
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: لقطات شاشة أو ملاحظات إضافية
+    validations:
+      required: false

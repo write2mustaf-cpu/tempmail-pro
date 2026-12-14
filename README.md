@@ -9,7 +9,7 @@
 [![Downloads](https://img.shields.io/github/downloads/write2mustaf-cpu/tempmail-pro/total?label=downloads&color=1f6feb)](../../releases)
 [![License](https://img.shields.io/badge/license-Free%20License%201.0-blueviolet)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-8.1%2B-3ddc84?logo=android&logoColor=white)](https://developer.android.com)
-[![Languages](https://img.shields.io/badge/languages-AR%20%7C%20EN%20%7C%20RU-orange)](#)
+[![Languages](https://img.shields.io/badge/languages-AR%20%7C%20EN%20%7C%20RU-orange)](#لمحة-سريعة)
 
 **[⬇️ تحميل أحدث نسخة](../../releases/latest)** &nbsp;·&nbsp; **[📦 كل الإصدارات](../../releases)** &nbsp;·&nbsp; **[📢 قناة التحديثات](https://t.me/SourceForging)** &nbsp;·&nbsp; **[💬 الدعم](https://t.me/+ZXt8aHvs5ok2ZjM0)**
 
@@ -21,7 +21,7 @@
 
 ## لمحة سريعة
 
-| | |
+| البند | القيمة |
 | :--- | :--- |
 | **التطبيق** | بريد مؤقت برو — TempMail Pro |
 | **المنصة** | أندرويد 8.1 وأحدث (API 26+) |
@@ -53,7 +53,7 @@
 
 ## التثبيت
 
-1. نزّل ملف APK من [أحدث إصدار](../../releases/latest) — أو من مجلد [`dist/`](dist).
+1. نزّل ملف APK من [أحدث إصدار](../../releases/latest) — أو من مجلد [`dist/`](../../tree/main/dist).
 2. افتح الملف على هاتفك، وإن طلب النظام السماح بالتثبيت من هذا المصدر فوافق.
 3. شغّل التطبيق: سيُنشئ لك عنوانًا جاهزًا فورًا.
 
@@ -133,6 +133,7 @@ tempmail-pro/
 | 💬 مجموعة الدعم | [t.me/+ZXt8aHvs5ok2ZjM0](https://t.me/+ZXt8aHvs5ok2ZjM0) |
 | 📘 Facebook | [facebook.com/share/1DuqpyXuTa](https://www.facebook.com/share/1DuqpyXuTa/) |
 | ✉️ البريد الإلكتروني | [mwings740@gmail.com](mailto:mwings740@gmail.com) |
+| 🐞 الإبلاغ عن مشكلة | [فتح بلاغ في Issues](../../issues/new/choose) |
 | 💳 دعم شام كاش | `963793dbb5e910b81683981b2c8fd9f6` |
 
 ## الترخيص
