@@ -55,15 +55,13 @@
 
 <div align="center">
 
-| صندوق الوارد | الوضع الداكن | قراءة الرسالة | الرسالة — داكن |
-| :---: | :---: | :---: | :---: |
-| <img src="assets/screens/inbox-light.png" width="238" alt="صندوق الوارد"> | <img src="assets/screens/inbox-dark.png" width="238" alt="صندوق الوارد — الوضع الداكن"> | <img src="assets/screens/message-light.png" width="238" alt="قراءة الرسالة"> | <img src="assets/screens/message-dark.png" width="238" alt="الرسالة — الوضع الداكن"> |
+| صندوق الوارد | الوضع الداكن | قراءة الرسالة | الرسالة — داكن | المرفقات |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="assets/screens/inbox-light.png" width="196" alt="صندوق الوارد"> | <img src="assets/screens/inbox-dark.png" width="196" alt="صندوق الوارد — الوضع الداكن"> | <img src="assets/screens/message-light.png" width="196" alt="قراءة الرسالة"> | <img src="assets/screens/message-dark.png" width="196" alt="الرسالة — الوضع الداكن"> | <img src="assets/screens/message-attachments.png" width="196" alt="الرسالة مع المرفقات"> |
 
-| صندوق فارغ | لا يوجد اتصال | حول التطبيق | حول التطبيق — داكن |
-| :---: | :---: | :---: | :---: |
-| <img src="assets/screens/inbox-empty.png" width="238" alt="صندوق الوارد فارغ"> | <img src="assets/screens/inbox-error.png" width="238" alt="لا يوجد اتصال بالإنترنت"> | <img src="assets/screens/about-light.png" width="238" alt="حول التطبيق"> | <img src="assets/screens/about-dark.png" width="238" alt="حول التطبيق — الوضع الداكن"> |
-
-<img src="assets/screens/license-dialog.png" width="300" alt="نص الترخيص داخل التطبيق">
+| صندوق فارغ | لا يوجد اتصال | حول التطبيق | حول التطبيق — داكن | نص الترخيص |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="assets/screens/inbox-empty.png" width="196" alt="صندوق الوارد فارغ"> | <img src="assets/screens/inbox-error.png" width="196" alt="لا يوجد اتصال بالإنترنت"> | <img src="assets/screens/about-light.png" width="196" alt="حول التطبيق"> | <img src="assets/screens/about-dark.png" width="196" alt="حول التطبيق — الوضع الداكن"> | <img src="assets/screens/license-dialog.png" width="196" alt="نص الترخيص"> |
 
 <sub>لقطات من واجهة التطبيق نفسها بدقة 1080×2160 — العنوان والرسائل المعروضة بيانات تجريبية</sub>
 

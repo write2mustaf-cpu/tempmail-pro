@@ -13,7 +13,7 @@
         android:backgroundTint="?attr/colorPrimaryContainer"
         android:gravity="center"
         android:textColor="?attr/colorOnPrimaryContainer"
-        android:textSize="12sp"
+        android:textAppearance="?attr/textAppearanceBodySmall"
         android:textStyle="bold" />
 
     <TextView
@@ -23,5 +23,5 @@
         android:layout_marginStart="12dp"
         android:layout_weight="1"
         android:lineSpacingExtra="2dp"
-        android:textSize="14sp" />
+        android:textAppearance="?attr/textAppearanceBodyMedium" />
 </LinearLayout>

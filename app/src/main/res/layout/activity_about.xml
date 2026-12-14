@@ -65,7 +65,7 @@
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="3dp"
                         android:textColor="?attr/colorOnSecondaryContainer"
-                        android:textSize="11sp" />
+                        android:textAppearance="?attr/textAppearanceLabelSmall" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -73,7 +73,7 @@
                         android:layout_marginTop="6dp"
                         android:text="@string/about_tagline"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="12sp" />
+                        android:textAppearance="?attr/textAppearanceBodySmall" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -102,7 +102,7 @@
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3dp"
                         android:text="@string/about_text"
-                        android:textSize="14sp" />
+                        android:textAppearance="?attr/textAppearanceBodyMedium" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -215,7 +215,7 @@
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3dp"
                         android:text="@string/about_license_summary"
-                        android:textSize="13sp" />
+                        android:textAppearance="?attr/textAppearanceBodySmall" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/licenseButton"
