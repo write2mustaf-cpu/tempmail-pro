@@ -106,4 +106,7 @@
     <string name="copy_code">نسخ الرمز</string>
     <string name="open_link">فتح الرابط</string>
     <string name="code_copied">تم نسخ الرمز</string>
+    <string name="auto_copy_code">نسخ الرمز تلقائيًا</string>
+    <string name="auto_copy_on">النسخ التلقائي مفعّل</string>
+    <string name="auto_copy_off">النسخ التلقائي متوقف</string>
 </resources>

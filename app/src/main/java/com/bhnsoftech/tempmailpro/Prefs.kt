@@ -44,6 +44,12 @@ class Prefs(context: Context) {
             sp.edit { putBoolean(KEY_AUTO_REFRESH, value) }
         }
 
+    var autoCopyCode: Boolean
+        get() = sp.getBoolean(KEY_AUTO_COPY, true)
+        set(value) {
+            sp.edit { putBoolean(KEY_AUTO_COPY, value) }
+        }
+
     var language: String
         get() = sp.getString(KEY_LANGUAGE, "") ?: ""
         set(value) {
@@ -97,6 +103,7 @@ class Prefs(context: Context) {
         const val KEY_TOKEN = "token"
         const val KEY_DOMAIN = "domain"
         const val KEY_AUTO_REFRESH = "auto_refresh"
+        const val KEY_AUTO_COPY = "auto_copy_code"
         const val KEY_LANGUAGE = "language"
         const val KEY_NIGHT_MODE = "night_mode"
     }

@@ -167,9 +167,10 @@ class MessageActivity : AppCompatActivity() {
         } else {
             Html.fromHtml(detail.html, Html.FROM_HTML_MODE_COMPACT).toString()
         }
-        codeToCopy = CODE_REGEX.find(plain)?.value.orEmpty()
-        linkToOpen = LINK_REGEX.find(plain)?.value?.trimEnd('.', ',', ')', ']', '>', '"').orEmpty()
+        codeToCopy = QuickActions.code(plain).orEmpty()
+        linkToOpen = QuickActions.link(plain).orEmpty()
         copyCodeButton.visibility = if (codeToCopy.isEmpty()) View.GONE else View.VISIBLE
+        if (codeToCopy.isNotEmpty() && prefs.autoCopyCode) copyCode()
         openLinkButton.visibility = if (linkToOpen.isEmpty()) View.GONE else View.VISIBLE
         actions.visibility = if (codeToCopy.isEmpty() && linkToOpen.isEmpty()) View.GONE else View.VISIBLE
     }
@@ -281,7 +282,5 @@ class MessageActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_ID = "extra_id"
         private const val CACHE_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
-        private val CODE_REGEX = Regex("""(?<!\d)\d{4,8}(?!\d)""")
-        private val LINK_REGEX = Regex("""https?://[^\s<>"]+""")
     }
 }

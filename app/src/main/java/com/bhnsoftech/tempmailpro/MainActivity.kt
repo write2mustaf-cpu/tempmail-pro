@@ -134,6 +134,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
         menu.findItem(R.id.action_auto_refresh)?.isChecked = prefs.autoRefresh
+        menu.findItem(R.id.action_auto_copy)?.isChecked = prefs.autoCopyCode
         return super.onPrepareOptionsMenu(menu)
     }
 
@@ -158,6 +159,13 @@ class MainActivity : AppCompatActivity() {
                 main.removeCallbacks(autoRefreshTask)
                 if (enabled) main.postDelayed(autoRefreshTask, REFRESH_INTERVAL_MS)
                 snackbar(getString(if (enabled) R.string.auto_refresh_on else R.string.auto_refresh_off))
+                true
+            }
+            R.id.action_auto_copy -> {
+                val enabled = !prefs.autoCopyCode
+                prefs.autoCopyCode = enabled
+                item.isChecked = enabled
+                snackbar(getString(if (enabled) R.string.auto_copy_on else R.string.auto_copy_off))
                 true
             }
             R.id.action_language -> {

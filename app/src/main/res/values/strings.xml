@@ -94,4 +94,7 @@
     <string name="copy_code">Copy code</string>
     <string name="open_link">Open link</string>
     <string name="code_copied">Code copied</string>
+    <string name="auto_copy_code">Auto-copy code</string>
+    <string name="auto_copy_on">Auto-copy on</string>
+    <string name="auto_copy_off">Auto-copy off</string>
 </resources>

@@ -21,6 +21,11 @@
         android:title="@string/auto_refresh"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_auto_copy"
+        android:checkable="true"
+        android:title="@string/auto_copy_code"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_language"
         android:icon="@drawable/ic_language"
         android:title="@string/language"

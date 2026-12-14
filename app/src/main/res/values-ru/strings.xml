@@ -100,4 +100,7 @@
     <string name="copy_code">Копировать код</string>
     <string name="open_link">Открыть ссылку</string>
     <string name="code_copied">Код скопирован</string>
+    <string name="auto_copy_code">Автокопирование кода</string>
+    <string name="auto_copy_on">Автокопирование включено</string>
+    <string name="auto_copy_off">Автокопирование выключено</string>
 </resources>
