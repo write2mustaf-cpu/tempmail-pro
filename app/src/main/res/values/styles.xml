@@ -50,6 +50,9 @@
     <style name="Widget.TempMailPro.Card.Inner" parent="Widget.TempMailPro.Card">
         <item name="shapeAppearance">@style/ShapeAppearance.TempMailPro.Card.Inner</item>
         <item name="cardCornerRadius">@dimen/corner_inner</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
     </style>
 
     <style name="Widget.TempMailPro.Card.Code" parent="Widget.TempMailPro.Card.Inner">
@@ -100,11 +103,13 @@
         <item name="rippleColor">?attr/colorOnPrimary</item>
     </style>
 
-    <style name="Widget.TempMailPro.Button.Pill.Tonal" parent="Widget.TempMailPro.Button.Pill">
-        <item name="backgroundTint">?attr/colorSecondaryContainer</item>
-        <item name="android:textColor">?attr/colorOnSecondaryContainer</item>
-        <item name="iconTint">?attr/colorOnSecondaryContainer</item>
-        <item name="rippleColor">?attr/colorOnSecondaryContainer</item>
+    <style name="Widget.TempMailPro.Button.Pill.OnContainer" parent="Widget.TempMailPro.Button.Pill">
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="strokeColor">?attr/colorOnPrimaryContainer</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:textColor">?attr/colorOnPrimaryContainer</item>
+        <item name="iconTint">?attr/colorOnPrimaryContainer</item>
+        <item name="rippleColor">?attr/colorOnPrimaryContainer</item>
         <item name="elevation">0dp</item>
     </style>
 

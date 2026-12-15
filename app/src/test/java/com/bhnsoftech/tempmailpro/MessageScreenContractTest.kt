@@ -107,8 +107,8 @@ class MessageScreenContractTest {
         assertEquals("50%", styles().getValue("ShapeAppearance.TempMailPro.Pill").item("cornerSize"))
         listOf(
             "Widget.TempMailPro.Button.Pill.Filled",
-            "Widget.TempMailPro.Button.Pill.Tonal",
             "Widget.TempMailPro.Button.Pill.Outlined",
+            "Widget.TempMailPro.Button.Pill.OnContainer",
         ).forEach { name ->
             assertTrue("$name must be a pill", styles().getValue(name).getAttribute("parent").startsWith("Widget.TempMailPro.Button.Pill"))
         }

@@ -332,6 +332,7 @@ class MessageActivity : AppCompatActivity() {
         targetLanguage = prefs.translateTarget
         translateButton.isEnabled = true
         translateButton.text = getString(R.string.translate)
+        languageButton.text = Locale.forLanguageTag(targetLanguage).getDisplayName(Locale.getDefault())
     }
 
     private fun updateTranslateRow() {

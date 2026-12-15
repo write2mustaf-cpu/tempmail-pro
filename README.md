@@ -118,6 +118,8 @@ translation engine, that requests only `INTERNET` and `ACCESS_NETWORK_STATE`.
 
 **الشاشة الرئيسية** — بطاقة العنوان في الأعلى: العنوان في سطر واحد، وزر نسخ بحجم لمس كامل، وزرّا «عنوان جديد» و«مشاركة» بعرض متساوٍ، ثم صندوق الوارد أسفلها.
 
+**شاشة الرسالة** — الموضوع بخط بارز، وبطاقة ترويسة (من / إلى / التاريخ) قابلة للطي، وبطاقة رمز التحقق مع عدّاد الصلاحية وزر نسخ، ثم نص الرسالة وزر الترجمة أسفلها.
+
 </div>
 
 <div align="center">
@@ -128,28 +130,32 @@ translation engine, that requests only `INTERNET` and `ACCESS_NETWORK_STATE`.
 
 | قراءة الرسالة | الرسالة — داكن |
 | :---: | :---: |
-| <img src="assets/screens/message-light.png" width="165" alt="قراءة الرسالة"><br><sub>الموضوع والمرسل ونص الرسالة</sub> | <img src="assets/screens/message-dark.png" width="165" alt="الرسالة في الوضع الداكن"><br><sub>الوضع الداكن على شاشة الرسالة</sub> |
+| <img src="assets/screens/message-light.png" width="165" alt="قراءة الرسالة"><br><sub>الموضوع، الترويسة القابلة للطي، وبطاقة الرمز</sub> | <img src="assets/screens/message-dark.png" width="165" alt="الرسالة في الوضع الداكن"><br><sub>نفس البطاقات بتباين داكن</sub> |
 
-| المرفقات | صندوق فارغ |
+| الترجمة على الجهاز | المرفقات |
 | :---: | :---: |
-| <img src="assets/screens/message-attachments.png" width="165" alt="مرفقات الرسالة"><br><sub>صف المرفق مع حجمه وزر التنزيل</sub> | <img src="assets/screens/inbox-empty.png" width="165" alt="صندوق وارد فارغ"><br><sub>حالة الفراغ مع تلميح الانتظار</sub> |
+| <img src="assets/screens/message-translated.png" width="165" alt="ترجمة الرسالة"><br><sub>النص مترجمًا وزر «عرض الأصل» ولغة الترجمة</sub> | <img src="assets/screens/message-attachments.png" width="165" alt="مرفقات الرسالة"><br><sub>صف المرفق مع حجمه وزر التنزيل</sub> |
 
 <details>
 <summary><b>المزيد من الشاشات — الخطأ، «حول التطبيق»، الترخيص، والبطاقة على الشاشات الصغيرة</b></summary>
 
 <br>
 
-| لا يوجد اتصال | حول التطبيق |
+| صندوق فارغ | لا يوجد اتصال |
 | :---: | :---: |
-| <img src="assets/screens/inbox-error.png" width="165" alt="لا يوجد اتصال"><br><sub>رسالة خطأ واضحة عند انقطاع الشبكة</sub> | <img src="assets/screens/about-light.png" width="165" alt="شاشة حول التطبيق"><br><sub>الإصدار والروابط والدعم</sub> |
+| <img src="assets/screens/inbox-empty.png" width="165" alt="صندوق وارد فارغ"><br><sub>حالة الفراغ مع تلميح الانتظار</sub> | <img src="assets/screens/inbox-error.png" width="165" alt="لا يوجد اتصال"><br><sub>رسالة خطأ واضحة عند انقطاع الشبكة</sub> |
 
-| حول التطبيق — داكن | نص الترخيص |
+| حول التطبيق | حول التطبيق — داكن |
 | :---: | :---: |
-| <img src="assets/screens/about-dark.png" width="165" alt="شاشة حول التطبيق داكنة"><br><sub>الوضع الداكن لشاشة «حول»</sub> | <img src="assets/screens/license-dialog.png" width="165" alt="حوار نص الترخيص"><br><sub>حوار Material 3 بزوايا ٢٨dp</sub> |
+| <img src="assets/screens/about-light.png" width="165" alt="شاشة حول التطبيق"><br><sub>الإصدار والروابط والدعم</sub> | <img src="assets/screens/about-dark.png" width="165" alt="شاشة حول التطبيق داكنة"><br><sub>الوضع الداكن لشاشة «حول»</sub> |
 
-| البطاقة على شاشة 320dp | البطاقة مع خط النظام ٢٠٠٪ |
+| نص الترخيص | البطاقة على شاشة 320dp |
 | :---: | :---: |
-| <img src="assets/screens/card-small.png" width="165" alt="بطاقة العنوان على شاشة 320dp"><br><sub>العنوان كامل في سطر واحد على 320dp</sub> | <img src="assets/screens/card-large-font.png" width="165" alt="بطاقة العنوان بخط نظام 200%"><br><sub>البطاقة مع تكبير خط النظام دون تداخل</sub> |
+| <img src="assets/screens/license-dialog.png" width="165" alt="حوار نص الترخيص"><br><sub>حوار Material 3 بزوايا ٢٨dp</sub> | <img src="assets/screens/card-small.png" width="165" alt="بطاقة العنوان على شاشة 320dp"><br><sub>العنوان كامل في سطر واحد على 320dp</sub> |
+
+| البطاقة مع خط النظام ٢٠٠٪ | |
+| :---: | :---: |
+| <img src="assets/screens/card-large-font.png" width="165" alt="بطاقة العنوان بخط نظام 200%"><br><sub>البطاقة مع تكبير خط النظام دون تداخل</sub> | |
 
 </details>
 
@@ -211,8 +217,8 @@ older ones without losing your saved address.
 | | |
 | :--- | :--- |
 | **الملف** | [`TempMailPro-1.5.0.apk`](../../releases/download/v1.5.0/TempMailPro-1.5.0.apk) |
-| **الحجم** | 34.10 ميجابايت · 35,757,936 بايت |
-| **SHA-256** | `f997ecf0dc092d7376f4141fc4a8ce46b5c7723d22129b495e8f68812fd81229` |
+| **الحجم** | 34.10 ميجابايت · 35,758,004 بايت |
+| **SHA-256** | `b22e88c91efce7dcbd1cbc54577f27cc6ddc7329e32884d3384d3d12fa4ee7d8` |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
@@ -252,7 +258,7 @@ apksigner verify --print-certs TempMailPro-1.5.0.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
-| **1.5.0** | 35,757,936 | `f997ecf0dc092d73` | [تحميل](../../releases/download/v1.5.0/TempMailPro-1.5.0.apk) |
+| **1.5.0** | 35,758,004 | `b22e88c91efce7dc` | [تحميل](../../releases/download/v1.5.0/TempMailPro-1.5.0.apk) |
 | **1.4.9** | 5,046,889 | `a38afce9ce611315` | [تحميل](../../releases/download/v1.4.9/TempMailPro-1.4.9.apk) |
 | **1.4.8** | 5,046,901 | `22787bbff79198bd` | [تحميل](../../releases/download/v1.4.8/TempMailPro-1.4.8.apk) |
 | 1.4.7 | 5,045,097 | `10d88f07b815f44a` | [تحميل](../../releases/download/v1.4.7/TempMailPro-1.4.7.apk) |
