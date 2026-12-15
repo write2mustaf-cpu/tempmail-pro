@@ -53,7 +53,6 @@
     <string name="error_too_large">This attachment is larger than 25 MB</string>
     <string name="error_network">No internet connection</string>
     <string name="retry">Retry</string>
-    <string name="from_format">From: %1$s</string>
     <string name="to_format">To: %1$s</string>
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
@@ -97,4 +96,25 @@
     <string name="auto_copy_code">Auto-copy code</string>
     <string name="auto_copy_on">Auto-copy on</string>
     <string name="auto_copy_off">Auto-copy off</string>
+    <string name="from_label">From</string>
+    <string name="show_details">Show details</string>
+    <string name="hide_details">Hide details</string>
+    <string name="verification_code">Verification code</string>
+    <string name="code_expires_in">Expires in %1$s</string>
+    <string name="code_expired">This code has expired</string>
+    <string name="copy_code_done">Copied ✓</string>
+    <string name="translate">Translate</string>
+    <string name="show_original">Show original</string>
+    <string name="translating">Translating…</string>
+    <string name="preparing_translation">Preparing the language model…</string>
+    <string name="translate_failed">Translation failed. Try again.</string>
+    <string name="translate_same_language">This message is already in the selected language</string>
+    <string name="translate_target">Translation language</string>
+    <string name="share">Share</string>
+    <string name="copy_text">Copy text</string>
+    <string name="text_copied">Text copied</string>
+    <string name="open_link_title">Open external link?</string>
+    <string name="open_link_message">This link will open outside the app:
+%1$s</string>
+    <string name="open">Open</string>
 </resources>

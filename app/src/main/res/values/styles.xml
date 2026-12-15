@@ -28,6 +28,52 @@
         <item name="strokeColor">?attr/colorOutlineVariant</item>
     </style>
 
+    <style name="ShapeAppearance.TempMailPro.Pill" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="ShapeAppearance.TempMailPro.Card.Message" parent="ShapeAppearance.TempMailPro.Card">
+        <item name="cornerSize">@dimen/corner_message</item>
+    </style>
+
+    <style name="ShapeAppearance.TempMailPro.Card.Inner" parent="ShapeAppearance.TempMailPro.Card">
+        <item name="cornerSize">@dimen/corner_inner</item>
+    </style>
+
+    <style name="Widget.TempMailPro.Card.Message" parent="Widget.TempMailPro.Card">
+        <item name="shapeAppearance">@style/ShapeAppearance.TempMailPro.Card.Message</item>
+        <item name="cardCornerRadius">@dimen/corner_message</item>
+        <item name="cardElevation">1dp</item>
+    </style>
+
+    <style name="Widget.TempMailPro.Card.Inner" parent="Widget.TempMailPro.Card">
+        <item name="shapeAppearance">@style/ShapeAppearance.TempMailPro.Card.Inner</item>
+        <item name="cardCornerRadius">@dimen/corner_inner</item>
+    </style>
+
+    <style name="Widget.TempMailPro.Card.Code" parent="Widget.TempMailPro.Card.Inner">
+        <item name="cardBackgroundColor">?attr/colorPrimaryContainer</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+    </style>
+
+    <style name="TextAppearance.TempMailPro.Subject" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.TempMailPro.Code" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textSize">34sp</item>
+        <item name="android:letterSpacing">0.22</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textColor">?attr/colorOnPrimaryContainer</item>
+    </style>
+
+    <style name="TextAppearance.TempMailPro.Label" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
     <style name="Widget.TempMailPro.Button" parent="Widget.Material3.Button">
         <item name="shapeAppearance">@style/ShapeAppearance.TempMailPro.Button</item>
         <item name="android:minHeight">@dimen/touch_target</item>
@@ -41,6 +87,35 @@
         <item name="android:letterSpacing">0.01</item>
         <item name="iconPadding">8dp</item>
         <item name="iconGravity">textStart</item>
+    </style>
+
+    <style name="Widget.TempMailPro.Button.Pill" parent="Widget.TempMailPro.Button">
+        <item name="shapeAppearance">@style/ShapeAppearance.TempMailPro.Pill</item>
+    </style>
+
+    <style name="Widget.TempMailPro.Button.Pill.Filled" parent="Widget.TempMailPro.Button.Pill">
+        <item name="backgroundTint">?attr/colorPrimary</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+        <item name="iconTint">?attr/colorOnPrimary</item>
+        <item name="rippleColor">?attr/colorOnPrimary</item>
+    </style>
+
+    <style name="Widget.TempMailPro.Button.Pill.Tonal" parent="Widget.TempMailPro.Button.Pill">
+        <item name="backgroundTint">?attr/colorSecondaryContainer</item>
+        <item name="android:textColor">?attr/colorOnSecondaryContainer</item>
+        <item name="iconTint">?attr/colorOnSecondaryContainer</item>
+        <item name="rippleColor">?attr/colorOnSecondaryContainer</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="Widget.TempMailPro.Button.Pill.Outlined" parent="Widget.TempMailPro.Button.Pill">
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="strokeColor">?attr/colorOutline</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="iconTint">?attr/colorPrimary</item>
+        <item name="rippleColor">?attr/colorPrimary</item>
+        <item name="elevation">0dp</item>
     </style>
 
     <style name="Widget.TempMailPro.Button.Tonal" parent="Widget.TempMailPro.Button">

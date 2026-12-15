@@ -93,9 +93,10 @@ no ads, no analytics and no tracking SDK.
 | 📎 **مرفقات** | تنزيل مباشر للمرفقات حتى ٢٥ ميجابايت، مع قبول HTTPS فقط والتحقق من النطاق |
 | 🔐 **تشفير محلي** | العنوان وكلمة المرور مشفّران بـ AES-GCM عبر Android Keystore، ولا يغادران الجهاز |
 | 📋 **نسخ سريع** | زر نسخ بحجم لمس ٤٨dp، ونسخ تلقائي لرمز التحقق عند فتح الرسالة |
+| 🌐 **ترجمة على الجهاز** | زر ترجمة ينقل الرسالة وعنوانها إلى سبع لغات عبر ML Kit، بلا إنترنت بعد تنزيل النموذج، مع تبديل بين الأصل والترجمة |
 | 🌍 **ثلاث لغات** | العربية والإنجليزية والروسية، مع دعم كامل لاتجاه RTL |
 | 🎨 **Material 3** | وضع فاتح وداكن، وخطوط وأزرار ومسافات موحّدة في كل الشاشات |
-| 🪶 **خفيف وشفاف** | ≈ ٤٫٨ ميجابايت، أذونتان فقط، بلا إعلانات ولا تحليلات |
+| 🪶 **شفاف** | أذونتان فقط، بلا إعلانات ولا تحليلات · ≈ ٣٤ ميجابايت أغلبها محرّك الترجمة |
 
 </div>
 
@@ -103,8 +104,9 @@ no ads, no analytics and no tracking SDK.
 
 Instant addresses with domain switching · searchable inbox with optional 15-second auto-refresh · attachment
 download over HTTPS only · AES-GCM credential storage in Android Keystore · 48dp copy target with automatic
-verification-code copy · Arabic, English and Russian UI with full RTL · Material 3 light and dark themes ·
-a 4.8 MB APK that requests only `INTERNET` and `ACCESS_NETWORK_STATE`.
+verification-code copy · on-device translation into seven languages with an original/translated toggle ·
+Arabic, English and Russian UI with full RTL · Material 3 light and dark themes · a 34 MB APK, mostly the
+translation engine, that requests only `INTERNET` and `ACCESS_NETWORK_STATE`.
 
 </div>
 
@@ -204,17 +206,17 @@ older ones without losing your saved address.
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.4.9**
+### ⬇️ أحدث إصدار: **1.5.0**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.4.9.apk`](../../releases/download/v1.4.9/TempMailPro-1.4.9.apk) |
-| **الحجم** | 4.81 ميجابايت · 5,046,889 بايت |
-| **SHA-256** | `a38afce9ce61131550385ba7cb1713a78513f84ec53c5c68893eec8f30ee94b7` |
+| **الملف** | [`TempMailPro-1.5.0.apk`](../../releases/download/v1.5.0/TempMailPro-1.5.0.apk) |
+| **الحجم** | 34.10 ميجابايت · 35,757,936 بايت |
+| **SHA-256** | `f997ecf0dc092d7376f4141fc4a8ce46b5c7723d22129b495e8f68812fd81229` |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.4.9/TempMailPro-1.4.9.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.4.9-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.4.9"></a>
+<a href="../../releases/download/v1.5.0/TempMailPro-1.5.0.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.5.0-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.5.0"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -227,16 +229,16 @@ older ones without losing your saved address.
 
 ```bash
 # Linux / macOS
-sha256sum TempMailPro-1.4.9.apk
+sha256sum TempMailPro-1.5.0.apk
 
 # Windows (PowerShell)
-Get-FileHash .\TempMailPro-1.4.9.apk -Algorithm SHA256
+Get-FileHash .\TempMailPro-1.5.0.apk -Algorithm SHA256
 ```
 
 وللتأكد من أن الملف موقّع بالشهادة الرسمية:
 
 ```bash
-apksigner verify --print-certs TempMailPro-1.4.9.apk
+apksigner verify --print-certs TempMailPro-1.5.0.apk
 ```
 
 </div>
@@ -250,6 +252,7 @@ apksigner verify --print-certs TempMailPro-1.4.9.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
+| **1.5.0** | 35,757,936 | `f997ecf0dc092d73` | [تحميل](../../releases/download/v1.5.0/TempMailPro-1.5.0.apk) |
 | **1.4.9** | 5,046,889 | `a38afce9ce611315` | [تحميل](../../releases/download/v1.4.9/TempMailPro-1.4.9.apk) |
 | **1.4.8** | 5,046,901 | `22787bbff79198bd` | [تحميل](../../releases/download/v1.4.8/TempMailPro-1.4.8.apk) |
 | 1.4.7 | 5,045,097 | `10d88f07b815f44a` | [تحميل](../../releases/download/v1.4.7/TempMailPro-1.4.7.apk) |

@@ -9,4 +9,8 @@
     <dimen name="space_button_compact">12dp</dimen>
     <dimen name="corner_card">24dp</dimen>
     <dimen name="corner_button">16dp</dimen>
+    <dimen name="corner_message">28dp</dimen>
+    <dimen name="corner_inner">20dp</dimen>
+    <dimen name="space_gap">16dp</dimen>
+    <dimen name="code_row_padding">18dp</dimen>
 </resources>

@@ -27,7 +27,7 @@
             android:paddingBottom="24dp">
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.TempMailPro.Card"
+                style="@style/Widget.TempMailPro.Card.Message"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
@@ -41,49 +41,178 @@
                         android:id="@+id/subject"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textAppearance="?attr/textAppearanceHeadlineSmall"
+                        android:textAppearance="@style/TextAppearance.TempMailPro.Subject"
                         android:textIsSelectable="true" />
 
-                    <TextView
-                        android:id="@+id/from"
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/headerCard"
+                        style="@style/Widget.TempMailPro.Card.Inner"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textIsSelectable="true" />
+                        android:layout_marginTop="@dimen/space_gap">
 
-                    <TextView
-                        android:id="@+id/to"
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:id="@+id/headerToggle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="?attr/selectableItemBackground"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:minHeight="@dimen/touch_target"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="@dimen/space_row"
+                                android:paddingVertical="@dimen/space_row_vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/from_label"
+                                    android:textAppearance="@style/TextAppearance.TempMailPro.Label" />
+
+                                <TextView
+                                    android:id="@+id/senderLine"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="1"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                                    android:textDirection="ltr" />
+
+                                <ImageView
+                                    android:id="@+id/headerChevron"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:contentDescription="@string/show_details"
+                                    android:src="@drawable/ic_chevron_right" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/headerDetails"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="@dimen/space_row"
+                                android:paddingBottom="@dimen/space_row"
+                                android:visibility="gone">
+
+                                <TextView
+                                    android:id="@+id/to"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:textAppearance="?attr/textAppearanceBodySmall"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textDirection="ltr"
+                                    android:textIsSelectable="true" />
+
+                                <TextView
+                                    android:id="@+id/date"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:textAppearance="?attr/textAppearanceBodySmall"
+                                    android:textColor="?attr/colorOnSurfaceVariant" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/codeCard"
+                        style="@style/Widget.TempMailPro.Card.Code"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:textAppearance="?attr/textAppearanceBodySmall"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
+                        android:layout_marginTop="@dimen/space_gap"
+                        android:visibility="gone">
 
-                    <TextView
-                        android:id="@+id/date"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:textAppearance="?attr/textAppearanceBodySmall"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:padding="@dimen/code_row_padding">
 
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginTop="16dp"
-                        android:background="?attr/colorOutlineVariant" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/verification_code"
+                                android:textAppearance="@style/TextAppearance.TempMailPro.Label" />
+
+                            <TextView
+                                android:id="@+id/codeValue"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:gravity="center"
+                                android:textAppearance="@style/TextAppearance.TempMailPro.Code"
+                                android:textDirection="ltr"
+                                android:textIsSelectable="true" />
+
+                            <TextView
+                                android:id="@+id/codeCountdown"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:textAppearance="@style/TextAppearance.TempMailPro.Label"
+                                android:visibility="gone" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/copyCode"
+                                style="@style/Widget.TempMailPro.Button.Pill.Tonal"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/space_row_vertical"
+                                android:text="@string/copy_code"
+                                app:icon="@drawable/ic_copy" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
 
                     <TextView
                         android:id="@+id/body"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="@dimen/space_gap"
                         android:lineSpacingExtra="4dp"
                         android:textAppearance="?attr/textAppearanceBodyLarge"
                         android:textIsSelectable="true" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout
+                android:id="@+id/translateRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_gap"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/translate"
+                    style="@style/Widget.TempMailPro.Button.Pill.Filled"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/translate"
+                    app:icon="@drawable/ic_translate" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/translateLanguage"
+                    style="@style/Widget.TempMailPro.Button.Pill.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:contentDescription="@string/translate_target"
+                    app:icon="@drawable/ic_language"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp" />
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/actions"
@@ -94,20 +223,10 @@
                 android:visibility="gone">
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/copyCode"
-                    style="@style/Widget.TempMailPro.Button.Tonal"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/copy_code"
-                    android:visibility="gone" />
-
-                <com.google.android.material.button.MaterialButton
                     android:id="@+id/openLink"
-                    style="@style/Widget.TempMailPro.Button.Outlined"
+                    style="@style/Widget.TempMailPro.Button.Pill.Outlined"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
                     android:layout_weight="1"
                     android:text="@string/open_link"
                     android:visibility="gone" />

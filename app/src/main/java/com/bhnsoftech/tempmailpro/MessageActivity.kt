@@ -8,31 +8,45 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.method.LinkMovementMethod
+import android.view.HapticFeedbackConstants
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.webkit.MimeTypeMap
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.Executors
 
 class MessageActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
     private lateinit var toolbar: MaterialToolbar
     private lateinit var subjectView: TextView
-    private lateinit var fromView: TextView
+    private lateinit var senderLine: TextView
     private lateinit var toView: TextView
     private lateinit var dateView: TextView
+    private lateinit var headerToggle: View
+    private lateinit var headerDetails: View
+    private lateinit var headerChevron: ImageView
     private lateinit var bodyView: TextView
+    private lateinit var codeCard: View
+    private lateinit var codeValue: TextView
+    private lateinit var codeCountdown: TextView
+    private lateinit var translateRow: View
+    private lateinit var translateButton: MaterialButton
+    private lateinit var languageButton: MaterialButton
     private lateinit var actions: LinearLayout
     private lateinit var copyCodeButton: MaterialButton
     private lateinit var openLinkButton: MaterialButton
@@ -42,9 +56,38 @@ class MessageActivity : AppCompatActivity() {
 
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+    private val translator = MessageTranslator()
     private var messageId: String = ""
     private var codeToCopy: String = ""
     private var linkToOpen: String = ""
+    private var codeExpiryAt: Long = 0
+    private var subjectText: String = ""
+    private var plainBody: String = ""
+    private var originalBody: CharSequence = ""
+    private var translatedSubject: String? = null
+    private var translatedBodyText: String? = null
+    private var showingTranslation = false
+    private var targetLanguage = "ar"
+
+    private val modelHint = Runnable { translateButton.text = getString(R.string.preparing_translation) }
+
+    private val restoreCopyLabel = Runnable { copyCodeButton.text = getString(R.string.copy_code) }
+
+    private val countdown =
+        object : Runnable {
+            override fun run() {
+                if (codeExpiryAt <= 0L) return
+                val remaining = codeExpiryAt - System.currentTimeMillis()
+                codeCountdown.visibility = View.VISIBLE
+                codeCountdown.text =
+                    if (remaining > 0) {
+                        getString(R.string.code_expires_in, MessageInsights.clock(remaining))
+                    } else {
+                        getString(R.string.code_expired)
+                    }
+                if (remaining > 0) main.postDelayed(this, 1000)
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,18 +101,31 @@ class MessageActivity : AppCompatActivity() {
         toolbar.setNavigationOnClickListener { finish() }
 
         subjectView = findViewById(R.id.subject)
-        fromView = findViewById(R.id.from)
+        senderLine = findViewById(R.id.senderLine)
         toView = findViewById(R.id.to)
         dateView = findViewById(R.id.date)
+        headerToggle = findViewById(R.id.headerToggle)
+        headerDetails = findViewById(R.id.headerDetails)
+        headerChevron = findViewById(R.id.headerChevron)
         bodyView = findViewById(R.id.body)
+        codeCard = findViewById(R.id.codeCard)
+        codeValue = findViewById(R.id.codeValue)
+        codeCountdown = findViewById(R.id.codeCountdown)
+        translateRow = findViewById(R.id.translateRow)
+        translateButton = findViewById(R.id.translate)
+        languageButton = findViewById(R.id.translateLanguage)
         actions = findViewById(R.id.actions)
         copyCodeButton = findViewById(R.id.copyCode)
         openLinkButton = findViewById(R.id.openLink)
-        copyCodeButton.setOnClickListener { copyCode() }
-        openLinkButton.setOnClickListener { openLink() }
         attachmentsTitle = findViewById(R.id.attachmentsTitle)
         attachmentsLayout = findViewById(R.id.attachments)
         progress = findViewById(R.id.progress)
+
+        headerToggle.setOnClickListener { toggleHeader() }
+        copyCodeButton.setOnClickListener { copyCode() }
+        openLinkButton.setOnClickListener { confirmOpenLink() }
+        translateButton.setOnClickListener { onTranslateClicked() }
+        languageButton.setOnClickListener { pickLanguage() }
 
         load()
     }
@@ -77,6 +133,7 @@ class MessageActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         main.removeCallbacksAndMessages(null)
+        translator.close()
         io.shutdownNow()
     }
 
@@ -91,6 +148,14 @@ class MessageActivity : AppCompatActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean =
         when (item.itemId) {
+            R.id.action_share -> {
+                shareMessage()
+                true
+            }
+            R.id.action_copy_text -> {
+                copyText()
+                true
+            }
             R.id.action_delete -> {
                 confirmDelete()
                 true
@@ -127,26 +192,40 @@ class MessageActivity : AppCompatActivity() {
 
     private fun render(detail: MailDetail) {
         progress.visibility = View.GONE
-        subjectView.text = detail.subject.ifBlank { getString(R.string.no_body) }
+        subjectText = detail.subject.ifBlank { getString(R.string.no_body) }
+        subjectView.text = subjectText
+        subjectView.textDirection = directionFor(subjectText)
+
         val sender =
             if (detail.senderName.isNotBlank()) {
                 "${detail.senderName} <${detail.senderAddress}>"
             } else {
                 detail.senderAddress
             }
-        fromView.text = getString(R.string.from_format, sender)
-        toView.text = getString(R.string.to_format, detail.to)
+        senderLine.text = MessageInsights.isolate(sender)
+        toView.text = getString(R.string.to_format, MessageInsights.isolate(detail.to))
         dateView.text = formatFullDate(detail.createdAt)
 
-        val body: CharSequence =
+        plainBody =
+            when {
+                detail.text.isNotBlank() -> detail.text
+                detail.html.isNotBlank() -> MailHtml.toPlainText(detail.html)
+                else -> ""
+            }
+        originalBody =
             when {
                 detail.html.isNotBlank() -> MailHtml.toSpanned(detail.html)
                 detail.text.isNotBlank() -> detail.text
                 else -> getString(R.string.no_body)
             }
-        bodyView.text = body
+        bodyView.text = originalBody
         bodyView.movementMethod = LinkMovementMethod.getInstance()
-        setupQuickActions(detail)
+        bodyView.textDirection = directionFor(plainBody)
+
+        renderCode(detail)
+        renderActions()
+        resetTranslation()
+        updateTranslateRow()
 
         if (detail.attachments.isNotEmpty()) {
             attachmentsTitle.visibility = View.VISIBLE
@@ -161,26 +240,79 @@ class MessageActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupQuickActions(detail: MailDetail) {
-        val plain =
-            if (detail.text.isNotBlank()) {
-                detail.text
-            } else {
-                MailHtml.toPlainText(detail.html)
-            }
-        codeToCopy = QuickActions.code(plain).orEmpty()
-        linkToOpen = QuickActions.link(plain).orEmpty()
-        copyCodeButton.visibility = if (codeToCopy.isEmpty()) View.GONE else View.VISIBLE
-        if (codeToCopy.isNotEmpty() && prefs.autoCopyCode) copyCode()
+    private fun renderCode(detail: MailDetail) {
+        main.removeCallbacks(countdown)
+        val code = MessageInsights.code(plainBody)
+        codeToCopy = code.orEmpty()
+        if (code.isNullOrBlank()) {
+            codeCard.visibility = View.GONE
+            codeExpiryAt = 0
+            return
+        }
+        codeCard.visibility = View.VISIBLE
+        codeValue.text = code
+        val minutes = MessageInsights.validityMinutes(plainBody)
+        codeExpiryAt = if (minutes == null) 0L else detail.createdAt + minutes * 60_000L
+        if (codeExpiryAt > 0L) countdown.run() else codeCountdown.visibility = View.GONE
+        if (prefs.autoCopyCode) copyCode()
+    }
+
+    private fun renderActions() {
+        linkToOpen = QuickActions.link(plainBody).orEmpty()
         openLinkButton.visibility = if (linkToOpen.isEmpty()) View.GONE else View.VISIBLE
-        actions.visibility = if (codeToCopy.isEmpty() && linkToOpen.isEmpty()) View.GONE else View.VISIBLE
+        actions.visibility = if (linkToOpen.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun toggleHeader() {
+        val expand = headerDetails.visibility != View.VISIBLE
+        headerDetails.visibility = if (expand) View.VISIBLE else View.GONE
+        headerChevron
+            .animate()
+            .rotation(if (expand) 90f else 0f)
+            .setDuration(160)
+            .start()
+        headerChevron.contentDescription =
+            getString(if (expand) R.string.hide_details else R.string.show_details)
     }
 
     private fun copyCode() {
         if (codeToCopy.isEmpty()) return
         val clipboard = getSystemService(ClipboardManager::class.java)
         clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.copy_code), codeToCopy))
+        copyCodeButton.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        copyCodeButton.text = getString(R.string.copy_code_done)
+        main.removeCallbacks(restoreCopyLabel)
+        main.postDelayed(restoreCopyLabel, 2000)
         snackbar(getString(R.string.code_copied))
+    }
+
+    private fun copyText() {
+        val clipboard = getSystemService(ClipboardManager::class.java)
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.copy_text), currentText()))
+        snackbar(getString(R.string.text_copied))
+    }
+
+    private fun shareMessage() {
+        val intent =
+            Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, currentSubject())
+                .putExtra(Intent.EXTRA_TEXT, "${currentSubject()}\n\n${currentText()}")
+        startActivity(Intent.createChooser(intent, getString(R.string.share)))
+    }
+
+    private fun currentSubject(): String = if (showingTranslation) translatedSubject ?: subjectText else subjectText
+
+    private fun currentText(): String = if (showingTranslation) translatedBodyText ?: plainBody else plainBody
+
+    private fun confirmOpenLink() {
+        if (linkToOpen.isEmpty()) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.open_link_title)
+            .setMessage(getString(R.string.open_link_message, linkToOpen))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.open) { _, _ -> openLink() }
+            .show()
     }
 
     private fun openLink() {
@@ -191,6 +323,188 @@ class MessageActivity : AppCompatActivity() {
             snackbar(getString(R.string.open_failed))
         }
     }
+
+    private fun resetTranslation() {
+        main.removeCallbacks(modelHint)
+        showingTranslation = false
+        translatedSubject = null
+        translatedBodyText = null
+        targetLanguage = prefs.translateTarget
+        translateButton.isEnabled = true
+        translateButton.text = getString(R.string.translate)
+    }
+
+    private fun updateTranslateRow() {
+        val hasText = plainBody.any(Char::isLetter)
+        val alreadyTarget =
+            MessageInsights.isRtl(targetLanguage) && MessageInsights.arabicRatio(plainBody) > 0.5
+        translateRow.visibility = if (hasText) View.VISIBLE else View.GONE
+        translateButton.visibility = if (alreadyTarget) View.GONE else View.VISIBLE
+        languageButton.visibility = if (hasText) View.VISIBLE else View.GONE
+    }
+
+    private fun onTranslateClicked() {
+        if (showingTranslation) {
+            showOriginal()
+            return
+        }
+        val text = plainBody.trim()
+        if (text.isEmpty()) return
+        translateButton.isEnabled = false
+        translateButton.text = getString(R.string.translating)
+        main.postDelayed(modelHint, 400)
+        translator.detect(
+            text.take(800),
+            onResult = { language -> ui { startTranslation(sourceFor(language)) } },
+            onError = { ui { startTranslation(sourceFor(null)) } },
+        )
+    }
+
+    private fun sourceFor(language: String?): String {
+        val tag = language?.substringBefore('-')?.lowercase().orEmpty()
+        if (tag.length in 2..3 && tag != "und") return tag
+        return if (MessageInsights.arabicRatio(plainBody) > 0.3) "ar" else "en"
+    }
+
+    private fun startTranslation(source: String) {
+        val target = targetLanguage
+        if (source == target) {
+            main.removeCallbacks(modelHint)
+            translateButton.isEnabled = true
+            translateButton.text = getString(R.string.translate)
+            snackbar(getString(R.string.translate_same_language))
+            return
+        }
+        val maskedSubject = MessageInsights.mask(subjectText, null)
+        val maskedBody = MessageInsights.mask(plainBody, codeToCopy.takeIf { it.isNotBlank() })
+        translator.translate(
+            maskedSubject.text,
+            source,
+            target,
+            onModelReady = { ui { main.removeCallbacks(modelHint) } },
+            onResult = { translatedSubjectValue ->
+                translator.translate(
+                    maskedBody.text,
+                    source,
+                    target,
+                    onModelReady = {},
+                    onResult = { translatedBodyValue ->
+                        ui {
+                            finishTranslation(
+                                translatedSubjectValue,
+                                maskedSubject.values,
+                                translatedBodyValue,
+                                maskedBody.values,
+                            )
+                        }
+                    },
+                    onError = { ui { failTranslation() } },
+                )
+            },
+            onError = { ui { failTranslation() } },
+        )
+    }
+
+    private fun finishTranslation(
+        subject: String,
+        subjectValues: List<String>,
+        body: String,
+        bodyValues: List<String>,
+    ) {
+        main.removeCallbacks(modelHint)
+        val restoredSubject = MessageInsights.unmask(subject, subjectValues)
+        val restoredBody = MessageInsights.unmask(body, bodyValues)
+        if (restoredBody == null) {
+            failTranslation()
+            return
+        }
+        translatedSubject = restoredSubject?.takeIf { it.isNotBlank() } ?: subjectText
+        translatedBodyText = restoredBody
+        showingTranslation = true
+        translateButton.isEnabled = true
+        translateButton.text = getString(R.string.show_original)
+        val rtl = MessageInsights.isRtl(targetLanguage)
+        subjectView.textDirection = if (rtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+        bodyView.textDirection = if (rtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+        crossfadeSubject(translatedSubject ?: subjectText)
+        crossfadeBody(restoredBody)
+    }
+
+    private fun failTranslation() {
+        main.removeCallbacks(modelHint)
+        translateButton.isEnabled = true
+        translateButton.text =
+            getString(if (showingTranslation) R.string.show_original else R.string.translate)
+        snackbar(getString(R.string.translate_failed))
+    }
+
+    private fun showOriginal() {
+        showingTranslation = false
+        translateButton.text = getString(R.string.translate)
+        subjectView.textDirection = directionFor(subjectText)
+        bodyView.textDirection = directionFor(plainBody)
+        crossfadeSubject(subjectText)
+        crossfadeBody(originalBody)
+    }
+
+    private fun pickLanguage() {
+        val popup = PopupMenu(this, languageButton)
+        MessageInsights.TRANSLATION_TARGETS.forEachIndexed { index, tag ->
+            popup.menu.add(Menu.NONE, index, index, Locale.forLanguageTag(tag).getDisplayName(Locale.getDefault()))
+        }
+        popup.setOnMenuItemClickListener { item ->
+            val tag = MessageInsights.TRANSLATION_TARGETS[item.itemId]
+            if (tag != targetLanguage) {
+                prefs.translateTarget = tag
+                if (showingTranslation) showOriginal()
+                resetTranslation()
+                updateTranslateRow()
+            }
+            true
+        }
+        popup.show()
+    }
+
+    private fun crossfadeBody(text: CharSequence) {
+        bodyView.animate().cancel()
+        bodyView
+            .animate()
+            .alpha(0f)
+            .setDuration(120)
+            .withEndAction {
+                if (isFinishing || isDestroyed) return@withEndAction
+                bodyView.text = text
+                bodyView
+                    .animate()
+                    .alpha(1f)
+                    .setDuration(180)
+                    .start()
+            }.start()
+    }
+
+    private fun crossfadeSubject(text: CharSequence) {
+        subjectView.animate().cancel()
+        subjectView
+            .animate()
+            .alpha(0f)
+            .setDuration(100)
+            .withEndAction {
+                if (isFinishing || isDestroyed) return@withEndAction
+                subjectView.text = text
+                subjectView
+                    .animate()
+                    .alpha(1f)
+                    .setDuration(150)
+                    .start()
+            }.start()
+    }
+
+    private fun directionFor(text: String): Int =
+        if (MessageInsights.arabicRatio(text) > 0.2) {
+            View.TEXT_DIRECTION_FIRST_STRONG
+        } else {
+            View.TEXT_DIRECTION_LTR
+        }
 
     private fun addAttachmentRow(attachment: AttachmentInfo) {
         val row = layoutInflater.inflate(R.layout.item_attachment, attachmentsLayout, false)

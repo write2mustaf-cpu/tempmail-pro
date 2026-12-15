@@ -57,11 +57,28 @@ class Prefs(
             sp.edit { putString(KEY_LANGUAGE, value) }
         }
 
+    var translateTarget: String
+        get() = sp.getString(KEY_TRANSLATE_TARGET, null) ?: defaultTranslateTarget()
+        set(value) {
+            sp.edit { putString(KEY_TRANSLATE_TARGET, value) }
+        }
+
     var nightMode: Int
         get() = sp.getInt(KEY_NIGHT_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         set(value) {
             sp.edit { putInt(KEY_NIGHT_MODE, value) }
         }
+
+    /** App language first, then the device language, then Arabic. */
+    private fun defaultTranslateTarget(): String {
+        val app = language
+        if (app.isNotBlank() && app in MessageInsights.TRANSLATION_TARGETS) return app
+        val device =
+            java.util.Locale
+                .getDefault()
+                .language
+        return if (device in MessageInsights.TRANSLATION_TARGETS) device else MessageInsights.TRANSLATION_TARGETS.first()
+    }
 
     val hasAccount: Boolean
         get() = !address.isNullOrBlank() && !password.isNullOrBlank()
@@ -116,5 +133,6 @@ class Prefs(
         const val KEY_AUTO_COPY = "auto_copy_code"
         const val KEY_LANGUAGE = "language"
         const val KEY_NIGHT_MODE = "night_mode"
+        const val KEY_TRANSLATE_TARGET = "translate_target"
     }
 }
