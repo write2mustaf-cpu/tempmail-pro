@@ -55,7 +55,7 @@ class QrDialogContractTest {
             )
         }
         assertEquals("ltr", byId("qrAddress").getAttribute("android:textDirection"))
-        assertEquals("com.bhnsoftech.tempmailpro.AutoFitTextView", byId("qrAddress").tagName)
+        assertEquals("3", byId("qrAddress").getAttribute("android:maxLines"))
     }
 
     @Test

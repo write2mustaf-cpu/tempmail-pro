@@ -30,18 +30,18 @@
             android:layout_gravity="center" />
     </FrameLayout>
 
-    <com.bhnsoftech.tempmailpro.AutoFitTextView
+    <!-- Wraps instead of shrinking: a 45-character address stays readable at large font scales. -->
+    <TextView
         android:id="@+id/qrAddress"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_row"
         android:ellipsize="end"
         android:gravity="center"
-        android:maxLines="1"
+        android:maxLines="3"
         android:textAppearance="@style/TextAppearance.TempMailPro.Mono"
         android:textDirection="ltr"
-        android:textIsSelectable="true"
-        app:autoFitMinTextSize="10sp" />
+        android:textIsSelectable="true" />
 
     <LinearLayout
         android:layout_width="match_parent"
