@@ -242,7 +242,7 @@ class MessageActivity : AppCompatActivity() {
 
     private fun renderCode(detail: MailDetail) {
         main.removeCallbacks(countdown)
-        val code = MessageInsights.code(plainBody)
+        val code = MessageInsights.code(subjectText, plainBody)
         codeToCopy = code.orEmpty()
         if (code.isNullOrBlank()) {
             codeCard.visibility = View.GONE

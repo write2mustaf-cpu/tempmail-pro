@@ -11,10 +11,13 @@ internal object MessageInsights {
     private const val CONTEXT = 48
 
     /**
-     * The message screen still falls back to the first 4-8 digit run so a code card can appear for
-     * messages that phrase things oddly; the inbox chip uses the stricter [CodeExtractor] instead.
+     * Same strict pass as the inbox chip, so both screens name the same code, then a loose fallback so
+     * a code card can still appear for messages that phrase things oddly.
      */
-    fun code(text: String): String? = CodeExtractor.extractCode("", text) ?: looseCode(text)
+    fun code(
+        subject: String,
+        body: String,
+    ): String? = CodeExtractor.extractCode(subject, body) ?: looseCode(body)
 
     private fun looseCode(text: String): String? {
         val candidates = CODE.findAll(text).toList()

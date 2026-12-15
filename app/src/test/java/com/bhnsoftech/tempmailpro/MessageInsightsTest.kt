@@ -11,24 +11,24 @@ class MessageInsightsTest {
     fun prefersTheCodeNextToAKeyword() {
         val body = "Your order 1234 shipped. Appteka verification code: 482913"
 
-        assertEquals("482913", MessageInsights.code(body))
+        assertEquals("482913", MessageInsights.code("", body))
     }
 
     @Test
     fun findsTheArabicCodeAfterTheKeyword() {
         val body = "مرحبًا،\n\nرمز التحقق الخاص بك هو 90210. صالح لمدة 10 دقائق."
 
-        assertEquals("90210", MessageInsights.code(body))
+        assertEquals("90210", MessageInsights.code("", body))
     }
 
     @Test
     fun fallsBackToTheFirstCodeWhenNoKeywordExists() {
-        assertEquals("2024", MessageInsights.code("2024 ثم 998877"))
+        assertEquals("2024", MessageInsights.code("", "2024 ثم 998877"))
     }
 
     @Test
     fun returnsNullWithoutDigits() {
-        assertNull(MessageInsights.code("no numbers here"))
+        assertNull(MessageInsights.code("", "no numbers here"))
     }
 
     @Test
