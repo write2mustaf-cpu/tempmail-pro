@@ -5,4 +5,11 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.TempMailPro.Dialog</item>
     </style>
+
+    <!-- The QR dialog draws its own card, so the window itself must stay transparent and titleless. -->
+    <style name="Theme.TempMailPro.Dialog" parent="Theme.Material3.DayNight.Dialog.Alert">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimAmount">0.42</item>
+    </style>
 </resources>

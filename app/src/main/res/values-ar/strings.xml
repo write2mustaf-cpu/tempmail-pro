@@ -143,6 +143,9 @@
     <string name="username_taken">هذا الاسم محجوز، جرّب أحد هذه البدائل</string>
     <string name="domain_fetch_failed">تعذّر تحديث النطاقات، تُعرض قائمة محلية</string>
     <string name="address_expiry_note">قد تحذف الخدمة العنوان المؤقت بعد فترة من عدم الاستخدام.</string>
+    <string name="qr_image_description">رمز QR للعنوان</string>
+    <string name="qr_copy_failed">تعذّر نسخ العنوان، حاول مرة أخرى</string>
+    <string name="qr_share_failed">تعذّرت مشاركة الصورة، حاول مرة أخرى</string>
     <string name="qr_title">رمز QR للعنوان</string>
     <string name="show_qr">عرض رمز QR للعنوان</string>
     <string name="copy">نسخ</string>

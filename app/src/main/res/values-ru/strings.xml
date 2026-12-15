@@ -137,6 +137,9 @@
     <string name="username_taken">Это имя занято, попробуйте один из вариантов</string>
     <string name="domain_fetch_failed">Не удалось обновить домены, показан локальный список</string>
     <string name="address_expiry_note">Служба может удалить временный адрес после периода неактивности.</string>
+    <string name="qr_image_description">QR-код адреса</string>
+    <string name="qr_copy_failed">Не удалось скопировать адрес, попробуйте снова</string>
+    <string name="qr_share_failed">Не удалось поделиться изображением, попробуйте снова</string>
     <string name="qr_title">QR-код адреса</string>
     <string name="show_qr">Показать QR-код адреса</string>
     <string name="copy">Копировать</string>

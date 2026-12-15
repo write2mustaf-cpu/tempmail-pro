@@ -131,6 +131,9 @@
     <string name="username_taken">This name is taken, try one of these</string>
     <string name="domain_fetch_failed">Could not refresh domains, showing a local list</string>
     <string name="address_expiry_note">The service may delete a temporary address after a period of inactivity.</string>
+    <string name="qr_image_description">Address QR code</string>
+    <string name="qr_copy_failed">Could not copy the address, try again</string>
+    <string name="qr_share_failed">Could not share the image, try again</string>
     <string name="qr_title">Address QR</string>
     <string name="show_qr">Show address QR</string>
     <string name="copy">Copy</string>

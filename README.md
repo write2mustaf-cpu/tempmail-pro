@@ -135,7 +135,7 @@ translation engine, that requests only `INTERNET` and `ACCESS_NETWORK_STATE`.
 
 | عنوان مخصص | رمز QR للعنوان |
 | :---: | :---: |
-| <img src="assets/screens/custom-address.png" width="165" alt="ورقة العنوان المخصص"><br><sub>اسم المستخدم والنطاق والمعاينة والبدائل المقترحة</sub> | <img src="assets/screens/qr-code.png" width="165" alt="حوار رمز QR"><br><sub>الرمز على خلفية بيضاء مع نسخ ومشاركة وحفظ</sub> |
+| <img src="assets/screens/custom-address.png" width="165" alt="ورقة العنوان المخصص"><br><sub>اسم المستخدم والنطاق والمعاينة والبدائل المقترحة</sub> | <img src="assets/screens/qr-code.png" width="165" alt="حوار رمز QR"><br><sub>بطاقة واحدة بزوايا ٢٨dp: عنوان في الوسط، رمز على لوحة بيضاء، ثم نسخ ومشاركة وحفظ بثلاثة أزرار متساوية</sub> |
 
 | قراءة الرسالة | الرسالة — داكن |
 | :---: | :---: |
@@ -168,7 +168,11 @@ translation engine, that requests only `INTERNET` and `ACCESS_NETWORK_STATE`.
 
 | رمز QR بخط ٢٠٠٪ على 320dp | شاشة الرسالة بخط ٢٠٠٪ |
 | :---: | :---: |
-| <img src="assets/screens/qr-large-font.png" width="165" alt="حوار رمز QR بخط نظام 200% على شاشة 320dp"><br><sub>العنوان يلتف على ثلاثة أسطر بدل أن يُقتطع</sub> | <img src="assets/screens/message-large-font.png" width="165" alt="شاشة الرسالة بخط نظام 200%"><br><sub>بطاقة الرمز وزر النسخ يتكيّفان مع التكبير</sub> |
+| <img src="assets/screens/qr-large-font.png" width="165" alt="حوار رمز QR بخط نظام 200% على شاشة 320dp"><br><sub>الأزرار تتسع للعنوان والأيقونة فوق النص بدل أن تُقتطع</sub> | <img src="assets/screens/message-large-font.png" width="165" alt="شاشة الرسالة بخط نظام 200%"><br><sub>بطاقة الرمز وزر النسخ يتكيّفان مع التكبير</sub> |
+
+| رمز QR في الوضع الداكن |
+| :---: |
+| <img src="assets/screens/qr-dark.png" width="165" alt="حوار رمز QR في الوضع الداكن"><br><sub>البطاقة تتبع سِمة التطبيق واللوحة تبقى بيضاء ليُقرأ الرمز</sub> |
 
 </details>
 
@@ -225,17 +229,17 @@ older ones without losing your saved address.
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.6.3**
+### ⬇️ أحدث إصدار: **1.6.4**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.6.3.apk`](../../releases/download/v1.6.3/TempMailPro-1.6.3.apk) |
-| **الحجم** | 34.34 ميجابايت · 36,002,932 بايت |
-| **SHA-256** | `4d0dd36e98683727c90210cdfdedc7e55e0bcab55b6e29ad18c704a91338dc31` |
+| **الملف** | [`TempMailPro-1.6.4.apk`](../../releases/download/v1.6.4/TempMailPro-1.6.4.apk) |
+| **الحجم** | 34.34 ميجابايت · 36,004,208 بايت |
+| **SHA-256** | `048d71f94884bb12da16087f9a28d1a1562770c9d932fa62a84e6cb967f84936` |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.6.3/TempMailPro-1.6.3.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.3-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.3"></a>
+<a href="../../releases/download/v1.6.4/TempMailPro-1.6.4.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.4-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.4"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -248,22 +252,22 @@ older ones without losing your saved address.
 
 ```bash
 # Linux / macOS
-sha256sum TempMailPro-1.6.3.apk
+sha256sum TempMailPro-1.6.4.apk
 
 # Windows (PowerShell)
-Get-FileHash .\TempMailPro-1.6.3.apk -Algorithm SHA256
+Get-FileHash .\TempMailPro-1.6.4.apk -Algorithm SHA256
 ```
 
 وللتأكد من أن الملف موقّع بالشهادة الرسمية:
 
 ```bash
-apksigner verify --print-certs TempMailPro-1.6.3.apk
+apksigner verify --print-certs TempMailPro-1.6.4.apk
 ```
 
 </div>
 
 <details>
-<summary><b>كل الإصدارات — الأحجام والبصمات (20 إصدارًا)</b></summary>
+<summary><b>كل الإصدارات — الأحجام والبصمات (21 إصدارًا)</b></summary>
 
 <br>
 
@@ -271,6 +275,7 @@ apksigner verify --print-certs TempMailPro-1.6.3.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
+| **1.6.4** | 36,004,208 | `048d71f94884bb12` | [تحميل](../../releases/download/v1.6.4/TempMailPro-1.6.4.apk) |
 | **1.6.3** | 36,002,932 | `4d0dd36e98683727` | [تحميل](../../releases/download/v1.6.3/TempMailPro-1.6.3.apk) |
 | **1.6.2** | 36,002,932 | `9ae9624ff65557e7` | [تحميل](../../releases/download/v1.6.2/TempMailPro-1.6.2.apk) |
 | **1.6.1** | 36,002,964 | `7fd48750843ccf3a` | [تحميل](../../releases/download/v1.6.1/TempMailPro-1.6.1.apk) |
