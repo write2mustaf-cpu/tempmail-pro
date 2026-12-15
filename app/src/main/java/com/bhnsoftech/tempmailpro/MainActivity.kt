@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -15,7 +16,6 @@ import android.view.View
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -346,7 +346,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun confirmNewAddress() {
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setMessage(R.string.confirm_new_address)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.ok) { _, _ -> createAccount(forceNew = true) }
@@ -354,23 +354,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun confirmDeleteAccount() {
-        AlertDialog.Builder(this)
-            .setMessage(R.string.confirm_delete_account)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.delete) { _, _ ->
-                val token = prefs.token
-                val accountId = prefs.accountId
-                prefs.clearAccount()
-                all.clear()
-                adapter.submit(emptyList())
-                updateSubtitle()
-                if (token != null && accountId != null) {
-                    io.execute { runCatching { Api.deleteAccount(token, accountId) } }
-                }
-                snackbar(getString(R.string.account_deleted))
-                createAccount(forceNew = false)
+        Dialogs.confirmDelete(this, R.string.confirm_delete_account, R.string.delete) {
+            val token = prefs.token
+            val accountId = prefs.accountId
+            prefs.clearAccount()
+            all.clear()
+            adapter.submit(emptyList())
+            updateSubtitle()
+            if (token != null && accountId != null) {
+                io.execute { runCatching { Api.deleteAccount(token, accountId) } }
             }
-            .show()
+            snackbar(getString(R.string.account_deleted))
+        }
     }
 
     private fun chooseDomain() {
@@ -383,7 +378,7 @@ class MainActivity : AppCompatActivity() {
                         return@ui
                     }
                     val current = domains.indexOf(prefs.domain ?: "").coerceAtLeast(0)
-                    AlertDialog.Builder(this)
+                    MaterialAlertDialogBuilder(this)
                         .setTitle(R.string.change_domain)
                         .setSingleChoiceItems(domains.toTypedArray(), current) { dialog, which ->
                             dialog.dismiss()
@@ -411,7 +406,7 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.language_ru)
         )
         val current = tags.indexOf(prefs.language).coerceAtLeast(0)
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.language)
             .setSingleChoiceItems(labels, current) { dialog, which ->
                 dialog.dismiss()
@@ -437,7 +432,7 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.theme_dark)
         )
         val current = modes.indexOf(prefs.nightMode).coerceAtLeast(0)
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.theme)
             .setSingleChoiceItems(labels, current) { dialog, which ->
                 dialog.dismiss()

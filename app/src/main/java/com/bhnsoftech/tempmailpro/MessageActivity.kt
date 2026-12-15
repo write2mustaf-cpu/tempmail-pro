@@ -3,6 +3,7 @@ package com.bhnsoftech.tempmailpro
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -17,7 +18,6 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
@@ -254,11 +254,7 @@ class MessageActivity : AppCompatActivity() {
     }
 
     private fun confirmDelete() {
-        AlertDialog.Builder(this)
-            .setMessage(R.string.confirm_delete_message)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.delete) { _, _ -> deleteMessage() }
-            .show()
+        Dialogs.confirmDelete(this, R.string.confirm_delete_message, R.string.delete) { deleteMessage() }
     }
 
     private fun deleteMessage() {
