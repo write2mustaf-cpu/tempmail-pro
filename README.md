@@ -235,7 +235,7 @@ older ones without losing your saved address.
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.6.3/TempMailPro-1.6.3.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.3-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.2"></a>
+<a href="../../releases/download/v1.6.3/TempMailPro-1.6.3.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.3-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.3"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
