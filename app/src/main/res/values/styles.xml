@@ -61,6 +61,52 @@
         <item name="strokeColor">?attr/colorOutlineVariant</item>
     </style>
 
+    <style name="ShapeAppearance.TempMailPro.Card.Chip" parent="ShapeAppearance.TempMailPro.Pill" />
+
+    <style name="Widget.TempMailPro.Card.Chip" parent="Widget.TempMailPro.Card">
+        <item name="shapeAppearance">@style/ShapeAppearance.TempMailPro.Card.Chip</item>
+        <item name="cardCornerRadius">@dimen/corner_button</item>
+        <item name="cardBackgroundColor">?attr/colorSecondaryContainer</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+
+    <style name="ShapeAppearance.TempMailPro.Sheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <style name="Widget.TempMailPro.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="shapeAppearance">@style/ShapeAppearance.TempMailPro.Sheet</item>
+        <item name="backgroundTint">?attr/colorSurfaceContainerLow</item>
+        <item name="android:background">@null</item>
+    </style>
+
+    <style name="ThemeOverlay.TempMailPro.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.TempMailPro.BottomSheet</item>
+    </style>
+
+    <style name="TextAppearance.TempMailPro.Avatar" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.TempMailPro.CodeChip" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0.18</item>
+        <item name="android:textColor">?attr/colorOnSecondaryContainer</item>
+    </style>
+
+    <style name="TextAppearance.TempMailPro.Mono" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
     <style name="TextAppearance.TempMailPro.Subject" parent="TextAppearance.Material3.HeadlineSmall">
         <item name="android:textStyle">bold</item>
     </style>
@@ -171,6 +217,13 @@
         <item name="buttonBarPositiveButtonStyle">@style/Widget.TempMailPro.Button.Dialog</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.TempMailPro.Button.Dialog</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.TempMailPro.Button.Dialog</item>
+    </style>
+
+    <style name="Widget.TempMailPro.TextField.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
     </style>
 
     <style name="Widget.TempMailPro.TextField" parent="Widget.Material3.TextInputLayout.OutlinedBox">

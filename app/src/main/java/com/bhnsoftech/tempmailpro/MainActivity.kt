@@ -92,6 +92,13 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.copyButton).setOnClickListener { copyAddress() }
         findViewById<View>(R.id.shareButton).setOnClickListener { shareAddress() }
         findViewById<View>(R.id.newAddressButton).setOnClickListener { confirmNewAddress() }
+        findViewById<View>(R.id.customizeButton).setOnClickListener { showCustomAddressSheet() }
+        findViewById<View>(R.id.qrButton).setOnClickListener { showQr() }
+
+        supportFragmentManager.setFragmentResultListener(CustomAddressSheet.RESULT_KEY, this) { _, bundle ->
+            val address = bundle.getString(CustomAddressSheet.RESULT_ADDRESS) ?: return@setFragmentResultListener
+            onCustomAddressCreated(address)
+        }
 
         searchInput.addTextChangedListener(
             object : TextWatcher {
@@ -345,6 +352,44 @@ class MainActivity : AppCompatActivity() {
         listView.visibility = View.INVISIBLE
     }
 
+    private fun showCustomAddressSheet() {
+        if (supportFragmentManager.findFragmentByTag(CUSTOM_SHEET_TAG) != null) return
+        CustomAddressSheet().show(supportFragmentManager, CUSTOM_SHEET_TAG)
+    }
+
+    private fun showQr() {
+        val address = prefs.address ?: return
+        QrDialog.show(this, address)
+    }
+
+    private fun onCustomAddressCreated(address: String) {
+        all.clear()
+        adapter.submit(emptyList())
+        updateSubtitle()
+        showAddressAnimated(address)
+        snackbar(getString(R.string.new_address_created))
+        loadMessages(silent = false)
+    }
+
+    /** Fades the old address out and the new one in, so the swap is noticeable but calm. */
+    private fun showAddressAnimated(address: String) {
+        val lift = 6f * resources.displayMetrics.density
+        addressView
+            .animate()
+            .alpha(0f)
+            .setDuration(120)
+            .withEndAction {
+                addressView.text = address
+                addressView.translationY = lift
+                addressView
+                    .animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(180)
+                    .start()
+            }.start()
+    }
+
     private fun copyAddress() {
         val address = prefs.address ?: return
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -497,5 +542,6 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val REFRESH_INTERVAL_MS = 15_000L
+        const val CUSTOM_SHEET_TAG = "custom_address"
     }
 }

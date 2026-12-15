@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/space_card"
+    android:paddingTop="8dp"
+    android:paddingBottom="@dimen/space_card">
+
+    <FrameLayout
+        android:layout_width="@dimen/qr_size"
+        android:layout_height="@dimen/qr_size"
+        android:layout_gravity="center_horizontal"
+        android:background="@drawable/bg_qr_frame"
+        android:padding="@dimen/qr_padding">
+
+        <ImageView
+            android:id="@+id/qrImage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/show_qr"
+            android:scaleType="fitCenter"
+            android:visibility="invisible" />
+
+        <ProgressBar
+            android:id="@+id/qrProgress"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="center" />
+    </FrameLayout>
+
+    <com.bhnsoftech.tempmailpro.AutoFitTextView
+        android:id="@+id/qrAddress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_row"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textAppearance="@style/TextAppearance.TempMailPro.Mono"
+        android:textDirection="ltr"
+        android:textIsSelectable="true"
+        app:autoFitMinTextSize="10sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_row"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/qrCopy"
+            style="@style/Widget.TempMailPro.Button.Pill.Outlined"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:paddingStart="@dimen/space_button_compact"
+            android:paddingEnd="@dimen/space_button_compact"
+            android:text="@string/copy"
+            app:autoSizeMaxTextSize="13sp"
+            app:autoSizeMinTextSize="9sp"
+            app:autoSizeTextType="uniform"
+            app:icon="@drawable/ic_copy" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/qrShare"
+            style="@style/Widget.TempMailPro.Button.Pill.Outlined"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:paddingStart="@dimen/space_button_compact"
+            android:paddingEnd="@dimen/space_button_compact"
+            android:text="@string/share"
+            app:autoSizeMaxTextSize="13sp"
+            app:autoSizeMinTextSize="9sp"
+            app:autoSizeTextType="uniform"
+            app:icon="@drawable/ic_share" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/qrSave"
+            style="@style/Widget.TempMailPro.Button.Pill.Outlined"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:paddingStart="@dimen/space_button_compact"
+            android:paddingEnd="@dimen/space_button_compact"
+            android:text="@string/save_image"
+            app:autoSizeMaxTextSize="13sp"
+            app:autoSizeMinTextSize="9sp"
+            app:autoSizeTextType="uniform"
+            app:icon="@drawable/ic_download" />
+    </LinearLayout>
+</LinearLayout>

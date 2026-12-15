@@ -10,8 +10,13 @@ internal object MessageInsights {
         listOf("code", "verification", "verify", "otp", "passcode", "pin", "رمز", "كود", "تحقق")
     private const val CONTEXT = 48
 
-    /** The digits closest to a keyword win; without a keyword, the first 4-8 digit run, as before. */
-    fun code(text: String): String? {
+    /**
+     * The message screen still falls back to the first 4-8 digit run so a code card can appear for
+     * messages that phrase things oddly; the inbox chip uses the stricter [CodeExtractor] instead.
+     */
+    fun code(text: String): String? = CodeExtractor.extractCode("", text) ?: looseCode(text)
+
+    private fun looseCode(text: String): String? {
         val candidates = CODE.findAll(text).toList()
         if (candidates.isEmpty()) return null
         val lower = text.lowercase()

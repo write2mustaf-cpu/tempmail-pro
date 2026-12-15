@@ -61,6 +61,15 @@
                     android:layout_height="@dimen/touch_target"
                     android:contentDescription="@string/copy_address"
                     app:icon="@drawable/ic_copy" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/qrButton"
+                    style="@style/Widget.TempMailPro.Button.Icon"
+                    android:layout_width="@dimen/touch_target"
+                    android:layout_height="@dimen/touch_target"
+                    android:layout_marginStart="4dp"
+                    android:contentDescription="@string/show_qr"
+                    app:icon="@drawable/ic_qr" />
             </LinearLayout>
 
             <LinearLayout
@@ -86,6 +95,15 @@
                     app:autoSizeStepGranularity="1sp"
                     app:autoSizeTextType="uniform"
                     app:icon="@drawable/ic_new" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/customizeButton"
+                    style="@style/Widget.TempMailPro.Button.Icon"
+                    android:layout_width="@dimen/touch_target"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:contentDescription="@string/customize_address"
+                    app:icon="@drawable/ic_edit" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/shareButton"

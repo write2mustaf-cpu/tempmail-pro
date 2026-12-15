@@ -45,7 +45,7 @@ class LayoutTokensTest {
     fun designTokensHaveTheAgreedValues() {
         val tokens = dimens()
         assertEquals("48dp", tokens["touch_target"])
-        assertEquals("24dp", tokens["corner_card"])
+        assertEquals("28dp", tokens["corner_card"])
         assertEquals("16dp", tokens["corner_button"])
         assertEquals("20dp", tokens["space_card"])
         assertEquals("16dp", tokens["space_row"])

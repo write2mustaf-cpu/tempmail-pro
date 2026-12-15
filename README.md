@@ -90,6 +90,9 @@ no ads, no analytics and no tracking SDK.
 | :--- | :--- |
 | 📨 **عنوان فوري** | عنوان جديد بضغطة، واختيار النطاق من قائمة النطاقات المتاحة، وحذف العنوان نهائيًا عند الانتهاء |
 | 🔍 **صندوق وارد ذكي** | بحث داخل الرسائل، تحديث تلقائي كل ١٥ ثانية (اختياري)، وسحب للتحديث |
+| 🧩 **رمز التحقق في القائمة** | شارة مدورة داخل بطاقة الرسالة تحمل رمز التحقق وزر نسخ مستقل، مع أول حرف من اسم المرسل ونقطة «غير مقروءة» — بلا فتح الرسالة |
+| ✏️ **عنوان تخصيصي** | اختر اسم المستخدم والنطاق قبل الإنشاء، مع معاينة فورية وبدائل مقترحة إن كان الاسم محجوزًا، وقائمة نطاقات محفوظة تعمل عند تعذّر الشبكة |
+| 🔳 **رمز QR للعنوان** | رمز QR يُولَّد على الجهاز بتباين عالٍ، مع نسخ العنوان ومشاركته وحفظه كصورة في المعرض |
 | 📎 **مرفقات** | تنزيل مباشر للمرفقات حتى ٢٥ ميجابايت، مع قبول HTTPS فقط والتحقق من النطاق |
 | 🔐 **تشفير محلي** | العنوان وكلمة المرور مشفّران بـ AES-GCM عبر Android Keystore، ولا يغادران الجهاز |
 | 📋 **نسخ سريع** | زر نسخ بحجم لمس ٤٨dp، ونسخ تلقائي لرمز التحقق عند فتح الرسالة |
@@ -102,7 +105,9 @@ no ads, no analytics and no tracking SDK.
 
 <div dir="ltr">
 
-Instant addresses with domain switching · searchable inbox with optional 15-second auto-refresh · attachment
+Verification codes surfaced as a copyable chip in the inbox · a custom address builder with a domain picker
+and live preview · an on-device QR code for the address with copy, share and save · instant addresses with
+domain switching · searchable inbox with optional 15-second auto-refresh · attachment
 download over HTTPS only · AES-GCM credential storage in Android Keystore · 48dp copy target with automatic
 verification-code copy · on-device translation into seven languages with an original/translated toggle ·
 Arabic, English and Russian UI with full RTL · Material 3 light and dark themes · a 34 MB APK, mostly the
@@ -116,7 +121,7 @@ translation engine, that requests only `INTERNET` and `ACCESS_NETWORK_STATE`.
 
 <div dir="rtl">
 
-**الشاشة الرئيسية** — بطاقة العنوان في الأعلى: العنوان في سطر واحد، وزر نسخ بحجم لمس كامل، وزرّا «عنوان جديد» و«مشاركة» بعرض متساوٍ، ثم صندوق الوارد أسفلها.
+**الشاشة الرئيسية** — بطاقة العنوان في الأعلى: العنوان في سطر واحد، وأزرار النسخ ورمز QR والتخصيص، وزرّا «عنوان جديد» و«مشاركة»، ثم صندوق الوارد أسفلها حيث تحمل كل رسالة أول حرف من اسم المرسل، ونقطة «غير مقروءة»، وشارة رمز التحقق مع زر نسخها.
 
 **شاشة الرسالة** — الموضوع بخط بارز، وبطاقة ترويسة (من / إلى / التاريخ) قابلة للطي، وبطاقة رمز التحقق مع عدّاد الصلاحية وزر نسخ، ثم نص الرسالة وزر الترجمة أسفلها.
 
@@ -126,7 +131,11 @@ translation engine, that requests only `INTERNET` and `ACCESS_NETWORK_STATE`.
 
 | صندوق الوارد | الوضع الداكن |
 | :---: | :---: |
-| <img src="assets/screens/inbox-light.png" width="165" alt="صندوق الوارد — الوضع الفاتح"><br><sub>الرسائل مع المرسل والوقت والمقتطف</sub> | <img src="assets/screens/inbox-dark.png" width="165" alt="صندوق الوارد — الوضع الداكن"><br><sub>نفس الواجهة بتباين داكن مريح</sub> |
+| <img src="assets/screens/inbox-light.png" width="165" alt="صندوق الوارد — الوضع الفاتح"><br><sub>أول حرف من المرسل، نقطة غير مقروءة، وشارة الرمز مع زر النسخ</sub> | <img src="assets/screens/inbox-dark.png" width="165" alt="صندوق الوارد — الوضع الداكن"><br><sub>نفس الواجهة بتباين داكن مريح</sub> |
+
+| عنوان مخصص | رمز QR للعنوان |
+| :---: | :---: |
+| <img src="assets/screens/custom-address.png" width="165" alt="ورقة العنوان المخصص"><br><sub>اسم المستخدم والنطاق والمعاينة والبدائل المقترحة</sub> | <img src="assets/screens/qr-code.png" width="165" alt="حوار رمز QR"><br><sub>الرمز على خلفية بيضاء مع نسخ ومشاركة وحفظ</sub> |
 
 | قراءة الرسالة | الرسالة — داكن |
 | :---: | :---: |
@@ -198,7 +207,7 @@ older ones without losing your saved address.
 | نظام التشغيل | Android 8.0 Oreo وأحدث (API 26+) |
 | إصدار الاستهداف | Android 16 (API 36) |
 | المعمارية | APK واحد لكل الأجهزة (universal) — لا حاجة لاختيار arm64 أو x86 |
-| الحجم | 4.81 ميجابايت (5,046,901 بايت) |
+| الحجم | 34.34 ميجابايت (36,002,964 بايت) — أغلبه محرّك الترجمة |
 | الأذونات | `INTERNET` · `ACCESS_NETWORK_STATE` فقط |
 | الذاكرة | يعمل على أجهزة بذاكرة 2 جيجابايت |
 | الاتصال | مطلوب لجلب الرسائل (HTTPS) |
@@ -212,17 +221,17 @@ older ones without losing your saved address.
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.5.0**
+### ⬇️ أحدث إصدار: **1.6.0**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.5.0.apk`](../../releases/download/v1.5.0/TempMailPro-1.5.0.apk) |
-| **الحجم** | 34.10 ميجابايت · 35,758,004 بايت |
-| **SHA-256** | `b22e88c91efce7dcbd1cbc54577f27cc6ddc7329e32884d3384d3d12fa4ee7d8` |
+| **الملف** | [`TempMailPro-1.6.0.apk`](../../releases/download/v1.6.0/TempMailPro-1.6.0.apk) |
+| **الحجم** | 34.34 ميجابايت · 36,002,964 بايت |
+| **SHA-256** | `3f8a62b64acc9b00c4e5f9209958047b874c0283fa19064f7e35a95f644849da` |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.5.0/TempMailPro-1.5.0.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.5.0-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.5.0"></a>
+<a href="../../releases/download/v1.6.0/TempMailPro-1.6.0.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.0-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.0"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -235,22 +244,22 @@ older ones without losing your saved address.
 
 ```bash
 # Linux / macOS
-sha256sum TempMailPro-1.5.0.apk
+sha256sum TempMailPro-1.6.0.apk
 
 # Windows (PowerShell)
-Get-FileHash .\TempMailPro-1.5.0.apk -Algorithm SHA256
+Get-FileHash .\TempMailPro-1.6.0.apk -Algorithm SHA256
 ```
 
 وللتأكد من أن الملف موقّع بالشهادة الرسمية:
 
 ```bash
-apksigner verify --print-certs TempMailPro-1.5.0.apk
+apksigner verify --print-certs TempMailPro-1.6.0.apk
 ```
 
 </div>
 
 <details>
-<summary><b>كل الإصدارات — الأحجام والبصمات (14 إصدارًا)</b></summary>
+<summary><b>كل الإصدارات — الأحجام والبصمات (17 إصدارًا)</b></summary>
 
 <br>
 
@@ -258,6 +267,7 @@ apksigner verify --print-certs TempMailPro-1.5.0.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
+| **1.6.0** | 36,002,964 | `3f8a62b64acc9b00` | [تحميل](../../releases/download/v1.6.0/TempMailPro-1.6.0.apk) |
 | **1.5.0** | 35,758,004 | `b22e88c91efce7dc` | [تحميل](../../releases/download/v1.5.0/TempMailPro-1.5.0.apk) |
 | **1.4.9** | 5,046,889 | `a38afce9ce611315` | [تحميل](../../releases/download/v1.4.9/TempMailPro-1.4.9.apk) |
 | **1.4.8** | 5,046,901 | `22787bbff79198bd` | [تحميل](../../releases/download/v1.4.8/TempMailPro-1.4.8.apk) |
@@ -318,6 +328,12 @@ tempmail-pro/
 │       │   │   ├── Api.kt                    عميل mail.tm
 │       │   │   ├── Prefs.kt                  التخزين المشفّر
 │       │   │   ├── AutoFitTextView.kt        عنوان في سطر واحد
+│       │   │   ├── MessageAdapter.kt         بطاقة الرسالة، الشارة، والنسخ
+│       │   │   ├── CodeExtractor.kt          استخراج رمز التحقق بدقة
+│       │   │   ├── CustomAddressSheet.kt     ورقة العنوان المخصص
+│       │   │   ├── DomainStore.kt            نطاقات محفوظة مع بديل محلي
+│       │   │   ├── QrCode.kt · QrDialog.kt   توليد رمز QR وعرضه
+│       │   │   ├── RateGate.kt               تنظيم الطلبات (٨/ثانية)
 │       │   │   └── Dialogs.kt                حوارات Material 3
 │       │   └── res/                          التخطيطات والأنماط والأيقونات
 │       └── test/java/…/                      اختبارات الوحدة

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">TempMail Pro</string>
     <string name="address_label">Your temporary address</string>
     <string name="copy_address">Copy address</string>
@@ -117,4 +117,32 @@
     <string name="open_link_message">This link will open outside the app:
 %1$s</string>
     <string name="open">Open</string>
+
+    <string name="customize_address">Customize</string>
+    <string name="custom_address_title">Custom address</string>
+    <string name="username_label">Username</string>
+    <string name="domain_label">Domain</string>
+    <string name="random_username">Random</string>
+    <string name="full_address_label">Your full address</string>
+    <string name="create_address">Create</string>
+    <string name="creating_address">Creating…</string>
+    <string name="username_rule_error">Use lowercase letters, digits, dot, underscore or hyphen only</string>
+    <string name="username_length_error" tools:ignore="PluralsCandidate">The name must be %1$d to %2$d characters</string>
+    <string name="username_taken">This name is taken, try one of these</string>
+    <string name="domain_fetch_failed">Could not refresh domains, showing a local list</string>
+    <string name="address_expiry_note">The service may delete a temporary address after a period of inactivity.</string>
+    <string name="qr_title">Address QR</string>
+    <string name="show_qr">Show address QR</string>
+    <string name="copy">Copy</string>
+    <string name="save_image">Save image</string>
+    <string name="image_saved">Image saved to the gallery</string>
+    <string name="image_saved_app_folder">Image saved to the app folder</string>
+    <string name="image_save_failed">Could not save the image</string>
+    <string name="qr_failed">Could not generate the code</string>
+    <string name="code_copied_short">Code copied</string>
+    <string name="unread_message">Unread</string>
+    <string name="customize_hint">Pick a name and a domain for the next address</string>
+    <string name="error_rate_limited">The service is busy right now, wait a moment and try again</string>
+    <string name="address_pattern">%1$s@%2$s</string>
+    <string name="address_pattern_empty">…@%1$s</string>
 </resources>

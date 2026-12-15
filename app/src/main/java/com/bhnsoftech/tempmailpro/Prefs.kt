@@ -39,6 +39,18 @@ class Prefs(
             sp.edit { putString(KEY_DOMAIN, value) }
         }
 
+    var domainCacheJson: String?
+        get() = sp.getString(KEY_DOMAIN_CACHE, null)
+        set(value) {
+            sp.edit { putString(KEY_DOMAIN_CACHE, value) }
+        }
+
+    var domainCacheAt: Long
+        get() = sp.getLong(KEY_DOMAIN_CACHE_AT, 0L)
+        set(value) {
+            sp.edit { putLong(KEY_DOMAIN_CACHE_AT, value) }
+        }
+
     var autoRefresh: Boolean
         get() = sp.getBoolean(KEY_AUTO_REFRESH, true)
         set(value) {
@@ -134,5 +146,7 @@ class Prefs(
         const val KEY_LANGUAGE = "language"
         const val KEY_NIGHT_MODE = "night_mode"
         const val KEY_TRANSLATE_TARGET = "translate_target"
+        const val KEY_DOMAIN_CACHE = "domain_cache"
+        const val KEY_DOMAIN_CACHE_AT = "domain_cache_at"
     }
 }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">بريد مؤقت برو</string>
     <string name="address_label">عنوانك المؤقت</string>
     <string name="copy_address">نسخ العنوان</string>
@@ -129,4 +129,32 @@
     <string name="open_link_message">سيُفتح هذا الرابط خارج التطبيق:
 %1$s</string>
     <string name="open">فتح</string>
+
+    <string name="customize_address">تخصيص</string>
+    <string name="custom_address_title">عنوان مخصص</string>
+    <string name="username_label">اسم المستخدم</string>
+    <string name="domain_label">النطاق</string>
+    <string name="random_username">عشوائي</string>
+    <string name="full_address_label">العنوان الكامل</string>
+    <string name="create_address">إنشاء</string>
+    <string name="creating_address">جارٍ الإنشاء…</string>
+    <string name="username_rule_error">استخدم حروفًا إنجليزية صغيرة وأرقامًا، ونقطة أو شرطة سفلية أو شرطة فقط</string>
+    <string name="username_length_error" tools:ignore="PluralsCandidate">يجب أن يكون الاسم بين %1$d و%2$d حرفًا</string>
+    <string name="username_taken">هذا الاسم محجوز، جرّب أحد هذه البدائل</string>
+    <string name="domain_fetch_failed">تعذّر تحديث النطاقات، تُعرض قائمة محلية</string>
+    <string name="address_expiry_note">قد تحذف الخدمة العنوان المؤقت بعد فترة من عدم الاستخدام.</string>
+    <string name="qr_title">رمز QR للعنوان</string>
+    <string name="show_qr">عرض رمز QR للعنوان</string>
+    <string name="copy">نسخ</string>
+    <string name="save_image">حفظ كصورة</string>
+    <string name="image_saved">تم حفظ الصورة في المعرض</string>
+    <string name="image_saved_app_folder">تم حفظ الصورة في مجلد التطبيق</string>
+    <string name="image_save_failed">تعذّر حفظ الصورة</string>
+    <string name="qr_failed">تعذّر توليد الرمز</string>
+    <string name="code_copied_short">تم نسخ الرمز</string>
+    <string name="unread_message">غير مقروءة</string>
+    <string name="customize_hint">اختر اسمًا ونطاقًا للعنوان القادم</string>
+    <string name="error_rate_limited">الخدمة مشغولة الآن، انتظر لحظة ثم أعد المحاولة</string>
+    <string name="address_pattern">%1$s@%2$s</string>
+    <string name="address_pattern_empty">…@%1$s</string>
 </resources>
