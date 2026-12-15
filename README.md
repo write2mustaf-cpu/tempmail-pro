@@ -235,7 +235,7 @@ older ones without losing your saved address.
 | :--- | :--- |
 | **الملف** | [`TempMailPro-1.6.4.apk`](../../releases/download/v1.6.4/TempMailPro-1.6.4.apk) |
 | **الحجم** | 34.34 ميجابايت · 36,004,208 بايت |
-| **SHA-256** | `048d71f94884bb12da16087f9a28d1a1562770c9d932fa62a84e6cb967f84936` |
+| **SHA-256** | `16df6146f553521b587b8e004d3204cd4027497d80f97e401786a6fe000e6cc7` |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
@@ -275,7 +275,7 @@ apksigner verify --print-certs TempMailPro-1.6.4.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
-| **1.6.4** | 36,004,208 | `048d71f94884bb12` | [تحميل](../../releases/download/v1.6.4/TempMailPro-1.6.4.apk) |
+| **1.6.4** | 36,004,208 | `16df6146f553521b` | [تحميل](../../releases/download/v1.6.4/TempMailPro-1.6.4.apk) |
 | **1.6.3** | 36,002,932 | `4d0dd36e98683727` | [تحميل](../../releases/download/v1.6.3/TempMailPro-1.6.3.apk) |
 | **1.6.2** | 36,002,932 | `9ae9624ff65557e7` | [تحميل](../../releases/download/v1.6.2/TempMailPro-1.6.2.apk) |
 | **1.6.1** | 36,002,964 | `7fd48750843ccf3a` | [تحميل](../../releases/download/v1.6.1/TempMailPro-1.6.1.apk) |

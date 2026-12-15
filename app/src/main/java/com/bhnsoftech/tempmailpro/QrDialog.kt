@@ -8,13 +8,13 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -22,6 +22,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.FileProvider
 import androidx.core.graphics.drawable.DrawableCompat
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.updateLayoutParams
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
@@ -50,7 +51,7 @@ object QrDialog {
         activity: AppCompatActivity,
         address: String,
     ) {
-        val view = LayoutInflater.from(activity).inflate(R.layout.dialog_qr, null)
+        val view = LayoutInflater.from(activity).inflate(R.layout.dialog_qr, FrameLayout(activity), false)
         val image = view.findViewById<ImageView>(R.id.qrImage)
         val progress = view.findViewById<ProgressBar>(R.id.qrProgress)
         val plate = view.findViewById<View>(R.id.qrPlate)
@@ -80,7 +81,7 @@ object QrDialog {
 
         val dialog = Dialog(activity, R.style.Theme_TempMailPro_Dialog)
         dialog.setContentView(view)
-        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
         dialog.show()
 
         // Measure after the buttons settled, so a two-line label is part of the height the window gets.
