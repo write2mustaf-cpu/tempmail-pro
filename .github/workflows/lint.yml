@@ -31,19 +31,21 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Align SDK platforms with the declared compileSdk
+      - name: Pin the SDK to the platforms this project declares
         run: |
-          # Lint raises OldTargetApi against any platform newer than targetSdk that the runner happens to
-          # have preinstalled. The project declares compileSdk 36, so analyse against exactly that.
+          # The hosted runner ships preview and newer platforms (android-37.x, ...). Lint compares
+          # targetSdk against every installed platform and reports OldTargetApi for the newest one,
+          # so the result would depend on the image rather than on this project. Keep only the
+          # platforms the build declares (compileSdk 36 and older) and analyse against those.
           for dir in "$ANDROID_HOME"/platforms/*; do
             name=$(basename "$dir")
-            api=$(echo "$name" | sed -n 's/^android-\([0-9]\+\)$/\1/p')
-            if [ -n "$api" ] && [ "$api" -gt 36 ]; then
+            major=$(echo "$name" | sed -n 's/^android-\([0-9]\+\)\(\..*\)\{0,1\}$/\1/p')
+            if [ -n "$major" ] && [ "$major" -gt 36 ]; then
               echo "removing $name"
               sudo rm -rf "$dir"
             fi
           done
-          ls "$ANDROID_HOME/platforms"
+          echo "platforms left:"; ls "$ANDROID_HOME/platforms"
 
       - name: Run Android Lint
         run: ./gradlew :app:lintDebug --no-daemon --stacktrace
