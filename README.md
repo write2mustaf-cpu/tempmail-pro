@@ -204,17 +204,17 @@ older ones without losing your saved address.
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.4.8**
+### ⬇️ أحدث إصدار: **1.4.9**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.4.8.apk`](../../releases/download/v1.4.8/TempMailPro-1.4.8.apk) |
-| **الحجم** | 4.81 ميجابايت · 5,046,901 بايت |
-| **SHA-256** | `22787bbff79198bdd5a950e61539fc23ed8caf289d0b8d8917675d11c277ddd5` |
+| **الملف** | [`TempMailPro-1.4.9.apk`](../../releases/download/v1.4.9/TempMailPro-1.4.9.apk) |
+| **الحجم** | 4.81 ميجابايت · 5,046,889 بايت |
+| **SHA-256** | `a38afce9ce61131550385ba7cb1713a78513f84ec53c5c68893eec8f30ee94b7` |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.4.8/TempMailPro-1.4.8.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.4.8-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.4.8"></a>
+<a href="../../releases/download/v1.4.9/TempMailPro-1.4.9.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.4.9-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.4.9"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -227,16 +227,16 @@ older ones without losing your saved address.
 
 ```bash
 # Linux / macOS
-sha256sum TempMailPro-1.4.8.apk
+sha256sum TempMailPro-1.4.9.apk
 
 # Windows (PowerShell)
-Get-FileHash .\TempMailPro-1.4.8.apk -Algorithm SHA256
+Get-FileHash .\TempMailPro-1.4.9.apk -Algorithm SHA256
 ```
 
 وللتأكد من أن الملف موقّع بالشهادة الرسمية:
 
 ```bash
-apksigner verify --print-certs TempMailPro-1.4.8.apk
+apksigner verify --print-certs TempMailPro-1.4.9.apk
 ```
 
 </div>
@@ -250,6 +250,7 @@ apksigner verify --print-certs TempMailPro-1.4.8.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
+| **1.4.9** | 5,046,889 | `a38afce9ce611315` | [تحميل](../../releases/download/v1.4.9/TempMailPro-1.4.9.apk) |
 | **1.4.8** | 5,046,901 | `22787bbff79198bd` | [تحميل](../../releases/download/v1.4.8/TempMailPro-1.4.8.apk) |
 | 1.4.7 | 5,045,097 | `10d88f07b815f44a` | [تحميل](../../releases/download/v1.4.7/TempMailPro-1.4.7.apk) |
 | 1.4.6 | 5,044,425 | `8f6e1c42401d6304` | [تحميل](../../releases/download/v1.4.6/TempMailPro-1.4.6.apk) |

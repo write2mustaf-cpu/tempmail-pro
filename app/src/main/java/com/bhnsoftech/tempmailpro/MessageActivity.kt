@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.Html
 import android.text.method.LinkMovementMethod
 import android.view.Menu
 import android.view.MenuItem
@@ -141,7 +140,7 @@ class MessageActivity : AppCompatActivity() {
 
         val body: CharSequence =
             when {
-                detail.html.isNotBlank() -> Html.fromHtml(detail.html, Html.FROM_HTML_MODE_COMPACT)
+                detail.html.isNotBlank() -> MailHtml.toSpanned(detail.html)
                 detail.text.isNotBlank() -> detail.text
                 else -> getString(R.string.no_body)
             }
@@ -167,7 +166,7 @@ class MessageActivity : AppCompatActivity() {
             if (detail.text.isNotBlank()) {
                 detail.text
             } else {
-                Html.fromHtml(detail.html, Html.FROM_HTML_MODE_COMPACT).toString()
+                MailHtml.toPlainText(detail.html)
             }
         codeToCopy = QuickActions.code(plain).orEmpty()
         linkToOpen = QuickActions.link(plain).orEmpty()
