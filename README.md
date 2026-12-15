@@ -158,13 +158,13 @@ translation engine, that requests only `INTERNET` and `ACCESS_NETWORK_STATE`.
 | :---: | :---: |
 | <img src="assets/screens/about-light.png" width="165" alt="شاشة حول التطبيق"><br><sub>الإصدار والروابط والدعم</sub> | <img src="assets/screens/about-dark.png" width="165" alt="شاشة حول التطبيق داكنة"><br><sub>الوضع الداكن لشاشة «حول»</sub> |
 
-| نص الترخيص | البطاقة على شاشة 320dp |
+| نص الترخيص | |
 | :---: | :---: |
-| <img src="assets/screens/license-dialog.png" width="165" alt="حوار نص الترخيص"><br><sub>حوار Material 3 بزوايا ٢٨dp</sub> | <img src="assets/screens/card-small.png" width="165" alt="بطاقة العنوان على شاشة 320dp"><br><sub>العنوان كامل في سطر واحد على 320dp</sub> |
+| <img src="assets/screens/license-dialog.png" width="165" alt="حوار نص الترخيص"><br><sub>حوار Material 3 بزوايا ٢٨dp</sub> | |
 
-| البطاقة مع خط النظام ٢٠٠٪ | |
+| الشاشة بخط نظام ٢٠٠٪ | الشاشة على 320dp بخط ١٥٠٪ |
 | :---: | :---: |
-| <img src="assets/screens/card-large-font.png" width="165" alt="بطاقة العنوان بخط نظام 200%"><br><sub>البطاقة مع تكبير خط النظام دون تداخل</sub> | |
+| <img src="assets/screens/card-large-font.png" width="165" alt="الشاشة الرئيسية بخط نظام 200%"><br><sub>الأزرار تلتف وتنمو بدل أن تُقتطع</sub> | <img src="assets/screens/card-small.png" width="165" alt="الشاشة الرئيسية على 320dp بخط 150%"><br><sub>كل العناصر تدخل في 320dp</sub> |
 
 </details>
 
@@ -221,17 +221,17 @@ older ones without losing your saved address.
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.6.0**
+### ⬇️ أحدث إصدار: **1.6.1**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.6.0.apk`](../../releases/download/v1.6.0/TempMailPro-1.6.0.apk) |
+| **الملف** | [`TempMailPro-1.6.1.apk`](../../releases/download/v1.6.1/TempMailPro-1.6.1.apk) |
 | **الحجم** | 34.34 ميجابايت · 36,002,964 بايت |
-| **SHA-256** | `3f8a62b64acc9b00c4e5f9209958047b874c0283fa19064f7e35a95f644849da` |
+| **SHA-256** | `7fd48750843ccf3a0ca6f8c47e1fd2c43876e24360cc2865a892168461259fd0` |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.6.0/TempMailPro-1.6.0.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.0-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.0"></a>
+<a href="../../releases/download/v1.6.1/TempMailPro-1.6.1.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.1-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.1"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -244,22 +244,22 @@ older ones without losing your saved address.
 
 ```bash
 # Linux / macOS
-sha256sum TempMailPro-1.6.0.apk
+sha256sum TempMailPro-1.6.1.apk
 
 # Windows (PowerShell)
-Get-FileHash .\TempMailPro-1.6.0.apk -Algorithm SHA256
+Get-FileHash .\TempMailPro-1.6.1.apk -Algorithm SHA256
 ```
 
 وللتأكد من أن الملف موقّع بالشهادة الرسمية:
 
 ```bash
-apksigner verify --print-certs TempMailPro-1.6.0.apk
+apksigner verify --print-certs TempMailPro-1.6.1.apk
 ```
 
 </div>
 
 <details>
-<summary><b>كل الإصدارات — الأحجام والبصمات (17 إصدارًا)</b></summary>
+<summary><b>كل الإصدارات — الأحجام والبصمات (18 إصدارًا)</b></summary>
 
 <br>
 
@@ -267,6 +267,7 @@ apksigner verify --print-certs TempMailPro-1.6.0.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
+| **1.6.1** | 36,002,964 | `7fd48750843ccf3a` | [تحميل](../../releases/download/v1.6.1/TempMailPro-1.6.1.apk) |
 | **1.6.0** | 36,002,964 | `3f8a62b64acc9b00` | [تحميل](../../releases/download/v1.6.0/TempMailPro-1.6.0.apk) |
 | **1.5.0** | 35,758,004 | `b22e88c91efce7dc` | [تحميل](../../releases/download/v1.5.0/TempMailPro-1.5.0.apk) |
 | **1.4.9** | 5,046,889 | `a38afce9ce611315` | [تحميل](../../releases/download/v1.4.9/TempMailPro-1.4.9.apk) |
@@ -440,6 +441,29 @@ cd tempmail-pro
 
 غالبًا لأن نسخة سابقة ثُبّتت من مصدر آخر بتوقيع مختلف. احذف النسخة القديمة ثم ثبّت الجديدة. كل إصدارات هذا
 المستودع موقّعة بالمفتاح نفسه، لذا تُثبَّت فوق بعضها دون مشكلة.
+</details>
+
+<details>
+<summary><b>كيف أختار عنوانًا بنفسي بدل العنوان العشوائي؟</b></summary>
+
+اضغط أيقونة القلم بجانب «عنوان جديد» في بطاقة العنوان. اكتب اسم المستخدم (٣–٣٠ حرفًا: أحرف وأرقام ونقطة وشرطة
+سفلية)، اختر النطاق من القائمة أو اضغط «عشوائي»، ثم «إنشاء». إن كان الاسم محجوزًا ستظهر ثلاثة بدائل بأرقام
+مضافة تضغط واحدًا منها مباشرة.
+</details>
+
+<details>
+<summary><b>لماذا لا يظهر رمز التحقق في بعض الرسائل؟</b></summary>
+
+الشارة لا تظهر إلا عندما تجد كلمات مثل «رمز» أو «code» أو «OTP» قريبة من رقم من ٤ إلى ٨ خانات. الأرقام التي
+تشبه السنوات أو أرقام الهاتف أو أجزاء الروابط تُستبعد عمدًا حتى لا يُنسخ رقم خاطئ. يمكنك دائمًا نسخ الرمز من
+شاشة الرسالة نفسها.
+</details>
+
+<details>
+<summary><b>لماذا لا يمسح رمز QR من شاشة أخرى؟</b></summary>
+
+الرمز يُولَّد بدقة عالية وتصحيح أخطاء قوي، لكنه يحتاج حجمًا كافيًا على الشاشة. افتح الحوار وزد سطوع الشاشة، أو
+اضغط «حفظ كصورة» ثم اعرض الصورة على شاشة أكبر.
 </details>
 
 <details>

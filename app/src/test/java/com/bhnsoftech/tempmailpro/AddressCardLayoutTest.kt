@@ -68,13 +68,15 @@ class AddressCardLayoutTest {
         listOf(newAddress, share).forEach { button ->
             assertEquals("0dp", button.attr("android:layout_width"))
             assertEquals("1", button.attr("android:layout_weight"))
-            assertEquals("match_parent", button.attr("android:layout_height"))
+            // wrap_content so the label can grow instead of being clipped at large font scales
+            assertEquals("wrap_content", button.attr("android:layout_height"))
             assertTrue("button needs an icon", button.attr("app:icon").isNotEmpty())
             assertEquals("@dimen/space_button_compact", button.attr("android:paddingStart"))
         }
         assertEquals("12dp", share.attr("android:layout_marginStart"))
         val row = newAddress.parent()
         assertEquals("horizontal", row.attr("android:orientation"))
+        assertEquals("center_vertical", row.attr("android:gravity"))
         assertEquals("@dimen/space_row", row.attr("android:layout_marginTop"))
     }
 

@@ -77,13 +77,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_row"
                 android:baselineAligned="false"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/newAddressButton"
                     style="@style/Widget.TempMailPro.Button.Tonal"
                     android:layout_width="0dp"
-                    android:layout_height="match_parent"
+                    android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="2"
@@ -109,7 +110,7 @@
                     android:id="@+id/shareButton"
                     style="@style/Widget.TempMailPro.Button.Outlined"
                     android:layout_width="0dp"
-                    android:layout_height="match_parent"
+                    android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:layout_weight="1"
                     android:ellipsize="end"
