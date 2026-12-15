@@ -120,17 +120,36 @@ a 4.8 MB APK that requests only `INTERNET` and `ACCESS_NETWORK_STATE`.
 
 <div align="center">
 
-| صندوق الوارد | الوضع الداكن | صندوق فارغ | لا يوجد اتصال |
-| :---: | :---: | :---: | :---: |
-| <img src="assets/screens/inbox-light.png" width="190" alt="صندوق الوارد — الوضع الفاتح"><br><sub>الرسائل مع المرسل والوقت والمقتطف</sub> | <img src="assets/screens/inbox-dark.png" width="190" alt="صندوق الوارد — الوضع الداكن"><br><sub>نفس الواجهة بتباين داكن مريح</sub> | <img src="assets/screens/inbox-empty.png" width="190" alt="صندوق وارد فارغ"><br><sub>حالة الفراغ مع تلميح الانتظار</sub> | <img src="assets/screens/inbox-error.png" width="190" alt="لا يوجد اتصال"><br><sub>رسالة خطأ واضحة عند انقطاع الشبكة</sub> |
+| صندوق الوارد | الوضع الداكن |
+| :---: | :---: |
+| <img src="assets/screens/inbox-light.png" width="165" alt="صندوق الوارد — الوضع الفاتح"><br><sub>الرسائل مع المرسل والوقت والمقتطف</sub> | <img src="assets/screens/inbox-dark.png" width="165" alt="صندوق الوارد — الوضع الداكن"><br><sub>نفس الواجهة بتباين داكن مريح</sub> |
 
-| قراءة الرسالة | الرسالة — داكن | المرفقات | بطاقة العنوان على شاشة صغيرة |
-| :---: | :---: | :---: | :---: |
-| <img src="assets/screens/message-light.png" width="190" alt="قراءة الرسالة"><br><sub>الموضوع والمرسل ونص الرسالة</sub> | <img src="assets/screens/message-dark.png" width="190" alt="الرسالة في الوضع الداكن"><br><sub>الوضع الداكن على شاشة الرسالة</sub> | <img src="assets/screens/message-attachments.png" width="190" alt="مرفقات الرسالة"><br><sub>صف المرفق مع حجمه وزر التنزيل</sub> | <img src="assets/screens/card-small.png" width="190" alt="بطاقة العنوان على شاشة 320dp"><br><sub>العنوان كامل في سطر واحد على 320dp</sub> |
+| قراءة الرسالة | الرسالة — داكن |
+| :---: | :---: |
+| <img src="assets/screens/message-light.png" width="165" alt="قراءة الرسالة"><br><sub>الموضوع والمرسل ونص الرسالة</sub> | <img src="assets/screens/message-dark.png" width="165" alt="الرسالة في الوضع الداكن"><br><sub>الوضع الداكن على شاشة الرسالة</sub> |
 
-| حول التطبيق | حول التطبيق — داكن | نص الترخيص | خط النظام ٢٠٠٪ |
-| :---: | :---: | :---: | :---: |
-| <img src="assets/screens/about-light.png" width="190" alt="شاشة حول التطبيق"><br><sub>الإصدار والروابط والدعم</sub> | <img src="assets/screens/about-dark.png" width="190" alt="شاشة حول التطبيق داكنة"><br><sub>الوضع الداكن لشاشة «حول»</sub> | <img src="assets/screens/license-dialog.png" width="190" alt="حوار نص الترخيص"><br><sub>حوار Material 3 بزوايا ٢٨dp</sub> | <img src="assets/screens/card-large-font.png" width="190" alt="بطاقة العنوان بخط نظام 200%"><br><sub>البطاقة مع تكبير خط النظام دون تداخل</sub> |
+| المرفقات | صندوق فارغ |
+| :---: | :---: |
+| <img src="assets/screens/message-attachments.png" width="165" alt="مرفقات الرسالة"><br><sub>صف المرفق مع حجمه وزر التنزيل</sub> | <img src="assets/screens/inbox-empty.png" width="165" alt="صندوق وارد فارغ"><br><sub>حالة الفراغ مع تلميح الانتظار</sub> |
+
+<details>
+<summary><b>المزيد من الشاشات — الخطأ، «حول التطبيق»، الترخيص، والبطاقة على الشاشات الصغيرة</b></summary>
+
+<br>
+
+| لا يوجد اتصال | حول التطبيق |
+| :---: | :---: |
+| <img src="assets/screens/inbox-error.png" width="165" alt="لا يوجد اتصال"><br><sub>رسالة خطأ واضحة عند انقطاع الشبكة</sub> | <img src="assets/screens/about-light.png" width="165" alt="شاشة حول التطبيق"><br><sub>الإصدار والروابط والدعم</sub> |
+
+| حول التطبيق — داكن | نص الترخيص |
+| :---: | :---: |
+| <img src="assets/screens/about-dark.png" width="165" alt="شاشة حول التطبيق داكنة"><br><sub>الوضع الداكن لشاشة «حول»</sub> | <img src="assets/screens/license-dialog.png" width="165" alt="حوار نص الترخيص"><br><sub>حوار Material 3 بزوايا ٢٨dp</sub> |
+
+| البطاقة على شاشة 320dp | البطاقة مع خط النظام ٢٠٠٪ |
+| :---: | :---: |
+| <img src="assets/screens/card-small.png" width="165" alt="بطاقة العنوان على شاشة 320dp"><br><sub>العنوان كامل في سطر واحد على 320dp</sub> | <img src="assets/screens/card-large-font.png" width="165" alt="بطاقة العنوان بخط نظام 200%"><br><sub>البطاقة مع تكبير خط النظام دون تداخل</sub> |
+
+</details>
 
 </div>
 
