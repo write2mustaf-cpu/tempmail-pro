@@ -137,6 +137,10 @@ translation engine, that requests only `INTERNET` and `ACCESS_NETWORK_STATE`.
 | :---: | :---: |
 | <img src="assets/screens/custom-address.png" width="165" alt="ورقة العنوان المخصص"><br><sub>اسم المستخدم والنطاق والمعاينة والبدائل المقترحة</sub> | <img src="assets/screens/qr-code.png" width="165" alt="حوار رمز QR"><br><sub>بطاقة واحدة بزوايا ٢٨dp: عنوان في الوسط، رمز على لوحة بيضاء، ثم نسخ ومشاركة وحفظ بثلاثة أزرار متساوية</sub> |
 
+| قائمة الخيارات (⋮) | القائمة — داكن |
+| :---: | :---: |
+| <img src="assets/screens/home-menu.png" width="165" alt="قائمة الخيارات في الشاشة الرئيسية"><br><sub>بطاقة بزوايا ٢٢dp: أيقونة في قرص ٣٦dp، مفاتيح للتحديث والنسخ التلقائي، وفواصل بين المجموعات</sub> | <img src="assets/screens/home-menu-dark.png" width="165" alt="قائمة الخيارات في الوضع الداكن"><br><sub>نفس البطاقة على سطح داكن، و«حذف العنوان» بلون الخطأ</sub> |
+
 | قراءة الرسالة | الرسالة — داكن |
 | :---: | :---: |
 | <img src="assets/screens/message-light.png" width="165" alt="قراءة الرسالة"><br><sub>الموضوع، الترويسة القابلة للطي، وبطاقة الرمز</sub> | <img src="assets/screens/message-dark.png" width="165" alt="الرسالة في الوضع الداكن"><br><sub>نفس البطاقات بتباين داكن</sub> |
@@ -229,17 +233,17 @@ older ones without losing your saved address.
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.6.4**
+### ⬇️ أحدث إصدار: **1.6.5**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.6.4.apk`](../../releases/download/v1.6.4/TempMailPro-1.6.4.apk) |
-| **الحجم** | 34.34 ميجابايت · 36,004,208 بايت |
-| **SHA-256** | `16df6146f553521b587b8e004d3204cd4027497d80f97e401786a6fe000e6cc7` |
+| **الملف** | [`TempMailPro-1.6.5.apk`](../../releases/download/v1.6.5/TempMailPro-1.6.5.apk) |
+| **الحجم** | 34.35 ميجابايت · 36,030,969 بايت |
+| **SHA-256** | `af07d8f7a2cc3f20f821c0006612fc731b3effbfbb7a607989a9da7c40c585cf` |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.6.4/TempMailPro-1.6.4.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.4-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.4"></a>
+<a href="../../releases/download/v1.6.5/TempMailPro-1.6.5.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.5-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.5"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -252,22 +256,22 @@ older ones without losing your saved address.
 
 ```bash
 # Linux / macOS
-sha256sum TempMailPro-1.6.4.apk
+sha256sum TempMailPro-1.6.5.apk
 
 # Windows (PowerShell)
-Get-FileHash .\TempMailPro-1.6.4.apk -Algorithm SHA256
+Get-FileHash .\TempMailPro-1.6.5.apk -Algorithm SHA256
 ```
 
 وللتأكد من أن الملف موقّع بالشهادة الرسمية:
 
 ```bash
-apksigner verify --print-certs TempMailPro-1.6.4.apk
+apksigner verify --print-certs TempMailPro-1.6.5.apk
 ```
 
 </div>
 
 <details>
-<summary><b>كل الإصدارات — الأحجام والبصمات (21 إصدارًا)</b></summary>
+<summary><b>كل الإصدارات — الأحجام والبصمات (22 إصدارًا)</b></summary>
 
 <br>
 
@@ -275,6 +279,7 @@ apksigner verify --print-certs TempMailPro-1.6.4.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
+| **1.6.5** | 36,030,969 | `af07d8f7a2cc3f20` | [تحميل](../../releases/download/v1.6.5/TempMailPro-1.6.5.apk) |
 | **1.6.4** | 36,004,208 | `16df6146f553521b` | [تحميل](../../releases/download/v1.6.4/TempMailPro-1.6.4.apk) |
 | **1.6.3** | 36,002,932 | `4d0dd36e98683727` | [تحميل](../../releases/download/v1.6.3/TempMailPro-1.6.3.apk) |
 | **1.6.2** | 36,002,932 | `9ae9624ff65557e7` | [تحميل](../../releases/download/v1.6.2/TempMailPro-1.6.2.apk) |

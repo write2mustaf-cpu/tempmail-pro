@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#0B57D0</color>
+    <color name="menu_stroke">#66CAC4D0</color>
+    <color name="menu_icon_plate">#1A6750A4</color>
 </resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The overflow rows carry the ids the toolbar menu used to own, so callbacks and tests stay stable. -->
+    <item name="action_new_address" type="id" />
+    <item name="action_change_domain" type="id" />
+    <item name="action_auto_refresh" type="id" />
+    <item name="action_auto_copy" type="id" />
+    <item name="action_language" type="id" />
+    <item name="action_theme" type="id" />
+    <item name="action_delete_account" type="id" />
+    <item name="action_about" type="id" />
+</resources>

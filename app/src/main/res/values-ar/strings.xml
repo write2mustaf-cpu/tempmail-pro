@@ -5,6 +5,7 @@
     <string name="copy_address">نسخ العنوان</string>
     <string name="share_address">مشاركة</string>
     <string name="refresh">تحديث</string>
+    <string name="more_options">خيارات أخرى</string>
     <string name="new_address">عنوان جديد</string>
     <string name="change_domain">تغيير النطاق</string>
     <string name="auto_refresh">تحديث تلقائي (15 ثانية)</string>

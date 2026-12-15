@@ -7,39 +7,11 @@
         android:icon="@drawable/ic_refresh"
         android:title="@string/refresh"
         app:showAsAction="ifRoom" />
+
+    <!-- Not a framework overflow: the button opens the styled popup in HomeMenu. -->
     <item
-        android:id="@+id/action_new_address"
-        android:title="@string/new_address"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_change_domain"
-        android:title="@string/change_domain"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_auto_refresh"
-        android:checkable="true"
-        android:title="@string/auto_refresh"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_auto_copy"
-        android:checkable="true"
-        android:title="@string/auto_copy_code"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_language"
-        android:icon="@drawable/ic_language"
-        android:title="@string/language"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_theme"
-        android:title="@string/theme"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_delete_account"
-        android:title="@string/delete_account"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_about"
-        android:title="@string/about"
-        app:showAsAction="never" />
+        android:id="@+id/action_more"
+        android:title="@string/more_options"
+        app:actionLayout="@layout/menu_more_button"
+        app:showAsAction="always" />
 </menu>

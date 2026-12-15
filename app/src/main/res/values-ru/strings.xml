@@ -5,6 +5,7 @@
     <string name="copy_address">Копировать адрес</string>
     <string name="share_address">Поделиться</string>
     <string name="refresh">Обновить</string>
+    <string name="more_options">Другие параметры</string>
     <string name="new_address">Новый адрес</string>
     <string name="change_domain">Сменить домен</string>
     <string name="auto_refresh">Автообновление (15 с)</string>

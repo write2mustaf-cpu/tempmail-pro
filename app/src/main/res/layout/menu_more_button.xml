@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The overflow action sits in the toolbar's action row, so it keeps the position the framework gave it. -->
+<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/menuButton"
+    style="@style/Widget.TempMailPro.Button.Icon"
+    android:layout_width="@dimen/touch_target"
+    android:layout_height="@dimen/touch_target"
+    android:contentDescription="@string/more_options"
+    app:icon="@drawable/ic_more_vert"
+    app:iconTint="?attr/colorOnSurfaceVariant" />

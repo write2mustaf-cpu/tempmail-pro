@@ -5,6 +5,7 @@
     <string name="copy_address">Copy address</string>
     <string name="share_address">Share</string>
     <string name="refresh">Refresh</string>
+    <string name="more_options">More options</string>
     <string name="new_address">New address</string>
     <string name="change_domain">Change domain</string>
     <string name="auto_refresh">Auto refresh (15s)</string>

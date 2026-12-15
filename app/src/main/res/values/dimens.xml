@@ -18,4 +18,17 @@
     <dimen name="chip_gap">10dp</dimen>
     <dimen name="qr_size">240dp</dimen>
     <dimen name="qr_padding">20dp</dimen>
+    <dimen name="corner_menu">22dp</dimen>
+    <dimen name="corner_menu_item">14dp</dimen>
+    <dimen name="menu_width">300dp</dimen>
+    <dimen name="menu_item_height">52dp</dimen>
+    <dimen name="menu_icon">22dp</dimen>
+    <dimen name="menu_icon_plate">36dp</dimen>
+    <dimen name="menu_gap">12dp</dimen>
+    <dimen name="menu_inset">8dp</dimen>
+    <dimen name="menu_elevation">8dp</dimen>
+    <dimen name="menu_screen_inset">16dp</dimen>
+    <dimen name="menu_drop">4dp</dimen>
+    <dimen name="menu_divider_inset">24dp</dimen>
+    <dimen name="menu_hairline">1dp</dimen>
 </resources>

@@ -44,6 +44,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var progress: ProgressBar
     private lateinit var footer: TextView
     private lateinit var searchInput: EditText
+    private var menuAnchor: View? = null
 
     private val all = ArrayList<MailSummary>()
     private val io = Executors.newSingleThreadExecutor()
@@ -150,13 +151,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_main, menu)
+        menuAnchor = menu.findItem(R.id.action_more)?.actionView
+        menuAnchor?.setOnClickListener { showHomeMenu() }
         return true
-    }
-
-    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        menu.findItem(R.id.action_auto_refresh)?.isChecked = prefs.autoRefresh
-        menu.findItem(R.id.action_auto_copy)?.isChecked = prefs.autoCopyCode
-        return super.onPrepareOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean =
@@ -165,48 +162,72 @@ class MainActivity : AppCompatActivity() {
                 loadMessages(silent = false)
                 true
             }
-            R.id.action_new_address -> {
-                confirmNewAddress()
-                true
-            }
-            R.id.action_change_domain -> {
-                chooseDomain()
-                true
-            }
-            R.id.action_auto_refresh -> {
-                val enabled = !prefs.autoRefresh
-                prefs.autoRefresh = enabled
-                item.isChecked = enabled
-                main.removeCallbacks(autoRefreshTask)
-                if (enabled) main.postDelayed(autoRefreshTask, REFRESH_INTERVAL_MS)
-                snackbar(getString(if (enabled) R.string.auto_refresh_on else R.string.auto_refresh_off))
-                true
-            }
-            R.id.action_auto_copy -> {
-                val enabled = !prefs.autoCopyCode
-                prefs.autoCopyCode = enabled
-                item.isChecked = enabled
-                snackbar(getString(if (enabled) R.string.auto_copy_on else R.string.auto_copy_off))
-                true
-            }
-            R.id.action_language -> {
-                chooseLanguage()
-                true
-            }
-            R.id.action_theme -> {
-                chooseTheme()
-                true
-            }
-            R.id.action_delete_account -> {
-                confirmDeleteAccount()
-                true
-            }
-            R.id.action_about -> {
-                showAbout()
-                true
-            }
             else -> super.onOptionsItemSelected(item)
         }
+
+    private fun showHomeMenu() {
+        fun row(
+            id: Int,
+            icon: Int,
+            label: Int,
+            group: Int,
+            toggle: Boolean = false,
+            checked: Boolean = false,
+            error: Boolean = false,
+        ) = HomeMenu.Row(id, icon, label, group, toggle, checked, error)
+
+        val rows =
+            listOf(
+                row(R.id.action_new_address, R.drawable.ic_menu_add, R.string.new_address, group = 0),
+                row(R.id.action_change_domain, R.drawable.ic_menu_dns, R.string.change_domain, group = 0),
+                row(
+                    R.id.action_auto_refresh,
+                    R.drawable.ic_menu_autorenew,
+                    R.string.auto_refresh,
+                    group = 1,
+                    toggle = true,
+                    checked = prefs.autoRefresh,
+                ),
+                row(
+                    R.id.action_auto_copy,
+                    R.drawable.ic_copy,
+                    R.string.auto_copy_code,
+                    group = 1,
+                    toggle = true,
+                    checked = prefs.autoCopyCode,
+                ),
+                row(R.id.action_language, R.drawable.ic_translate, R.string.language, group = 2),
+                row(R.id.action_theme, R.drawable.ic_menu_palette, R.string.theme, group = 2),
+                row(R.id.action_delete_account, R.drawable.ic_menu_delete, R.string.delete_account, group = 3, error = true),
+                row(R.id.action_about, R.drawable.ic_menu_info, R.string.about, group = 4),
+            )
+        HomeMenu.show(this, menuAnchor ?: toolbar, rows) { id ->
+            when (id) {
+                R.id.action_new_address -> confirmNewAddress()
+                R.id.action_change_domain -> chooseDomain()
+                R.id.action_auto_refresh -> toggleAutoRefresh()
+                R.id.action_auto_copy -> toggleAutoCopy()
+                R.id.action_language -> chooseLanguage()
+                R.id.action_theme -> chooseTheme()
+                R.id.action_delete_account -> confirmDeleteAccount()
+                R.id.action_about -> showAbout()
+            }
+        }
+    }
+
+    private fun toggleAutoRefresh() {
+        val enabled = !prefs.autoRefresh
+        prefs.autoRefresh = enabled
+        main.removeCallbacks(autoRefreshTask)
+        if (enabled) main.postDelayed(autoRefreshTask, REFRESH_INTERVAL_MS)
+        snackbar(getString(if (enabled) R.string.auto_refresh_on else R.string.auto_refresh_off))
+    }
+
+    private fun toggleAutoCopy() {
+        val enabled = !prefs.autoCopyCode
+        prefs.autoCopyCode = enabled
+        snackbar(getString(if (enabled) R.string.auto_copy_on else R.string.auto_copy_off))
+    }
 
     private fun ensureAccount() {
         if (prefs.hasAccount) {
