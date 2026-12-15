@@ -1,0 +1,44 @@
+name: 💬 طلب مساعدة
+description: سؤال عن الاستخدام أو التثبيت أو البناء من المصدر
+title: "[مساعدة] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        قبل السؤال: راجع قسم **الأسئلة الشائعة** في README، فقد تكون الإجابة موجودة.
+        للأسئلة السريعة يمكنك مراسلة مجموعة الدعم على تيليجرام.
+  - type: dropdown
+    id: topic
+    attributes:
+      label: ★ موضوع السؤال
+      options:
+        - "تثبيت التطبيق أو تحديثه"
+        - "استخدام التطبيق"
+        - "البناء من المصدر"
+        - "المساهمة في المشروع"
+        - "الخصوصية والبيانات"
+        - "أخرى"
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: ★ سؤالك
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: ما جرّبته
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: إصدار التطبيق (إن كان السؤال عنه)
+      placeholder: "1.4.8"
+  - type: input
+    id: device
+    attributes:
+      label: الجهاز ونظام أندرويد (إن كان السؤال عنه)

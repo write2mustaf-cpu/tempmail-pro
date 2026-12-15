@@ -13,26 +13,29 @@ import javax.xml.parsers.DocumentBuilderFactory
  * hardcoded text sizes. Anything that bypasses the tokens fails here instead of shipping as a visual drift.
  */
 class LayoutTokensTest {
-
     private val res = File("src/main/res")
     private val layouts: List<File> =
         res.resolve("layout").listFiles { f -> f.extension == "xml" }?.sortedBy { it.name } ?: emptyList()
 
-    private fun parse(file: File): Document =
-        DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+    private fun parse(file: File): Document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
 
     private fun Document.elements(tag: String): List<Element> {
         val nodes = getElementsByTagName(tag)
         return (0 until nodes.length).map { nodes.item(it) as Element }
     }
 
-    private fun styles(): Map<String, Element> = parse(File(res, "values/styles.xml")).elements("style")
-        .associateBy { it.getAttribute("name") }
+    private fun styles(): Map<String, Element> =
+        parse(File(res, "values/styles.xml"))
+            .elements("style")
+            .associateBy { it.getAttribute("name") }
 
     private fun Element.item(name: String): String? {
         val nodes = getElementsByTagName("item")
-        return (0 until nodes.length).map { nodes.item(it) as Element }
-            .firstOrNull { it.getAttribute("name") == name }?.textContent?.trim()
+        return (0 until nodes.length)
+            .map { nodes.item(it) as Element }
+            .firstOrNull { it.getAttribute("name") == name }
+            ?.textContent
+            ?.trim()
     }
 
     private fun dimens(): Map<String, String> =
@@ -61,7 +64,13 @@ class LayoutTokensTest {
 
     @Test
     fun everyCardUsesASharedCardStyle() {
-        val cards = layouts.flatMap { file -> parse(file).elements("com.google.android.material.card.MaterialCardView").map { file.name to it } }
+        val cards =
+            layouts.flatMap { file ->
+                parse(file).elements("com.google.android.material.card.MaterialCardView").map {
+                    file.name to
+                        it
+                }
+            }
         assertTrue("no MaterialCardView found", cards.isNotEmpty())
         cards.forEach { (layout, card) ->
             val style = card.getAttribute("style")
@@ -71,24 +80,26 @@ class LayoutTokensTest {
 
     @Test
     fun textSizesComeFromTextAppearance() {
-        val offenders = layouts.flatMap { file ->
-            parse(file).elements("TextView").mapNotNull { view ->
-                view.getAttribute("android:textSize").takeIf { it.isNotEmpty() }?.let { "${file.name}: $it" }
+        val offenders =
+            layouts.flatMap { file ->
+                parse(file).elements("TextView").mapNotNull { view ->
+                    view.getAttribute("android:textSize").takeIf { it.isNotEmpty() }?.let { "${file.name}: $it" }
+                }
             }
-        }
         assertTrue("hardcoded text sizes: $offenders", offenders.isEmpty())
     }
 
     @Test
     fun iconButtonsAreAtLeastTheTouchTarget() {
-        val offenders = layouts.flatMap { file ->
-            parse(file).elements("ImageButton").mapNotNull { button ->
-                val id = button.getAttribute("android:id").substringAfter("/")
-                val w = button.getAttribute("android:layout_width")
-                val h = button.getAttribute("android:layout_height")
-                if (w == "@dimen/touch_target" && h == "@dimen/touch_target") null else "${file.name}: $id ($w x $h)"
+        val offenders =
+            layouts.flatMap { file ->
+                parse(file).elements("ImageButton").mapNotNull { button ->
+                    val id = button.getAttribute("android:id").substringAfter("/")
+                    val w = button.getAttribute("android:layout_width")
+                    val h = button.getAttribute("android:layout_height")
+                    if (w == "@dimen/touch_target" && h == "@dimen/touch_target") null else "${file.name}: $id ($w x $h)"
+                }
             }
-        }
         assertTrue("icon buttons below the touch target: $offenders", offenders.isEmpty())
     }
 }

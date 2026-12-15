@@ -1,0 +1,63 @@
+name: 🎨 اقتراح تحسين تصميم
+description: ملاحظة على الواجهة أو المسافات أو الألوان أو سهولة الاستخدام
+title: "[تصميم] "
+labels: ["design"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        نلتزم بـ Material 3: نفس الأزرار والزوايا والمسافات في كل الشاشات.
+        الاقتراح الأدق يذكر **الشاشة** و**العنصر** و**المقاس التقريبي**.
+  - type: dropdown
+    id: screen
+    attributes:
+      label: ★ الشاشة
+      options:
+        - "الشاشة الرئيسية — بطاقة العنوان"
+        - "الشاشة الرئيسية — صندوق الوارد"
+        - "شاشة الرسالة"
+        - "شاشة «حول التطبيق»"
+        - "الحوارات (حذف/لغة/سمة)"
+        - "عدة شاشات"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: ★ نوع الملاحظة
+      options:
+        - "مسافات أو محاذاة"
+        - "أحجام خطوط"
+        - "ألوان أو تباين"
+        - "أزرار وأيقونات"
+        - "الوضع الداكن"
+        - "دعم خطوط النظام الكبيرة"
+        - "أخرى"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: ★ ما الذي يبدو غير سليم؟
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: ★ التصميم المقترح
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: ★ الجهاز ودقة الشاشة
+      placeholder: "Pixel 7 — 1080×2400 — خط النظام 130%"
+    validations:
+      required: true
+  - type: textarea
+    id: shots
+    attributes:
+      label: لقطات قبل/بعد
+      description: صورة للوضع الحالي تكفي، وأضف رسمًا للحل إن أمكن
+    validations:
+      required: false

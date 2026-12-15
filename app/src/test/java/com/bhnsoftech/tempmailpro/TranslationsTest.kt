@@ -8,7 +8,6 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 class TranslationsTest {
-
     private val locales = listOf("values", "values-ar", "values-ru")
 
     private fun entries(locale: String): Map<String, String> {
@@ -38,26 +37,28 @@ class TranslationsTest {
     }
 
     /** Placeholder-only values such as "%1$d" are identical in every language by design. */
-    private fun hasTranslatableText(value: String): Boolean =
-        value.replace(Regex("%\\d+\\$[a-zA-Z]|%[a-zA-Z]"), "").any { it.isLetter() }
+    private fun hasTranslatableText(value: String): Boolean = value.replace(Regex("%\\d+\\$[a-zA-Z]|%[a-zA-Z]"), "").any { it.isLetter() }
 
     @Test
     fun noLocaleContainsUntranslatedEnglishPlaceholder() {
         val base = entries("values")
         for (locale in locales.drop(1)) {
             val translated = entries(locale)
-            val identical = base.filterKeys { it.startsWith("string/") }
-                .filter { (_, value) -> hasTranslatableText(value) }
-                .filter { (key, value) ->
-                    key !in setOf(
-                        "string/app_name",
-                        "string/language_ar",
-                        "string/language_en",
-                        "string/language_ru",
-                        "string/label_facebook"
-                    ) && translated[key] == value
-                }
-                .keys
+            val identical =
+                base
+                    .filterKeys { it.startsWith("string/") }
+                    .filter { (_, value) -> hasTranslatableText(value) }
+                    .filter { (key, value) ->
+                        key !in
+                            setOf(
+                                "string/app_name",
+                                "string/language_ar",
+                                "string/language_en",
+                                "string/language_ru",
+                                "string/label_facebook",
+                            ) &&
+                            translated[key] == value
+                    }.keys
             assertEquals("$locale still holds English text", emptySet<String>(), identical)
         }
     }

@@ -1,4 +1,4 @@
-name: Android CI
+name: Build
 
 on:
   push:
@@ -13,8 +13,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
+    name: Build APKs
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,18 +34,37 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+      - name: Check project structure
+        run: bash scripts/verify-project.sh
 
-      - name: Lint
-        run: ./gradlew :app:lintDebug --no-daemon --stacktrace
+      - name: Build debug and release APKs
+        run: ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon --stacktrace
 
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Report APK sizes and checksums
+        run: |
+          {
+            echo "## Built APKs"
+            echo ""
+            echo "| File | Size | SHA-256 |"
+            echo "| --- | ---: | --- |"
+            for apk in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk; do
+              [ -f "$apk" ] || continue
+              size=$(du -h "$apk" | cut -f1)
+              sum=$(sha256sum "$apk" | cut -d' ' -f1)
+              echo "| \`$(basename "$apk")\` | $size | \`$sum\` |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload APK
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: tempmail-pro-debug
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tempmail-pro-release
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error

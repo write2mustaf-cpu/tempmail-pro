@@ -11,7 +11,6 @@ import java.nio.file.Files
 import java.util.Locale
 
 class UtilTest {
-
     private lateinit var original: Locale
 
     @Before
@@ -34,7 +33,7 @@ class UtilTest {
                 assertEquals(
                     "candidate '$candidate' escaped to ${file.canonicalPath}",
                     directory.canonicalPath,
-                    file.canonicalFile.parentFile.canonicalPath
+                    file.canonicalFile.parentFile.canonicalPath,
                 )
                 assertFalse(file.name.contains("/"))
                 assertFalse(file.name.contains("\\"))

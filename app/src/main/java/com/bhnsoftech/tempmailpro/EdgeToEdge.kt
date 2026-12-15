@@ -15,27 +15,28 @@ import androidx.core.view.updatePadding
  * readable in both light and dark themes.
  */
 object EdgeToEdge {
-
     fun setup(activity: Activity) {
         WindowCompat.setDecorFitsSystemWindows(activity.window, false)
         val root = activity.findViewById<View>(android.R.id.content) ?: return
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, windowInsets ->
-            val bars = windowInsets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
+            val bars =
+                windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+                )
             val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
             view.updatePadding(
                 left = bars.left,
                 top = bars.top,
                 right = bars.right,
-                bottom = maxOf(bars.bottom, ime.bottom)
+                bottom = maxOf(bars.bottom, ime.bottom),
             )
             windowInsets
         }
 
-        val night = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
+        val night =
+            (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
         WindowInsetsControllerCompat(activity.window, root).apply {
             isAppearanceLightStatusBars = !night
             isAppearanceLightNavigationBars = !night

@@ -9,7 +9,10 @@ import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
 
-class ApiException(val status: Int, val body: String) : Exception("HTTP $status")
+class ApiException(
+    val status: Int,
+    val body: String,
+) : Exception("HTTP $status")
 
 data class MailSummary(
     val id: String,
@@ -19,14 +22,14 @@ data class MailSummary(
     val intro: String,
     val seen: Boolean,
     val hasAttachments: Boolean,
-    val createdAt: Long
+    val createdAt: Long,
 )
 
 data class AttachmentInfo(
     val id: String,
     val filename: String,
     val size: Long,
-    val downloadUrl: String
+    val downloadUrl: String,
 )
 
 data class MailDetail(
@@ -38,11 +41,10 @@ data class MailDetail(
     val createdAt: Long,
     val html: String,
     val text: String,
-    val attachments: List<AttachmentInfo>
+    val attachments: List<AttachmentInfo>,
 )
 
 object Api {
-
     private const val BASE = "https://api.mail.tm"
     private const val USER_AGENT = "TempMailPro/" + BuildConfig.VERSION_NAME + " (Android)"
     private const val MAX_DOWNLOAD_BYTES = 25L * 1024 * 1024
@@ -52,7 +54,7 @@ object Api {
         pathOrUrl: String,
         token: String?,
         body: String?,
-        contentType: String
+        contentType: String,
     ): HttpURLConnection {
         val url = if (pathOrUrl.startsWith("http")) pathOrUrl else BASE + pathOrUrl
         val connection = URL(url).openConnection() as HttpURLConnection
@@ -84,7 +86,7 @@ object Api {
         pathOrUrl: String,
         token: String?,
         body: String?,
-        contentType: String
+        contentType: String,
     ): String {
         var attempt = 0
         while (true) {
@@ -110,8 +112,7 @@ object Api {
         return JSONObject(trimmed).optJSONArray("hydra:member") ?: JSONArray()
     }
 
-    fun domains(): List<String> =
-        parseDomains(request("GET", "/domains?page=1", null, null, "application/json"))
+    fun domains(): List<String> = parseDomains(request("GET", "/domains?page=1", null, null, "application/json"))
 
     internal fun parseDomains(text: String): List<String> {
         val items = members(text)
@@ -126,20 +127,25 @@ object Api {
         return result
     }
 
-    fun createAccount(address: String, password: String): String {
+    fun createAccount(
+        address: String,
+        password: String,
+    ): String {
         val payload = JSONObject().put("address", address).put("password", password).toString()
         val json = JSONObject(request("POST", "/accounts", null, payload, "application/json"))
         return json.optString("id")
     }
 
-    fun login(address: String, password: String): String {
+    fun login(
+        address: String,
+        password: String,
+    ): String {
         val payload = JSONObject().put("address", address).put("password", password).toString()
         val json = JSONObject(request("POST", "/token", null, payload, "application/json"))
         return json.optString("token")
     }
 
-    fun messages(token: String): List<MailSummary> =
-        parseMessages(request("GET", "/messages?page=1", token, null, "application/json"))
+    fun messages(token: String): List<MailSummary> = parseMessages(request("GET", "/messages?page=1", token, null, "application/json"))
 
     internal fun parseMessages(text: String): List<MailSummary> {
         val items = members(text)
@@ -156,16 +162,18 @@ object Api {
                     intro = item.optString("intro"),
                     seen = item.optBoolean("seen", false),
                     hasAttachments = item.optBoolean("hasAttachments", false),
-                    createdAt = parseTime(item.optString("createdAt"))
-                )
+                    createdAt = parseTime(item.optString("createdAt")),
+                ),
             )
         }
         result.sortByDescending { it.createdAt }
         return result
     }
 
-    fun message(token: String, id: String): MailDetail =
-        parseDetail(request("GET", "/messages/$id", token, null, "application/json"))
+    fun message(
+        token: String,
+        id: String,
+    ): MailDetail = parseDetail(request("GET", "/messages/$id", token, null, "application/json"))
 
     internal fun parseDetail(text: String): MailDetail {
         val json = JSONObject(text)
@@ -181,9 +189,12 @@ object Api {
         }
 
         val recipients = json.optJSONArray("to")
-        val toAddress = if (recipients != null && recipients.length() > 0) {
-            recipients.getJSONObject(0).optString("address")
-        } else ""
+        val toAddress =
+            if (recipients != null && recipients.length() > 0) {
+                recipients.getJSONObject(0).optString("address")
+            } else {
+                ""
+            }
 
         val attachments = ArrayList<AttachmentInfo>()
         val attachmentArray = json.optJSONArray("attachments")
@@ -195,8 +206,8 @@ object Api {
                         id = item.optString("id"),
                         filename = item.optString("filename").ifBlank { "attachment" },
                         size = item.optLong("size", 0L),
-                        downloadUrl = item.optString("downloadUrl")
-                    )
+                        downloadUrl = item.optString("downloadUrl"),
+                    ),
                 )
             }
         }
@@ -210,48 +221,73 @@ object Api {
             createdAt = parseTime(json.optString("createdAt")),
             html = htmlBuilder.toString(),
             text = json.optString("text"),
-            attachments = attachments
+            attachments = attachments,
         )
     }
 
-    fun markSeen(token: String, id: String) {
+    fun markSeen(
+        token: String,
+        id: String,
+    ) {
         request("PATCH", "/messages/$id", token, "{\"seen\":true}", "application/merge-patch+json")
     }
 
-    fun deleteMessage(token: String, id: String) {
+    fun deleteMessage(
+        token: String,
+        id: String,
+    ) {
         request("DELETE", "/messages/$id", token, null, "application/json")
     }
 
-    fun deleteAccount(token: String, id: String) {
+    fun deleteAccount(
+        token: String,
+        id: String,
+    ) {
         request("DELETE", "/accounts/$id", token, null, "application/json")
     }
 
     /** True when both URLs point at the same host, i.e. the bearer token may be reused. */
-    fun sameHost(first: String, second: String): Boolean = runCatching {
-        URL(first).host.equals(URL(second).host, ignoreCase = true)
-    }.getOrDefault(false)
+    fun sameHost(
+        first: String,
+        second: String,
+    ): Boolean =
+        runCatching {
+            URL(first).host.equals(URL(second).host, ignoreCase = true)
+        }.getOrDefault(false)
 
     /**
      * Resolves a redirect target, refusing cleartext downgrades so the bearer token
      * can never be sent over plain HTTP.
      */
-    fun resolveRedirect(currentUrl: String, location: String): String {
-        val scheme = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):").find(location)
-            ?.groupValues?.get(1)?.lowercase()
+    fun resolveRedirect(
+        currentUrl: String,
+        location: String,
+    ): String {
+        val scheme =
+            Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):")
+                .find(location)
+                ?.groupValues
+                ?.get(1)
+                ?.lowercase()
         if (scheme != null && scheme != "http" && scheme != "https") {
             throw ApiException(400, "unsupported redirect scheme")
         }
-        val resolved = when {
-            location.startsWith("//") -> "https:$location"
-            location.startsWith("https://") || location.startsWith("http://") -> location
-            location.startsWith("/") -> BASE + location
-            else -> currentUrl.substringBeforeLast('/') + "/" + location
-        }
+        val resolved =
+            when {
+                location.startsWith("//") -> "https:$location"
+                location.startsWith("https://") || location.startsWith("http://") -> location
+                location.startsWith("/") -> BASE + location
+                else -> currentUrl.substringBeforeLast('/') + "/" + location
+            }
         if (!resolved.startsWith("https://")) throw ApiException(400, "insecure redirect")
         return resolved
     }
 
-    fun download(token: String, url: String, destination: File) {
+    fun download(
+        token: String,
+        url: String,
+        destination: File,
+    ) {
         var target = url
         var redirects = 0
         while (true) {
@@ -276,7 +312,10 @@ object Api {
         }
     }
 
-    private fun writeAtomically(connection: HttpURLConnection, destination: File) {
+    private fun writeAtomically(
+        connection: HttpURLConnection,
+        destination: File,
+    ) {
         val temp = File(destination.absoluteFile.parentFile, destination.name + ".part")
         try {
             connection.inputStream.use { input ->
@@ -308,7 +347,11 @@ object Api {
             OffsetDateTime.parse(value).toInstant().toEpochMilli()
         } catch (e: Exception) {
             try {
-                LocalDateTime.parse(value).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                LocalDateTime
+                    .parse(value)
+                    .atZone(ZoneId.systemDefault())
+                    .toInstant()
+                    .toEpochMilli()
             } catch (e2: Exception) {
                 0L
             }

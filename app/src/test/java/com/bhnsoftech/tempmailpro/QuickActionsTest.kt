@@ -5,7 +5,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class QuickActionsTest {
-
     @Test
     fun findsCodeInArabicBody() {
         val body = "مرحبًا،\n\nاستخدم الرمز التالي لإكمال تسجيل الدخول:\n\n482913\n\nالرمز صالح 10 دقائق."

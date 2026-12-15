@@ -1,23 +1,62 @@
-name: اقتراح ميزة
-description: اقترح ميزة أو تحسينًا للتطبيق
-title: "[اقتراح] "
+name: ✨ طلب ميزة
+description: اقترح وظيفة جديدة أو تحسينًا لسلوك موجود
+title: "[ميزة] "
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        صف **المشكلة** أولًا ثم **الحل** — هذا يساعدنا على فهم الفائدة قبل التنفيذ.
   - type: textarea
     id: problem
     attributes:
-      label: ما المشكلة التي يحلّها الاقتراح؟
+      label: ★ ما المشكلة أو الحاجة؟
+      placeholder: "أحتاج حفظ عدة عناوين مؤقتة والتنقل بينها بدل حذف العنوان كل مرة"
     validations:
       required: true
   - type: textarea
-    id: solution
+    id: proposal
     attributes:
-      label: الحل المقترح
+      label: ★ الحل المقترح
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: بدائل جربتها
+      label: بدائل فكّرت فيها
     validations:
       required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: ★ مجال الميزة
+      options:
+        - "صندوق الوارد والرسائل"
+        - "إدارة العنوان المؤقت"
+        - "المرفقات"
+        - "الإشعارات"
+        - "المظهر والتصميم"
+        - "اللغات والترجمة"
+        - "الخصوصية والأمان"
+        - "أخرى"
+    validations:
+      required: true
+  - type: dropdown
+    id: importance
+    attributes:
+      label: ★ الأهمية بالنسبة لك
+      options:
+        - "حرجة — بدونها لا أستطيع استخدام التطبيق"
+        - "مهمة"
+        - "لطيفة لو أضيفت"
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: تأكيدات
+      options:
+        - label: الاقتراح لا يتعارض مع خصوصية التطبيق (لا إعلانات ولا تتبّع)
+          required: true
+        - label: بحثت في البلاغات المفتوحة ولم أجد طلبًا مشابهًا
+          required: true

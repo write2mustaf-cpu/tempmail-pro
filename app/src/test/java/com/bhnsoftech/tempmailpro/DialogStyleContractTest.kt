@@ -9,13 +9,16 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /** Dialogs must wear the app theme: Material builder, shared overlay, one button style. */
 class DialogStyleContractTest {
-
     private val res = File("src/main/res")
     private val overlay = "ThemeOverlay.TempMailPro.Dialog"
     private val buttonStyle = "Widget.TempMailPro.Button.Dialog"
 
     private fun parse(file: File): Element =
-        DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement
+        DocumentBuilderFactory
+            .newInstance()
+            .newDocumentBuilder()
+            .parse(file)
+            .documentElement
 
     private fun styles(): Map<String, Element> =
         parse(File(res, "values/styles.xml")).childElements("style").associateBy { it.getAttribute("name") }

@@ -1,0 +1,65 @@
+name: 💥 الإبلاغ عن انهيار
+description: التطبيق يُغلق فجأة أو تتوقف الشاشة عن الاستجابة
+title: "[انهيار] "
+labels: ["crash", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        الانهيارات أهم ما نصلحه. أرفق نص الانهيار إن أمكن: بعد الانهيار، اسحب شريط الإشعارات
+        واختر إشعار «التطبيق توقف» ← «معلومات التطبيق» ← «التقارير»، أو استخدم Logcat إن كنت مطوّرًا.
+  - type: input
+    id: version
+    attributes:
+      label: ★ إصدار التطبيق
+      placeholder: "1.4.8"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: ★ الجهاز وإصدار أندرويد
+      placeholder: "Xiaomi Redmi Note 12 — Android 14"
+    validations:
+      required: true
+  - type: textarea
+    id: when
+    attributes:
+      label: ★ ماذا كنت تفعل قبل الانهيار؟
+      placeholder: |
+        فتحت التطبيق ← حدّدت نص الرسالة ← ضغطت «نسخ»
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: ★ متى يحدث الانهيار؟
+      options:
+        - "عند فتح التطبيق مباشرة"
+        - "عند فتح رسالة"
+        - "عند تنزيل مرفق"
+        - "عند إنشاء عنوان جديد أو حذفه"
+        - "عند تغيير اللغة أو السمة"
+        - "عند العودة إلى التطبيق بعد تركه في الخلفية"
+        - "أثناء الاستخدام العادي دون سبب واضح"
+    validations:
+      required: true
+  - type: textarea
+    id: stacktrace
+    attributes:
+      label: نص الانهيار (Stack trace)
+      description: الصقه كما هو بين ثلاث علامات اقتباس ``` ``` أو أرفقه كملف
+      render: shell
+    validations:
+      required: false
+  - type: input
+    id: rate
+    attributes:
+      label: هل يتكرر في كل مرة؟
+      placeholder: "نعم، في كل مرة أفتح فيها رسالة بمرفق"
+  - type: textarea
+    id: extra
+    attributes:
+      label: لقطات شاشة أو ملاحظات
+    validations:
+      required: false

@@ -4,8 +4,9 @@ import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
 
-class Prefs(context: Context) {
-
+class Prefs(
+    context: Context,
+) {
     private val sp = context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
 
     var address: String?
@@ -65,7 +66,13 @@ class Prefs(context: Context) {
     val hasAccount: Boolean
         get() = !address.isNullOrBlank() && !password.isNullOrBlank()
 
-    fun saveAccount(address: String, password: String, accountId: String, token: String, domain: String) {
+    fun saveAccount(
+        address: String,
+        password: String,
+        accountId: String,
+        token: String,
+        domain: String,
+    ) {
         sp.edit {
             putString(KEY_ADDRESS, address)
             putString(KEY_PASSWORD, Crypto.encrypt(password) ?: password)
@@ -89,7 +96,10 @@ class Prefs(context: Context) {
         return Crypto.decrypt(stored) ?: stored
     }
 
-    private fun putSecret(key: String, value: String?) {
+    private fun putSecret(
+        key: String,
+        value: String?,
+    ) {
         sp.edit {
             if (value == null) remove(key) else putString(key, Crypto.encrypt(value) ?: value)
         }

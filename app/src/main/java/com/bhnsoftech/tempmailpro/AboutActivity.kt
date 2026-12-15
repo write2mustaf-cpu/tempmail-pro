@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -16,15 +15,15 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class AboutActivity : AppCompatActivity() {
-
     private data class Row(
         @param:StringRes val title: Int,
         val subtitle: String,
         val badge: String,
         val link: String? = null,
-        val copyValue: String? = null
+        val copyValue: String? = null,
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,7 +53,10 @@ class AboutActivity : AppCompatActivity() {
         }
     }
 
-    private fun fillRows(container: LinearLayout, rows: List<Row>) {
+    private fun fillRows(
+        container: LinearLayout,
+        rows: List<Row>,
+    ) {
         val inflater = LayoutInflater.from(this)
         rows.forEach { row ->
             val view = inflater.inflate(R.layout.item_about_row, container, false)
@@ -98,27 +100,30 @@ class AboutActivity : AppCompatActivity() {
         const val EMAIL = "mwings740@gmail.com"
         const val SHAM_CASH = "963793dbb5e910b81683981b2c8fd9f6"
 
-        val STEPS = listOf(
-            R.string.about_how_step_1,
-            R.string.about_how_step_2,
-            R.string.about_how_step_3
-        )
-
-        val LINKS = listOf(
-            Row(R.string.label_updates, "t.me/SourceForging", "TG", link = "https://t.me/SourceForging"),
-            Row(R.string.label_telegram, "t.me/+SiOMr4JAU8thZDFk", "TG", link = "https://t.me/+SiOMr4JAU8thZDFk"),
-            Row(R.string.label_support, "t.me/+ZXt8aHvs5ok2ZjM0", "SP", link = "https://t.me/+ZXt8aHvs5ok2ZjM0"),
-            Row(
-                R.string.label_facebook,
-                "facebook.com/share/1DuqpyXuTa",
-                "FB",
-                link = "https://www.facebook.com/share/1DuqpyXuTa/"
+        val STEPS =
+            listOf(
+                R.string.about_how_step_1,
+                R.string.about_how_step_2,
+                R.string.about_how_step_3,
             )
-        )
 
-        val SUPPORT = listOf(
-            Row(R.string.label_email, EMAIL, "@", link = "mailto:$EMAIL"),
-            Row(R.string.label_shamcash, SHAM_CASH, "$", copyValue = SHAM_CASH)
-        )
+        val LINKS =
+            listOf(
+                Row(R.string.label_updates, "t.me/SourceForging", "TG", link = "https://t.me/SourceForging"),
+                Row(R.string.label_telegram, "t.me/+SiOMr4JAU8thZDFk", "TG", link = "https://t.me/+SiOMr4JAU8thZDFk"),
+                Row(R.string.label_support, "t.me/+ZXt8aHvs5ok2ZjM0", "SP", link = "https://t.me/+ZXt8aHvs5ok2ZjM0"),
+                Row(
+                    R.string.label_facebook,
+                    "facebook.com/share/1DuqpyXuTa",
+                    "FB",
+                    link = "https://www.facebook.com/share/1DuqpyXuTa/",
+                ),
+            )
+
+        val SUPPORT =
+            listOf(
+                Row(R.string.label_email, EMAIL, "@", link = "mailto:$EMAIL"),
+                Row(R.string.label_shamcash, SHAM_CASH, "$", copyValue = SHAM_CASH),
+            )
     }
 }

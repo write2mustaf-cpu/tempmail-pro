@@ -2,187 +2,468 @@
 
 <img src="assets/banner.png" alt="بريد مؤقت برو — TempMail Pro" width="100%">
 
-### صندوق بريد مؤقت على أندرويد — بلا إعلانات، بلا متتبّعات، بلا حساب
+<h3>صندوق بريد مؤقّت على أندرويد — بلا إعلانات، بلا متتبّعات، بلا حساب</h3>
+<p><em>A disposable inbox for Android — no ads, no trackers, no sign-up.</em></p>
 
-[![Android CI](https://github.com/write2mustaf-cpu/tempmail-pro/actions/workflows/android.yml/badge.svg)](https://github.com/write2mustaf-cpu/tempmail-pro/actions/workflows/android.yml)
-[![Release](https://img.shields.io/github/v/release/write2mustaf-cpu/tempmail-pro?label=release&color=2ea043)](../../releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/write2mustaf-cpu/tempmail-pro/total?label=downloads&color=1f6feb)](../../releases)
-[![License](https://img.shields.io/badge/license-Free%20License%201.0-blueviolet)](LICENSE)
-[![Android](https://img.shields.io/badge/Android-8.1%2B-3ddc84?logo=android&logoColor=white)](https://developer.android.com)
-[![Languages](https://img.shields.io/badge/languages-AR%20%7C%20EN%20%7C%20RU-orange)](#لمحة-سريعة)
+<!-- every badge below reads a real value from this repository -->
 
-**[⬇️ تحميل أحدث نسخة](../../releases/latest)** &nbsp;·&nbsp; **[📦 كل الإصدارات](../../releases)** &nbsp;·&nbsp; **[📢 قناة التحديثات](https://t.me/SourceForging)** &nbsp;·&nbsp; **[💬 الدعم](https://t.me/+ZXt8aHvs5ok2ZjM0)**
+<a href="https://github.com/write2mustaf-cpu/tempmail-pro/actions/workflows/android.yml"><img src="https://github.com/write2mustaf-cpu/tempmail-pro/actions/workflows/android.yml/badge.svg?branch=main" alt="Build status"></a>
+<a href="https://github.com/write2mustaf-cpu/tempmail-pro/actions/workflows/tests.yml"><img src="https://github.com/write2mustaf-cpu/tempmail-pro/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests status"></a>
+<a href="https://github.com/write2mustaf-cpu/tempmail-pro/actions/workflows/lint.yml"><img src="https://github.com/write2mustaf-cpu/tempmail-pro/actions/workflows/lint.yml/badge.svg?branch=main" alt="Android Lint"></a>
+<a href="https://github.com/write2mustaf-cpu/tempmail-pro/actions/workflows/quality.yml"><img src="https://github.com/write2mustaf-cpu/tempmail-pro/actions/workflows/quality.yml/badge.svg?branch=main" alt="Code quality"></a>
+<a href="https://github.com/write2mustaf-cpu/tempmail-pro/releases/latest"><img src="https://img.shields.io/github/v/release/write2mustaf-cpu/tempmail-pro?sort=semver&display_name=tag&style=flat-square&label=latest%20release&color=6750A4" alt="Latest release"></a>
+<a href="https://github.com/write2mustaf-cpu/tempmail-pro/releases"><img src="https://img.shields.io/github/downloads/write2mustaf-cpu/tempmail-pro/total?style=flat-square&label=APK%20downloads&color=2ea043" alt="APK downloads"></a>
+
+<br>
+
+<a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20%D8%A3%D8%AD%D8%AF%D8%AB%20%D9%86%D8%B3%D8%AE%D8%A9-6750A4?style=for-the-badge" alt="تحميل أحدث نسخة"></a>
+<a href="../../releases"><img src="https://img.shields.io/badge/%D9%83%D9%84%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1%D8%A7%D8%AA-3A2140?style=for-the-badge" alt="كل الإصدارات"></a>
+<a href="#٧-الشفرة-المصدرية--source-code"><img src="https://img.shields.io/badge/%D8%A7%D9%84%D9%85%D8%B5%D8%AF%D8%B1-1f2328?style=for-the-badge&logo=github" alt="المصدر"></a>
+<a href="../../issues/new/choose"><img src="https://img.shields.io/badge/%D8%A8%D9%84%D8%A7%D8%BA%20%D8%A3%D9%88%20%D8%A7%D9%82%D8%AA%D8%B1%D8%A7%D8%AD-0B57D0?style=for-the-badge" alt="بلاغ أو اقتراح"></a>
 
 </div>
 
 ---
 
-[كيف يعمل](#كيف-يعمل-التطبيق) · [المزايا](#المزايا) · [لقطات](#لقطات-من-التطبيق) · [التثبيت](#التثبيت) · [الأمان](#الأمان-والخصوصية) · [الأسئلة الشائعة](#الأسئلة-الشائعة) · [هيكل المشروع](#هيكل-المشروع) · [الروابط](#الروابط) · [الترخيص](#الترخيص) · [البناء](#البناء-من-المصدر)
+<div dir="rtl">
 
-## لمحة سريعة
+## فهرس سريع
 
-| البند | القيمة |
-| :--- | :--- |
-| **التطبيق** | بريد مؤقت برو — TempMail Pro |
-| **المنصة** | أندرويد 8.1 وأحدث (API 26+) |
-| **الحجم** | ≈ 4.8 ميجابايت |
-| **اللغات** | العربية · الإنجليزية · الروسية |
-| **الخدمة** | [mail.tm](https://mail.tm) |
-| **الترخيص** | TempMail Pro Free License 1.0 |
-
-## كيف يعمل التطبيق
-
-| الخطوة | ما يحدث |
-| :---: | :--- |
-| **① إنشاء العنوان** | عند أول تشغيل يُنشئ التطبيق عنوانًا عشوائيًا على خدمة [mail.tm](https://mail.tm)، ويحفظ العنوان وكلمة المرور **مشفّرين على جهازك**، فلا يغادران الجهاز أبدًا. |
-| **② استقبال الرسائل** | أدخل العنوان في أي موقع أو تطبيق للتسجيل؛ تصلك رسائله إلى التطبيق خلال ثوانٍ، مع تحديث تلقائي اختياري كل 15 ثانية. |
-| **③ قراءة ثم حذف** | افتح الرسالة لقراءتها وتنزيل مرفقاتها، واحذف العنوان متى شئت فتُحذف رسائله معه نهائيًا. |
-
-> لا تسجيل، لا بريد حقيقي، لا انتظار — عنوان جاهز في ثانية، ويُحذف بضغطة.
-
-## المزايا
-
-| الميزة | التفاصيل |
-| :--- | :--- |
-| 📨 عنوان فوري | عنوان مؤقت جديد بضغطة واحدة، وتغيير النطاق عند الحاجة |
-| 🔍 صندوق وارد ذكي | بحث داخل الرسائل، تحديث تلقائي، حذف رسالة أو عنوان كاملًا |
-| 📎 مرفقات آمنة | تنزيل مباشر بحد أقصى 25 ميجابايت، مع تحقق من النطاق وقبول HTTPS فقط |
-| 🛡️ خصوصية كاملة | لا إعلانات، لا تحليلات، لا متتبّعات، وأذونتان فقط: الإنترنت وحالة الشبكة |
-| 🌍 ثلاث لغات | العربية والإنجليزية والروسية، وواجهة Material 3 بمظهر فاتح/داكن |
-| 🔐 تشفير محلي | العنوان وكلمة المرور عبر Android Keystore (AES-GCM)، والرسائل تُجلب عند الطلب |
-
-## لقطات من التطبيق
-
-<div align="center">
-
-| صندوق الوارد | الوضع الداكن | قراءة الرسالة | الرسالة — داكن | المرفقات |
-| :---: | :---: | :---: | :---: | :---: |
-| <img src="assets/screens/inbox-light.png" width="196" alt="صندوق الوارد"> | <img src="assets/screens/inbox-dark.png" width="196" alt="صندوق الوارد — الوضع الداكن"> | <img src="assets/screens/message-light.png" width="196" alt="قراءة الرسالة"> | <img src="assets/screens/message-dark.png" width="196" alt="الرسالة — الوضع الداكن"> | <img src="assets/screens/message-attachments.png" width="196" alt="الرسالة مع المرفقات"> |
-
-| صندوق فارغ | لا يوجد اتصال | حول التطبيق | حول التطبيق — داكن | نص الترخيص |
-| :---: | :---: | :---: | :---: | :---: |
-| <img src="assets/screens/inbox-empty.png" width="196" alt="صندوق الوارد فارغ"> | <img src="assets/screens/inbox-error.png" width="196" alt="لا يوجد اتصال بالإنترنت"> | <img src="assets/screens/about-light.png" width="196" alt="حول التطبيق"> | <img src="assets/screens/about-dark.png" width="196" alt="حول التطبيق — الوضع الداكن"> | <img src="assets/screens/license-dialog.png" width="196" alt="نص الترخيص"> |
-
-<sub>لقطات من واجهة التطبيق نفسها بدقة 1080×2160 — العنوان والرسائل المعروضة بيانات تجريبية</sub>
+| # | القسم | ماذا تجد فيه |
+| :---: | :--- | :--- |
+| ١ | [المقدمة](#١-مقدمة--introduction) | ما هو التطبيق، ولمن، وما لا يفعله |
+| ٢ | [المزايا](#٢-المزايا--features) | الوظائف الفعلية داخل التطبيق |
+| ٣ | [لقطات الشاشة](#٣-لقطات-الشاشة--screenshots) | صور حقيقية من التطبيق مع شرح كل صورة |
+| ٤ | [التثبيت](#٤-التثبيت--installation) | خطوات التثبيت والتحديث على أندرويد |
+| ٥ | [المتطلبات](#٥-المتطلبات--requirements) | نظام التشغيل، الحجم، الأذونات |
+| ٦ | [التنزيلات](#٦-التنزيلات--download-center) | أحدث APK، كل الإصدارات، الأحجام، بصمات التحقق |
+| ٧ | [الشفرة المصدرية](#٧-الشفرة-المصدرية--source-code) | هيكل المشروع والتقنيات |
+| ٨ | [البناء من المصدر](#٨-البناء-من-المصدر--build-instructions) | أوامر Gradle ونظام الفحص التلقائي |
+| ٩ | [الأسئلة الشائعة](#٩-الأسئلة-الشائعة--faq) | أجوبة عن أكثر ما يُسأل |
+| ١٠ | [الدعم والتواصل](#١٠-الدعم-والتواصل--support--contact) | المساهمة، البلاغات، قنوات التواصل |
 
 </div>
 
-## التثبيت
+---
 
-1. نزّل ملف APK من [أحدث إصدار](../../releases/latest) — أو من مجلد [`dist/`](../../tree/main/dist).
-2. افتح الملف على هاتفك، وإن طلب النظام السماح بالتثبيت من هذا المصدر فوافق.
-3. شغّل التطبيق: سيُنشئ لك عنوانًا جاهزًا فورًا.
+## ١. مقدمة · Introduction
 
-> **المتطلبات:** أندرويد 8.1 (API 26) أو أحدث · التطبيق موقّع وجاهز للتثبيت · لا يحتاج أي حساب.
+<div dir="rtl">
 
-## الأمان والخصوصية
+**بريد مؤقت برو** تطبيق أندرويد يعطيك صندوق بريد مؤقّتًا جاهزًا في ثانية واحدة، دون تسجيل ولا بريد حقيقي ولا انتظار.
+تستخدمه حين يطلب منك موقع أو تطبيق بريدًا إلكترونيًا للتسجيل، فتُدخل العنوان المؤقّت، تصلك رسالة التحقق داخل التطبيق،
+ثم تحذف العنوان فتُحذف رسائله معه.
 
-| البند | ما يفعله التطبيق |
+- **العنوان يُنشأ على خدمة [mail.tm](https://mail.tm) المفتوحة**، ويُحفظ مشفّرًا على جهازك عبر Android Keystore.
+- **الرسائل تُجلب عند الطلب**، ولا تُخزَّن على أي خادم تابع للمشروع — لا يوجد خادم للمشروع أصلًا.
+- **لا إعلانات، لا تحليلات، لا متتبّعات، ولا أذونات زائدة** — أذونتان فقط: الإنترنت وحالة الشبكة.
+
+</div>
+
+<div dir="ltr">
+
+**TempMail Pro** is an Android client for a disposable inbox. Open the app, get a working address in one second,
+paste it wherever a sign-up form asks for an email, read the verification mail inside the app, then delete the
+address and every message with it. The address is created against the public [mail.tm](https://mail.tm) service;
+the credentials stay encrypted on your device through Android Keystore. There is no backend for this project,
+no ads, no analytics and no tracking SDK.
+
+</div>
+
+<div dir="rtl">
+
+| السؤال | الجواب |
 | :--- | :--- |
-| الأذونات | `INTERNET` و`ACCESS_NETWORK_STATE` فقط — لا وصول للملفات أو جهات الاتصال أو الموقع |
-| التخزين | العنوان وكلمة المرور مشفّران بمفتاح داخل Android Keystore (AES-GCM) |
-| الشبكة | HTTPS فقط، وتُرسل بيانات الاعتماد إلى نطاق mail.tm وحده، مع رفض التحويلات لغير HTTPS |
-| التنزيل | تحقق من المضيف، حد 25 ميجابايت، كتابة إلى ملف مؤقت ثم إعادة تسمية ذرّية، وتنظيف ذاكرة المرفقات بعد 7 أيام |
-| التتبّع | لا مكتبات إعلانات ولا تحليلات ولا معرّفات إعلانية |
+| **هل هذا بديل للبريد الحقيقي؟** | لا. إنه صندوق مؤقّت للتحقق والتسجيل، لا للمراسلات المهمة. |
+| **هل تُقرأ رسائلي؟** | لا. الرسائل تُجلب مباشرة من mail.tm إلى جهازك، ولا يمرّ شيء عبر خادم يملكه المشروع. |
+| **هل يعمل دون اتصال؟** | لا، يحتاج إنترنت لجلب الرسائل، لكن الإعدادات والعنوان محفوظان محليًا. |
 
-## الأسئلة الشائعة
+</div>
 
-<details>
-<summary><b>هل التطبيق مجاني فعلًا؟</b></summary>
+---
 
-نعم، مجاني بالكامل بلا إعلانات ولا نسخة مدفوعة ولا اشتراك.
-</details>
+## ٢. المزايا · Features
 
-<details>
-<summary><b>هل يمكن استعادة رسالة بعد حذف العنوان؟</b></summary>
+<div dir="rtl">
 
-لا. حذف العنوان يحذفه من خدمة mail.tm نهائيًا، وتُحذف رسائله معه.
-</details>
+| الميزة | التفاصيل |
+| :--- | :--- |
+| 📨 **عنوان فوري** | عنوان جديد بضغطة، واختيار النطاق من قائمة النطاقات المتاحة، وحذف العنوان نهائيًا عند الانتهاء |
+| 🔍 **صندوق وارد ذكي** | بحث داخل الرسائل، تحديث تلقائي كل ١٥ ثانية (اختياري)، وسحب للتحديث |
+| 📎 **مرفقات** | تنزيل مباشر للمرفقات حتى ٢٥ ميجابايت، مع قبول HTTPS فقط والتحقق من النطاق |
+| 🔐 **تشفير محلي** | العنوان وكلمة المرور مشفّران بـ AES-GCM عبر Android Keystore، ولا يغادران الجهاز |
+| 📋 **نسخ سريع** | زر نسخ بحجم لمس ٤٨dp، ونسخ تلقائي لرمز التحقق عند فتح الرسالة |
+| 🌍 **ثلاث لغات** | العربية والإنجليزية والروسية، مع دعم كامل لاتجاه RTL |
+| 🎨 **Material 3** | وضع فاتح وداكن، وخطوط وأزرار ومسافات موحّدة في كل الشاشات |
+| 🪶 **خفيف وشفاف** | ≈ ٤٫٨ ميجابايت، أذونتان فقط، بلا إعلانات ولا تحليلات |
 
-<details>
-<summary><b>هل أستطيع استخدام العنوان لإرسال رسائل؟</b></summary>
+</div>
 
-لا، التطبيق للاستقبال فقط — وهذا ما يجعله مناسبًا للتسجيل والتحقق.
-</details>
+<div dir="ltr">
 
-<details>
-<summary><b>لماذا لا تصل الرسائل أحيانًا؟</b></summary>
+Instant addresses with domain switching · searchable inbox with optional 15-second auto-refresh · attachment
+download over HTTPS only · AES-GCM credential storage in Android Keystore · 48dp copy target with automatic
+verification-code copy · Arabic, English and Russian UI with full RTL · Material 3 light and dark themes ·
+a 4.8 MB APK that requests only `INTERNET` and `ACCESS_NETWORK_STATE`.
 
-بعض المواقع ترفض النطاقات المؤقتة. جرّب تغيير النطاق من داخل التطبيق، أو تحقق من اتصالك بالإنترنت.
-</details>
+</div>
 
-<details>
-<summary><b>هل يعمل بدون إنترنت؟</b></summary>
+---
 
-لا، جلب الرسائل يحتاج اتصالًا، لكن عنوانك المحفوظ يبقى كما هو.
-</details>
+## ٣. لقطات الشاشة · Screenshots
 
-## هيكل المشروع
+<div dir="rtl">
 
+**الشاشة الرئيسية** — بطاقة العنوان في الأعلى: العنوان في سطر واحد، وزر نسخ بحجم لمس كامل، وزرّا «عنوان جديد» و«مشاركة» بعرض متساوٍ، ثم صندوق الوارد أسفلها.
+
+</div>
+
+<div align="center">
+
+| صندوق الوارد | الوضع الداكن | صندوق فارغ | لا يوجد اتصال |
+| :---: | :---: | :---: | :---: |
+| <img src="assets/screens/inbox-light.png" width="190" alt="صندوق الوارد — الوضع الفاتح"><br><sub>الرسائل مع المرسل والوقت والمقتطف</sub> | <img src="assets/screens/inbox-dark.png" width="190" alt="صندوق الوارد — الوضع الداكن"><br><sub>نفس الواجهة بتباين داكن مريح</sub> | <img src="assets/screens/inbox-empty.png" width="190" alt="صندوق وارد فارغ"><br><sub>حالة الفراغ مع تلميح الانتظار</sub> | <img src="assets/screens/inbox-error.png" width="190" alt="لا يوجد اتصال"><br><sub>رسالة خطأ واضحة عند انقطاع الشبكة</sub> |
+
+| قراءة الرسالة | الرسالة — داكن | المرفقات | بطاقة العنوان على شاشة صغيرة |
+| :---: | :---: | :---: | :---: |
+| <img src="assets/screens/message-light.png" width="190" alt="قراءة الرسالة"><br><sub>الموضوع والمرسل ونص الرسالة</sub> | <img src="assets/screens/message-dark.png" width="190" alt="الرسالة في الوضع الداكن"><br><sub>الوضع الداكن على شاشة الرسالة</sub> | <img src="assets/screens/message-attachments.png" width="190" alt="مرفقات الرسالة"><br><sub>صف المرفق مع حجمه وزر التنزيل</sub> | <img src="assets/screens/card-small.png" width="190" alt="بطاقة العنوان على شاشة 320dp"><br><sub>العنوان كامل في سطر واحد على 320dp</sub> |
+
+| حول التطبيق | حول التطبيق — داكن | نص الترخيص | خط النظام ٢٠٠٪ |
+| :---: | :---: | :---: | :---: |
+| <img src="assets/screens/about-light.png" width="190" alt="شاشة حول التطبيق"><br><sub>الإصدار والروابط والدعم</sub> | <img src="assets/screens/about-dark.png" width="190" alt="شاشة حول التطبيق داكنة"><br><sub>الوضع الداكن لشاشة «حول»</sub> | <img src="assets/screens/license-dialog.png" width="190" alt="حوار نص الترخيص"><br><sub>حوار Material 3 بزوايا ٢٨dp</sub> | <img src="assets/screens/card-large-font.png" width="190" alt="بطاقة العنوان بخط نظام 200%"><br><sub>البطاقة مع تكبير خط النظام دون تداخل</sub> |
+
+</div>
+
+<sub>كل الصور مأخوذة من واجهة التطبيق نفسها بدقة 1080×2160 عبر تصيير آلي للشاشات (Robolectric)؛ العناوين والرسائل المعروضة بيانات تجريبية.</sub>
+
+---
+
+## ٤. التثبيت · Installation
+
+<div dir="rtl">
+
+1. نزّل ملف APK من [أحدث إصدار](../../releases/latest) — اسم الملف يبدأ بـ `TempMailPro-`.
+2. افتح الملف من إشعار التنزيل أو من تطبيق «الملفات».
+3. إن ظهر تحذير «التثبيت من مصادر غير معروفة»، اسمح للمتصفح أو مدير الملفات بالتثبيت مرة واحدة.
+4. اضغط «تثبيت»، ثم افتح التطبيق — سيُنشئ لك عنوانًا تلقائيًا في أول تشغيل.
+5. للتحديث لاحقًا: نزّل الإصدار الأحدث وثبّته فوق القديم؛ **لا تُحذف بياناتك** لأن التوقيع الرقمي واحد.
+
+> إن رفض النظام التثبيت بسبب «توقيع مختلف»، فذلك يعني أن نسخة قديمة ثُبّتت من مصدر آخر — احذفها أولًا ثم ثبّت.
+
+</div>
+
+<div dir="ltr">
+
+Download the APK from the [latest release](../../releases/latest), open it, allow install-from-unknown-sources
+once if asked, then tap Install. Every release is signed with the same key, so newer versions install over
+older ones without losing your saved address.
+
+</div>
+
+---
+
+## ٥. المتطلبات · Requirements
+
+<div align="center">
+
+| البند | القيمة |
+| :--- | :--- |
+| نظام التشغيل | Android 8.0 Oreo وأحدث (API 26+) |
+| إصدار الاستهداف | Android 16 (API 36) |
+| المعمارية | APK واحد لكل الأجهزة (universal) — لا حاجة لاختيار arm64 أو x86 |
+| الحجم | 4.81 ميجابايت (5,046,901 بايت) |
+| الأذونات | `INTERNET` · `ACCESS_NETWORK_STATE` فقط |
+| الذاكرة | يعمل على أجهزة بذاكرة 2 جيجابايت |
+| الاتصال | مطلوب لجلب الرسائل (HTTPS) |
+| الحساب | لا يلزم تسجيل أو بريد حقيقي |
+| Root | غير مطلوب |
+
+</div>
+
+---
+## ٦. التنزيلات · Download center
+
+<div align="center">
+
+### ⬇️ أحدث إصدار: **1.4.8**
+
+| | |
+| :--- | :--- |
+| **الملف** | [`TempMailPro-1.4.8.apk`](../../releases/download/v1.4.8/TempMailPro-1.4.8.apk) |
+| **الحجم** | 4.81 ميجابايت · 5,046,901 بايت |
+| **SHA-256** | `22787bbff79198bdd5a950e61539fc23ed8caf289d0b8d8917675d11c277ddd5` |
+| **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
+| **المتطلبات** | Android 8.0+ · APK عالمي |
+
+<a href="../../releases/download/v1.4.8/TempMailPro-1.4.8.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.4.8-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.4.8"></a>
+<a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
+
+</div>
+
+<div dir="rtl">
+
+### التحقق من سلامة الملف
+
+بعد التنزيل، تأكّد أن البصمة تطابق القيمة أعلاه:
+
+```bash
+# Linux / macOS
+sha256sum TempMailPro-1.4.8.apk
+
+# Windows (PowerShell)
+Get-FileHash .\TempMailPro-1.4.8.apk -Algorithm SHA256
 ```
+
+وللتأكد من أن الملف موقّع بالشهادة الرسمية:
+
+```bash
+apksigner verify --print-certs TempMailPro-1.4.8.apk
+```
+
+</div>
+
+<details>
+<summary><b>كل الإصدارات — الأحجام والبصمات (14 إصدارًا)</b></summary>
+
+<br>
+
+<div align="center">
+
+| الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
+| :--- | ---: | :--- | :---: |
+| **1.4.8** | 5,046,901 | `22787bbff79198bd` | [تحميل](../../releases/download/v1.4.8/TempMailPro-1.4.8.apk) |
+| 1.4.7 | 5,045,097 | `10d88f07b815f44a` | [تحميل](../../releases/download/v1.4.7/TempMailPro-1.4.7.apk) |
+| 1.4.6 | 5,044,425 | `8f6e1c42401d6304` | [تحميل](../../releases/download/v1.4.6/TempMailPro-1.4.6.apk) |
+| 1.4.5 | 5,042,949 | `52fc92e20b782468` | [تحميل](../../releases/download/v1.4.5/TempMailPro-1.4.5.apk) |
+| 1.4.4 | 5,042,853 | `e9ee64c3ce5e2b37` | [تحميل](../../releases/download/v1.4.4/TempMailPro-1.4.4.apk) |
+| 1.4.3 | 5,042,433 | `7875206236866c62` | [تحميل](../../releases/download/v1.4.3/TempMailPro-1.4.3.apk) |
+| 1.4.2 | 5,041,021 | `2c522855d57f7ad2` | [تحميل](../../releases/download/v1.4.2/TempMailPro-1.4.2.apk) |
+| 1.4.1 | 5,040,697 | `f723ee59fe8bb1c6` | [تحميل](../../releases/download/v1.4.1/TempMailPro-1.4.1.apk) |
+| 1.4.0 | 5,039,497 | `95fe1859c11ed070` | [تحميل](../../releases/download/v1.4.0/TempMailPro-1.4.0.apk) |
+| 1.3.1 | 5,029,409 | `23c11ac5a66b9319` | [تحميل](../../releases/download/v1.3.1/TempMailPro-1.3.1.apk) |
+| 1.3.0 | 5,027,793 | `08d3cf6d86cba7f2` | [تحميل](../../releases/download/v1.3.0/TempMailPro-1.3.0.apk) |
+| 1.2.0 | 4,203,683 | `d04344d5a7571738` | [تحميل](../../releases/download/v1.2.0/TempMailPro-1.2.0.apk) |
+| 1.1.0 | 4,189,031 | `ea79a9e18eca5001` | [تحميل](../../releases/download/v1.1.0/TempMailPro-1.1.0.apk) |
+| 1.0.0 | 4,178,515 | `8110c2f050c09292` | [تحميل](../../releases/download/v1.0.0/TempMailPro-1.0.0.apk) |
+
+</div>
+
+</details>
+
+<div dir="rtl">
+
+### ملفات المصدر والبناء
+
+| الملف | الرابط |
+| :--- | :--- |
+| الشفرة الكاملة (zip) | [`main.zip`](https://github.com/write2mustaf-cpu/tempmail-pro/archive/refs/heads/main.zip) |
+| الشفرة الكاملة (tar.gz) | [`main.tar.gz`](https://github.com/write2mustaf-cpu/tempmail-pro/archive/refs/heads/main.tar.gz) |
+| مخرجات البناء الآلي (APK debug وrelease) | [Artifacts في Actions](../../actions/workflows/android.yml) |
+| ملفات APK المنشورة في المستودع | [`dist/`](dist/) |
+
+</div>
+
+---
+
+## ٧. الشفرة المصدرية · Source code
+
+<div dir="rtl">
+
+المشروع مفتوح بالكامل: كل ما يلزم لإعادة بناء التطبيق موجود في المستودع — لا ملفات مخفية ولا خطوة بناء سرّية.
+
+</div>
+
+```text
 tempmail-pro/
 ├── app/
-│   ├── src/main/
-│   │   ├── java/com/bhnsoftech/tempmailpro/
-│   │   │   ├── MainActivity.kt      صندوق الوارد والقائمة
-│   │   │   ├── MessageActivity.kt   قراءة الرسالة والمرفقات
-│   │   │   ├── AboutActivity.kt     شاشة حول التطبيق والترخيص
-│   │   │   ├── Api.kt               عميل mail.tm والتنزيل الآمن
-│   │   │   ├── Crypto.kt            تشفير Keystore
-│   │   │   ├── Session.kt / Prefs.kt  الجلسة والإعدادات
-│   │   │   └── Util.kt / EdgeToEdge.kt / LocaleSettings.kt
-│   │   └── res/                     التخطيطات والنصوص (ar · en · ru)
-│   └── src/test/                    18 اختبارًا للوحدة
-├── dist/                            نسخ APK لكل الإصدارات
-├── assets/banner.png
-├── .github/workflows/android.yml    بناء واختبار تلقائي عند كل دفعة
-├── LICENSE
-└── README.md
+│   ├── build.gradle                  إعدادات الوحدة، الإصدار، التوقيع
+│   ├── lint.xml                      إعدادات Android Lint
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml   الأذونات والأنشطة
+│       │   ├── java/com/bhnsoftech/tempmailpro/
+│       │   │   ├── MainActivity.kt           الشاشة الرئيسية
+│       │   │   ├── MessageActivity.kt        قراءة الرسالة والمرفقات
+│       │   │   ├── AboutActivity.kt          شاشة «حول التطبيق»
+│       │   │   ├── Api.kt                    عميل mail.tm
+│       │   │   ├── Prefs.kt                  التخزين المشفّر
+│       │   │   ├── AutoFitTextView.kt        عنوان في سطر واحد
+│       │   │   └── Dialogs.kt                حوارات Material 3
+│       │   └── res/                          التخطيطات والأنماط والأيقونات
+│       └── test/java/…/                      اختبارات الوحدة
+├── scripts/verify-project.sh         فحص بنية المشروع في CI
+├── gradlew · gradle/wrapper/         Gradle Wrapper 8.14.9
+├── dist/                             ملفات APK للإصدارات المنشورة
+├── .github/workflows/                البناء والاختبارات والفحص
+└── LICENSE
 ```
 
-## الروابط
+<div align="center">
 
-| القناة | الرابط |
+| التقنية | الإصدار |
 | :--- | :--- |
-| 📢 قناة التحديثات الرسمية | [t.me/SourceForging](https://t.me/SourceForging) |
-| ✈️ قناة Telegram | [t.me/+SiOMr4JAU8thZDFk](https://t.me/+SiOMr4JAU8thZDFk) |
-| 💬 مجموعة الدعم | [t.me/+ZXt8aHvs5ok2ZjM0](https://t.me/+ZXt8aHvs5ok2ZjM0) |
-| 📘 Facebook | [facebook.com/share/1DuqpyXuTa](https://www.facebook.com/share/1DuqpyXuTa/) |
-| ✉️ البريد الإلكتروني | [mwings740@gmail.com](mailto:mwings740@gmail.com) |
-| 🐞 الإبلاغ عن مشكلة | [فتح بلاغ في Issues](../../issues/new/choose) |
-| 💳 دعم شام كاش | `963793dbb5e910b81683981b2c8fd9f6` |
+| Kotlin | 2.2.21 |
+| Android Gradle Plugin | 8.13.2 |
+| Gradle | 8.14.9 |
+| compileSdk / targetSdk | 36 |
+| minSdk | 26 (Android 8.0) |
+| Material Components | 1.14.0 |
+| اختبارات الوحدة | JUnit 4.13.2 · 41 اختبارًا |
 
-## الترخيص
+</div>
 
-التطبيق صادر تحت **TempMail Pro Free License 1.0**:
+---
 
-- مجاني للاستخدام الشخصي وغير التجاري.
-- الكود المصدري متاح للاطلاع والتعلّم، والتعديل مسموح للاستخدام الشخصي.
-- إعادة نشر النسخة الأصلية مسموحة مع ذكر المصدر؛ النسخ المعدّلة لا تستخدم اسم التطبيق أو اسم حزمته الأصلية.
-- يُقدَّم التطبيق «كما هو» دون ضمان، والمطوّر غير مسؤول عن أي فقدان رسائل أو بيانات.
+## ٨. البناء من المصدر · Build instructions
 
-النص الكامل في ملف [LICENSE](LICENSE).
+<div dir="rtl">
 
-> mail.tm علامة تخصّ مالكها. هذا التطبيق مستقل وغير تابع لها ولا مدعوم منها.
-
-## البناء من المصدر
-
-يتطلب JDK 17 أو أحدث و Android SDK 36:
+**المتطلبات:** JDK 17 أو 21، وAndroid SDK مع platform 36. لا حاجة لتثبيت Gradle — الـ wrapper يكفي.
 
 ```bash
 git clone https://github.com/write2mustaf-cpu/tempmail-pro.git
 cd tempmail-pro
 
-./gradlew :app:assembleRelease        # APK الإصدار → app/build/outputs/apk/release/
-./gradlew :app:testDebugUnitTest      # 18 اختبارًا
-./gradlew :app:lintDebug              # فحص Lint
+# اختبارات الوحدة
+./gradlew :app:testDebugUnitTest
+
+# Android Lint (يجب أن ينتهي بلا أخطاء ولا تحذيرات)
+./gradlew :app:lintDebug
+
+# فحص نمط كود Kotlin
+./gradlew :app:ktlintCheck
+
+# بناء APK موقّع
+./gradlew :app:assembleRelease
+# الناتج: app/build/outputs/apk/release/app-release.apk
 ```
 
-كل دفعة إلى `main` تُشغّل [`Android CI`](.github/workflows/android.yml): اختبارات + Lint + بناء APK،
-وتُرفع النتيجة كملف قابل للتنزيل من صفحة الـ Actions.
+التوقيع: يقرأ `app/build.gradle` مفتاح `keystore/release.jks` إن وُجد (المفتاح غير مُضمَّن في المستودع)،
+وكلمة المرور تُمرَّر عبر `KS_PASS` والاسم المستعار عبر `KS_ALIAS`. بدون المفتاح يُبنى APK غير موقّع — وهذا ما يفعله CI.
+
+</div>
+
+<div dir="ltr">
+
+```bash
+./gradlew :app:assembleDebug      # debug APK
+./gradlew :app:assembleRelease    # signed release APK
+./gradlew :app:testDebugUnitTest  # 41 unit tests
+./gradlew :app:lintDebug          # Android Lint, must stay at zero issues
+./gradlew :app:ktlintCheck        # Kotlin style check
+```
+
+</div>
+
+<div dir="rtl">
+
+### الفحص التلقائي على GitHub Actions
+
+أربعة مسارات مستقلة، وكل شارة في أعلى الصفحة تقرأ نتيجة أحدها فعليًا:
+
+| المسار | ما يفعله | الشارة |
+| :--- | :--- | :--- |
+| [`android.yml`](../../actions/workflows/android.yml) | فحص بنية المشروع، بناء APK debug وrelease، ونشر الحجم والبصمة في ملخّص التشغيل | **Build** |
+| [`tests.yml`](../../actions/workflows/tests.yml) | تشغيل اختبارات الوحدة وجدول نتائج لكل مجموعة | **Tests** |
+| [`lint.yml`](../../actions/workflows/lint.yml) | Android Lint، ويفشل عند أي تحذير أو خطأ | **Android Lint** |
+| [`quality.yml`](../../actions/workflows/quality.yml) | فحص نمط Kotlin عبر ktlint | **Code Quality** |
+
+</div>
+
+---
+
+## ٩. الأسئلة الشائعة · FAQ
+
+<div dir="rtl">
+
+<details>
+<summary><b>هل التطبيق مجاني فعلًا؟ وهل فيه إعلانات؟</b></summary>
+
+مجاني بالكامل، بلا إعلانات ولا اشتراكات ولا تحليلات. لا توجد أي مكتبة تتبّع داخل التطبيق.
+</details>
+
+<details>
+<summary><b>أين تُحفظ رسائلي وعنواني؟</b></summary>
+
+العنوان وكلمة المرور مشفّران على جهازك عبر Android Keystore (AES-GCM). الرسائل تُجلب من mail.tm عند الطلب
+وتُعرض في الذاكرة، ولا يمرّ أي شيء عبر خادم يملكه المشروع.
+</details>
+
+<details>
+<summary><b>لماذا يرفض الهاتف تثبيت التحديث؟</b></summary>
+
+غالبًا لأن نسخة سابقة ثُبّتت من مصدر آخر بتوقيع مختلف. احذف النسخة القديمة ثم ثبّت الجديدة. كل إصدارات هذا
+المستودع موقّعة بالمفتاح نفسه، لذا تُثبَّت فوق بعضها دون مشكلة.
+</details>
+
+<details>
+<summary><b>العنوان لا يستقبل الرسائل، ما الحل؟</b></summary>
+
+تأكّد من الاتصال بالإنترنت، ثم اسحب لأسفل للتحديث. بعض المواقع ترفض نطاقات البريد المؤقّت من جهتها — جرّب
+تغيير النطاق من قائمة النطاقات في التطبيق.
+</details>
+
+<details>
+<summary><b>هل يمكن استرجاع رسالة بعد حذف العنوان؟</b></summary>
+
+لا. حذف العنوان يحذفه من mail.tm مع كل رسائله نهائيًا، ولا يمكن التراجع.
+</details>
+
+<details>
+<summary><b>هل يعمل على أندرويد 8؟</b></summary>
+
+نعم، الحد الأدنى Android 8.0 (API 26)، ويعمل حتى Android 16.
+</details>
+
+<details>
+<summary><b>كيف أبني التطبيق بنفسي؟</b></summary>
+
+اتبع قسم [البناء من المصدر](#٨-البناء-من-المصدر--build-instructions): استنسخ المستودع ثم `./gradlew :app:assembleRelease`.
+</details>
+
+<details>
+<summary><b>أين تفاصيل كل إصدار؟</b></summary>
+
+في صفحة الإصدار نفسها على GitHub — كل إصدار له صفحته وملاحظاته وملف APK الخاص به.
+</details>
+
+</div>
+
+---
+
+## ١٠. الدعم والتواصل · Support & Contact
 
 <div align="center">
 
-**إن أعجبك التطبيق، اترك ⭐ للمستودع وشارك القناة مع من يحتاجها.**
+| القناة | الرابط | الاستخدام |
+| :--- | :--- | :--- |
+| 📢 قناة التحديثات | [t.me/SourceForging](https://t.me/SourceForging) | إعلانات الإصدارات أولًا بأول |
+| 💬 مجموعة الدعم | [t.me/+ZXt8aHvs5ok2ZjM0](https://t.me/+ZXt8aHvs5ok2ZjM0) | أسئلة الاستخدام السريعة |
+| 🐞 البلاغات | [Issues](../../issues/new/choose) | خطأ، انهيار، توافق، ميزة، تصميم |
+| ✉️ البريد | mwings740@gmail.com | أمور خاصة أو أمنية |
+
+</div>
+
+<div dir="rtl">
+
+### المساهمة
+
+1. افتح بلاغًا أو اقتراحًا من [نماذج البلاغات](../../issues/new/choose) قبل العمل على تغيير كبير.
+2. أنشئ فرعًا من `main`، واكتب تغييرًا مركّزًا واحدًا.
+3. شغّل قبل الدفع: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:ktlintCheck` — يجب أن تبقى النتائج نظيفة.
+4. أرسل Pull Request واشرح المشكلة التي يحلّها.
+
+### الترخيص
+
+التطبيق منشور تحت **TempMail Pro Free License 1.0** — راجع [LICENSE](LICENSE) للنص الكامل.
+الاستخدام الشخصي والتعليمي مجاني، مع الإبقاء على الإسناد واسم الحزمة.
+
+</div>
+
+<div align="center">
+
+<sub>صُنع بعناية لمستخدمي أندرويد العرب · Built with care for Android users</sub>
+
+<img src="assets/logo.png" width="56" alt="شعار التطبيق">
 
 </div>

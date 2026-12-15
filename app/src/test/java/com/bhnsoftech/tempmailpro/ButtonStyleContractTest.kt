@@ -13,13 +13,15 @@ import javax.xml.parsers.DocumentBuilderFactory
  * so a height, padding or corner can never drift between filled, tonal and outlined variants again.
  */
 class ButtonStyleContractTest {
-
     private val res = File("src/main/res")
     private val styles: Map<String, Element> by lazy { parseStyles() }
 
     private fun parseStyles(): Map<String, Element> {
-        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-            .parse(File(res, "values/styles.xml"))
+        val doc =
+            DocumentBuilderFactory
+                .newInstance()
+                .newDocumentBuilder()
+                .parse(File(res, "values/styles.xml"))
         val nodes = doc.getElementsByTagName("style")
         return (0 until nodes.length).map { nodes.item(it) as Element }.associateBy { it.getAttribute("name") }
     }
@@ -29,7 +31,8 @@ class ButtonStyleContractTest {
         return (0 until nodes.length)
             .map { nodes.item(it) as Element }
             .firstOrNull { it.getAttribute("name") == name }
-            ?.textContent?.trim()
+            ?.textContent
+            ?.trim()
     }
 
     private fun style(name: String): Element = assertNotNull("missing style $name", styles[name]).let { styles.getValue(name) }
@@ -57,8 +60,14 @@ class ButtonStyleContractTest {
             val variant = style(name)
             assertEquals("$name must inherit the shared geometry", "Widget.TempMailPro.Button", variant.getAttribute("parent"))
             listOf(
-                "android:minHeight", "android:minWidth", "android:paddingStart", "android:paddingEnd",
-                "android:insetTop", "android:insetBottom", "shapeAppearance", "android:textAppearance"
+                "android:minHeight",
+                "android:minWidth",
+                "android:paddingStart",
+                "android:paddingEnd",
+                "android:insetTop",
+                "android:insetBottom",
+                "shapeAppearance",
+                "android:textAppearance",
             ).forEach { attr ->
                 assertTrue("$name must not override $attr", variant.item(attr) == null)
             }
@@ -68,18 +77,19 @@ class ButtonStyleContractTest {
     @Test
     fun everyLayoutButtonUsesTheSharedStyle() {
         val layouts = res.resolve("layout").listFiles { f -> f.extension == "xml" } ?: emptyArray()
-        val buttons = layouts.mapNotNull { file ->
-            val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
-            val nodes = doc.getElementsByTagName("com.google.android.material.button.MaterialButton")
-            if (nodes.length == 0) null else file.name to (0 until nodes.length).map { nodes.item(it) as Element }
-        }
+        val buttons =
+            layouts.mapNotNull { file ->
+                val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+                val nodes = doc.getElementsByTagName("com.google.android.material.button.MaterialButton")
+                if (nodes.length == 0) null else file.name to (0 until nodes.length).map { nodes.item(it) as Element }
+            }
         assertTrue("no MaterialButton found in layouts", buttons.isNotEmpty())
         buttons.forEach { (layout, elements) ->
             elements.forEach { button ->
                 val styleAttr = button.getAttribute("style")
                 assertTrue(
                     "$layout has a button with style '$styleAttr'",
-                    styleAttr.startsWith("@style/Widget.TempMailPro.Button")
+                    styleAttr.startsWith("@style/Widget.TempMailPro.Button"),
                 )
             }
         }

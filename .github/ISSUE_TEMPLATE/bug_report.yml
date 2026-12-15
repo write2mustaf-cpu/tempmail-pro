@@ -1,52 +1,96 @@
-name: بلاغ عن مشكلة
-description: أبلغ عن خلل في التطبيق ليساعدنا على إصلاحه
-title: "[مشكلة] "
+name: 🐞 الإبلاغ عن خطأ
+description: خلل في سلوك التطبيق — لا يمنع التطبيق من العمل
+title: "[خطأ] "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        شكرًا لمساعدتك في تحسين التطبيق. املأ الحقول التالية بدقة.
+        شكرًا لوقتك. الحقول التي عليها ★ إلزامية، وباقي الحقول تساعدنا على الإصلاح أسرع.
+        إن كان التطبيق **يُغلق فجأة** فاستخدم نموذج «الإبلاغ عن انهيار» بدلًا من هذا النموذج.
   - type: input
     id: version
     attributes:
-      label: إصدار التطبيق
-      description: تجده في شاشة «حول التطبيق»
-      placeholder: "1.4.0"
+      label: ★ إصدار التطبيق
+      description: تجده في شاشة «حول التطبيق» أو في اسم ملف APK
+      placeholder: "1.4.8"
+    validations:
+      required: true
+  - type: dropdown
+    id: android
+    attributes:
+      label: ★ إصدار أندرويد
+      options:
+        - "Android 8 (API 26)"
+        - "Android 9 (API 28)"
+        - "Android 10 (API 29)"
+        - "Android 11 (API 30)"
+        - "Android 12 (API 31)"
+        - "Android 13 (API 33)"
+        - "Android 14 (API 34)"
+        - "Android 15 (API 35)"
+        - "Android 16 (API 36)"
     validations:
       required: true
   - type: input
     id: device
     attributes:
-      label: الجهاز ونظام أندرويد
-      placeholder: "Samsung A52 — Android 13"
+      label: ★ الجهاز
+      placeholder: "Samsung Galaxy A52 — 6GB RAM"
     validations:
       required: true
+  - type: input
+    id: language
+    attributes:
+      label: لغة الواجهة
+      placeholder: "العربية"
   - type: textarea
     id: steps
     attributes:
-      label: خطوات إعادة المشكلة
+      label: ★ خطوات إعادة المشكلة
+      description: اكتب خطوات مرقّمة يمكن تكرارها بالترتيب
       placeholder: |
         1. افتح التطبيق
-        2. اضغط على ...
-        3. تظهر المشكلة
+        2. اضغط على «عنوان جديد»
+        3. ...
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: السلوك المتوقّع
+      label: ★ السلوك المتوقّع
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
-      label: السلوك الفعلي
+      label: ★ السلوك الفعلي
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: ★ تكرار المشكلة
+      options:
+        - "كل مرة"
+        - "غالبًا"
+        - "أحيانًا"
+        - "مرة واحدة"
     validations:
       required: true
   - type: textarea
     id: extra
     attributes:
       label: لقطات شاشة أو ملاحظات إضافية
+      description: اسحب الصور وأفلتها هنا
     validations:
       required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: تأكيدات
+      options:
+        - label: جرّبت أحدث إصدار من صفحة التنزيلات
+          required: true
+        - label: بحثت في البلاغات المفتوحة ولم أجد بلاغًا مشابهًا
+          required: true

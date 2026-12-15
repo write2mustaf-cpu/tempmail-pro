@@ -11,9 +11,8 @@ import androidx.recyclerview.widget.RecyclerView
 
 class MessageAdapter(
     private val context: Context,
-    private val onClick: (MailSummary) -> Unit
+    private val onClick: (MailSummary) -> Unit,
 ) : RecyclerView.Adapter<MessageAdapter.Holder>() {
-
     private val items = ArrayList<MailSummary>()
 
     fun submit(list: List<MailSummary>) {
@@ -24,18 +23,26 @@ class MessageAdapter(
         if (items.isNotEmpty()) notifyItemRangeInserted(0, items.size)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int,
+    ): Holder {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.item_message, parent, false)
         return Holder(view)
     }
 
-    override fun onBindViewHolder(holder: Holder, position: Int) {
+    override fun onBindViewHolder(
+        holder: Holder,
+        position: Int,
+    ) {
         holder.bind(items[position])
     }
 
     override fun getItemCount(): Int = items.size
 
-    inner class Holder(view: View) : RecyclerView.ViewHolder(view) {
+    inner class Holder(
+        view: View,
+    ) : RecyclerView.ViewHolder(view) {
         private val sender: TextView = view.findViewById(R.id.sender)
         private val subject: TextView = view.findViewById(R.id.subject)
         private val intro: TextView = view.findViewById(R.id.intro)

@@ -1,0 +1,66 @@
+name: 📱 مشكلة توافق
+description: التطبيق لا يعمل بشكل صحيح على جهاز أو إصدار أندرويد أو شاشة معيّنة
+title: "[توافق] "
+labels: ["compatibility", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        التوافق يشمل: إصدارات أندرويد، أحجام الشاشات، خطوط النظام الكبيرة،
+        الوضع الداكن، اتجاه RTL، وأجهزة ذات ذاكرة محدودة.
+  - type: input
+    id: version
+    attributes:
+      label: ★ إصدار التطبيق
+      placeholder: "1.4.8"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: ★ الجهاز
+      placeholder: "Tecno Spark 8C — 2GB RAM"
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: ★ إصدار أندرويد وواجهة الشركة
+      placeholder: "Android 11 — HiOS 7.6"
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: ★ دقة الشاشة وكثافتها
+      placeholder: "720×1600 — 320dpi"
+    validations:
+      required: true
+  - type: dropdown
+    id: condition
+    attributes:
+      label: ★ الظرف الذي يظهر فيه الخلل
+      options:
+        - "شاشة صغيرة (أقل من 360dp)"
+        - "شاشة كبيرة أو جهاز لوحي"
+        - "خط النظام كبير (150% أو أكثر)"
+        - "الوضع الداكن"
+        - "اللغة العربية RTL"
+        - "اللغة الروسية"
+        - "اتصال بطيء أو منقطع"
+        - "ذاكرة محدودة"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: ★ وصف الخلل
+      placeholder: "الأزرار تخرج عن حدود البطاقة عند تكبير خط النظام إلى 150%"
+    validations:
+      required: true
+  - type: textarea
+    id: shots
+    attributes:
+      label: لقطات شاشة
+    validations:
+      required: false

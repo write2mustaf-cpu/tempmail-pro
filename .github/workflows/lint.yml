@@ -1,0 +1,57 @@
+name: Android Lint
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "dist/**"
+      - "assets/**"
+      - "**.md"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Run Android Lint
+        run: ./gradlew :app:lintDebug --no-daemon --stacktrace
+
+      - name: Fail on any reported issue
+        run: |
+          report=app/build/reports/lint-results-debug.txt
+          head -1 "$report"
+          if grep -qE "^[0-9]+ errors?, [0-9]+ warnings?" "$report"; then
+            if ! grep -q "^No issues found" "$report"; then
+              echo "::error::Lint reported issues"
+              grep -E "^/.*: (Warning|Error):" "$report" || true
+              exit 1
+            fi
+          fi
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: |
+            app/build/reports/lint-results-debug.txt
+            app/build/reports/lint-results-debug.html
+          if-no-files-found: warn

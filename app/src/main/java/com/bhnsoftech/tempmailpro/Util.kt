@@ -6,7 +6,10 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-fun formatTime(context: Context, timestamp: Long): String {
+fun formatTime(
+    context: Context,
+    timestamp: Long,
+): String {
     if (timestamp <= 0L) return ""
     val now = System.currentTimeMillis()
     val diff = now - timestamp
@@ -16,8 +19,9 @@ fun formatTime(context: Context, timestamp: Long): String {
     val date = Date(timestamp)
     val today = Calendar.getInstance()
     val then = Calendar.getInstance().apply { time = date }
-    val sameDay = today.get(Calendar.YEAR) == then.get(Calendar.YEAR) &&
-        today.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)
+    val sameDay =
+        today.get(Calendar.YEAR) == then.get(Calendar.YEAR) &&
+            today.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)
     return when {
         sameDay -> SimpleDateFormat("HH:mm", Locale.getDefault()).format(date)
         today.get(Calendar.YEAR) == then.get(Calendar.YEAR) ->
@@ -31,17 +35,19 @@ fun formatFullDate(timestamp: Long): String {
     return SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date(timestamp))
 }
 
-fun formatSize(bytes: Long): String = when {
-    bytes >= 1024L * 1024L -> "%.1f MB".format(Locale.getDefault(), bytes / 1024.0 / 1024.0)
-    bytes >= 1024L -> "%.0f KB".format(Locale.getDefault(), bytes / 1024.0)
-    else -> "$bytes B"
-}
+fun formatSize(bytes: Long): String =
+    when {
+        bytes >= 1024L * 1024L -> "%.1f MB".format(Locale.getDefault(), bytes / 1024.0 / 1024.0)
+        bytes >= 1024L -> "%.0f KB".format(Locale.getDefault(), bytes / 1024.0)
+        else -> "$bytes B"
+    }
 
 fun sanitizeFileName(name: String): String {
-    val cleaned = name
-        .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_")
-        .trim()
-        .trim('.', ' ')
+    val cleaned =
+        name
+            .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_")
+            .trim()
+            .trim('.', ' ')
     if (cleaned.isBlank() || cleaned == "." || cleaned == "..") return "attachment"
     if (cleaned.length <= MAX_NAME_LENGTH) return cleaned
 

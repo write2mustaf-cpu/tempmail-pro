@@ -6,23 +6,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ApiParsingTest {
-
     // Captured from https://api.mail.tm/domains with Accept: application/json
-    private val domainsArray = """
+    private val domainsArray =
+        """
         [{"id":"6afb98c70be0e025f318c96f","domain":"euploading.com","isActive":true,"isPrivate":false,
           "createdAt":"2026-11-17T00:00:00+00:00","updatedAt":"2026-11-17T00:00:00+00:00"}]
-    """.trimIndent()
+        """.trimIndent()
 
     // Same resource with Accept: application/ld+json (Hydra collection)
-    private val domainsHydra = """
+    private val domainsHydra =
+        """
         {"@context":"/contexts/Domain","@id":"/domains","@type":"hydra:Collection","hydra:totalItems":2,
          "hydra:member":[
            {"id":"1","domain":"euploading.com","isActive":true,"isPrivate":false},
            {"id":"2","domain":"private.test","isActive":true,"isPrivate":true},
            {"id":"3","domain":"offline.test","isActive":false,"isPrivate":false}]}
-    """.trimIndent()
+        """.trimIndent()
 
-    private val messagesArray = """
+    private val messagesArray =
+        """
         [{"id":"msg1","msgid":"m1","accountId":"acc","from":{"address":"news@example.com","name":"News"},
           "to":[{"address":"user@euploading.com","name":""}],"subject":"Welcome","intro":"Hello there",
           "seen":false,"isDeleted":false,"hasAttachments":true,"size":1024,
@@ -31,9 +33,10 @@ class ApiParsingTest {
           "to":[{"address":"user@euploading.com","name":""}],"subject":"Older","intro":"Older message",
           "seen":true,"isDeleted":false,"hasAttachments":false,"size":512,
           "downloadUrl":"/messages/msg2/download","createdAt":"2026-12-11T08:00:00+00:00","updatedAt":"2026-12-11T08:00:00+00:00"}]
-    """.trimIndent()
+        """.trimIndent()
 
-    private val detailJson = """
+    private val detailJson =
+        """
         {"id":"msg1","msgid":"m1","accountId":"acc",
          "from":{"address":"news@example.com","name":"News"},
          "to":[{"address":"user@euploading.com","name":""}],
@@ -44,7 +47,7 @@ class ApiParsingTest {
                          "disposition":"attachment","transferEncoding":"base64","related":false,
                          "size":20480,"downloadUrl":"/messages/msg1/attachment/att1"}],
          "createdAt":"2026-12-12T10:00:00+00:00","updatedAt":"2026-12-12T10:05:00+00:00"}
-    """.trimIndent()
+        """.trimIndent()
 
     @Test
     fun parsesDomainsFromPlainArray() {

@@ -4,7 +4,10 @@ package com.bhnsoftech.tempmailpro
  * Runs [block] with the stored token and transparently re-authenticates once
  * if the server rejects it, so an expired JWT never surfaces as an error.
  */
-fun <T> withFreshToken(prefs: Prefs, block: (String) -> T): T {
+fun <T> withFreshToken(
+    prefs: Prefs,
+    block: (String) -> T,
+): T {
     val token = prefs.token ?: throw ApiException(401, "no token")
     return try {
         block(token)

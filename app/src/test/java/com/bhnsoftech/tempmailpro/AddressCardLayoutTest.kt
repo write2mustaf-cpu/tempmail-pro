@@ -14,16 +14,20 @@ import javax.xml.parsers.DocumentBuilderFactory
  * under the address, small copy target).
  */
 class AddressCardLayoutTest {
-
     private val layout: Element by lazy {
-        DocumentBuilderFactory.newInstance().newDocumentBuilder()
-            .parse(File("src/main/res/layout/activity_main.xml")).documentElement
+        DocumentBuilderFactory
+            .newInstance()
+            .newDocumentBuilder()
+            .parse(File("src/main/res/layout/activity_main.xml"))
+            .documentElement
     }
 
     private fun byId(id: String): Element {
         val nodes = layout.getElementsByTagName("*")
-        val found = (0 until nodes.length).map { nodes.item(it) as Element }
-            .firstOrNull { it.getAttribute("android:id") == "@+id/$id" }
+        val found =
+            (0 until nodes.length)
+                .map { nodes.item(it) as Element }
+                .firstOrNull { it.getAttribute("android:id") == "@+id/$id" }
         assertNotNull("view @id/$id not found", found)
         return found!!
     }
@@ -77,8 +81,10 @@ class AddressCardLayoutTest {
     @Test
     fun cardKeepsItsInnerPadding() {
         val padding = layout.getElementsByTagName("LinearLayout")
-        val card = (0 until padding.length).map { padding.item(it) as Element }
-            .firstOrNull { it.attr("android:padding") == "@dimen/space_card" }
+        val card =
+            (0 until padding.length)
+                .map { padding.item(it) as Element }
+                .firstOrNull { it.attr("android:padding") == "@dimen/space_card" }
         assertNotNull("card content needs the shared padding", card)
     }
 }

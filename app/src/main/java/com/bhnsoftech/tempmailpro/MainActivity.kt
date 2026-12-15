@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -22,6 +21,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import java.net.ConnectException
 import java.net.SocketTimeoutException
@@ -30,7 +30,6 @@ import java.util.concurrent.Executors
 import kotlin.random.Random
 
 class MainActivity : AppCompatActivity() {
-
     private lateinit var prefs: Prefs
     private lateinit var adapter: MessageAdapter
     private lateinit var toolbar: MaterialToolbar
@@ -52,14 +51,15 @@ class MainActivity : AppCompatActivity() {
     private var loading = false
     private var query = ""
 
-    private val autoRefreshTask = object : Runnable {
-        override fun run() {
-            if (prefs.autoRefresh) {
-                loadMessages(silent = true)
-                main.postDelayed(this, REFRESH_INTERVAL_MS)
+    private val autoRefreshTask =
+        object : Runnable {
+            override fun run() {
+                if (prefs.autoRefresh) {
+                    loadMessages(silent = true)
+                    main.postDelayed(this, REFRESH_INTERVAL_MS)
+                }
             }
         }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = Prefs(this)
@@ -93,14 +93,28 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.shareButton).setOnClickListener { shareAddress() }
         findViewById<View>(R.id.newAddressButton).setOnClickListener { confirmNewAddress() }
 
-        searchInput.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable?) {
-                query = s?.toString()?.trim().orEmpty()
-                applyFilter()
-            }
-        })
+        searchInput.addTextChangedListener(
+            object : TextWatcher {
+                override fun beforeTextChanged(
+                    s: CharSequence?,
+                    start: Int,
+                    count: Int,
+                    after: Int,
+                ) = Unit
+
+                override fun onTextChanged(
+                    s: CharSequence?,
+                    start: Int,
+                    before: Int,
+                    count: Int,
+                ) = Unit
+
+                override fun afterTextChanged(s: Editable?) {
+                    query = s?.toString()?.trim().orEmpty()
+                    applyFilter()
+                }
+            },
+        )
 
         ensureAccount()
     }
@@ -138,8 +152,8 @@ class MainActivity : AppCompatActivity() {
         return super.onPrepareOptionsMenu(menu)
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
+    override fun onOptionsItemSelected(item: MenuItem): Boolean =
+        when (item.itemId) {
             R.id.action_refresh -> {
                 loadMessages(silent = false)
                 true
@@ -186,7 +200,6 @@ class MainActivity : AppCompatActivity() {
             }
             else -> super.onOptionsItemSelected(item)
         }
-    }
 
     private fun ensureAccount() {
         if (prefs.hasAccount) {
@@ -282,16 +295,17 @@ class MainActivity : AppCompatActivity() {
     private fun fetchMessages(): List<MailSummary> = withFreshToken(prefs) { Api.messages(it) }
 
     private fun applyFilter() {
-        val filtered = if (query.isBlank()) {
-            ArrayList(all)
-        } else {
-            all.filter { item ->
-                item.subject.contains(query, true) ||
-                    item.senderName.contains(query, true) ||
-                    item.senderAddress.contains(query, true) ||
-                    item.intro.contains(query, true)
+        val filtered =
+            if (query.isBlank()) {
+                ArrayList(all)
+            } else {
+                all.filter { item ->
+                    item.subject.contains(query, true) ||
+                        item.senderName.contains(query, true) ||
+                        item.senderAddress.contains(query, true) ||
+                        item.intro.contains(query, true)
+                }
             }
-        }
         adapter.submit(filtered)
         val isEmpty = filtered.isEmpty()
         emptyView.visibility = if (isEmpty) View.VISIBLE else View.GONE
@@ -305,11 +319,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateSubtitle() {
         val unread = all.count { !it.seen }
-        toolbar.subtitle = when {
-            all.isEmpty() -> null
-            unread > 0 -> resources.getQuantityString(R.plurals.unread_count, unread, unread)
-            else -> resources.getQuantityString(R.plurals.messages_count, all.size, all.size)
-        }
+        toolbar.subtitle =
+            when {
+                all.isEmpty() -> null
+                unread > 0 -> resources.getQuantityString(R.plurals.unread_count, unread, unread)
+                else -> resources.getQuantityString(R.plurals.messages_count, all.size, all.size)
+            }
         footer.visibility = if (all.isEmpty()) View.GONE else View.VISIBLE
         footer.text = resources.getQuantityString(R.plurals.messages_count, all.size, all.size)
     }
@@ -339,9 +354,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun shareAddress() {
         val address = prefs.address ?: return
-        val intent = Intent(Intent.ACTION_SEND)
-            .setType("text/plain")
-            .putExtra(Intent.EXTRA_TEXT, address)
+        val intent =
+            Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, address)
         startActivity(Intent.createChooser(intent, getString(R.string.share_address)))
     }
 
@@ -387,8 +403,7 @@ class MainActivity : AppCompatActivity() {
                                 prefs.domain = picked
                                 createAccount(forceNew = true)
                             }
-                        }
-                        .setNegativeButton(R.string.cancel, null)
+                        }.setNegativeButton(R.string.cancel, null)
                         .show()
                 }
             } catch (t: Throwable) {
@@ -399,12 +414,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun chooseLanguage() {
         val tags = arrayOf("", "ar", "en", "ru")
-        val labels = arrayOf(
-            getString(R.string.language_system),
-            getString(R.string.language_ar),
-            getString(R.string.language_en),
-            getString(R.string.language_ru)
-        )
+        val labels =
+            arrayOf(
+                getString(R.string.language_system),
+                getString(R.string.language_ar),
+                getString(R.string.language_en),
+                getString(R.string.language_ru),
+            )
         val current = tags.indexOf(prefs.language).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.language)
@@ -415,22 +431,23 @@ class MainActivity : AppCompatActivity() {
                     prefs.language = tag
                     LocaleSettings.apply(tag)
                 }
-            }
-            .setNegativeButton(R.string.cancel, null)
+            }.setNegativeButton(R.string.cancel, null)
             .show()
     }
 
     private fun chooseTheme() {
-        val modes = intArrayOf(
-            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
-            AppCompatDelegate.MODE_NIGHT_NO,
-            AppCompatDelegate.MODE_NIGHT_YES
-        )
-        val labels = arrayOf(
-            getString(R.string.theme_system),
-            getString(R.string.theme_light),
-            getString(R.string.theme_dark)
-        )
+        val modes =
+            intArrayOf(
+                AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
+                AppCompatDelegate.MODE_NIGHT_NO,
+                AppCompatDelegate.MODE_NIGHT_YES,
+            )
+        val labels =
+            arrayOf(
+                getString(R.string.theme_system),
+                getString(R.string.theme_light),
+                getString(R.string.theme_dark),
+            )
         val current = modes.indexOf(prefs.nightMode).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.theme)
@@ -438,8 +455,7 @@ class MainActivity : AppCompatActivity() {
                 dialog.dismiss()
                 prefs.nightMode = modes[which]
                 AppCompatDelegate.setDefaultNightMode(modes[which])
-            }
-            .setNegativeButton(R.string.cancel, null)
+            }.setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -457,12 +473,13 @@ class MainActivity : AppCompatActivity() {
         Snackbar.make(findViewById(android.R.id.content), message, Snackbar.LENGTH_SHORT).show()
     }
 
-    private fun describe(t: Throwable): String = when (t) {
-        is ApiException -> "${getString(R.string.error_generic)} (HTTP ${t.status})"
-        is UnknownHostException, is SocketTimeoutException, is ConnectException ->
-            getString(R.string.error_network)
-        else -> t.message?.takeIf { it.isNotBlank() } ?: getString(R.string.error_generic)
-    }
+    private fun describe(t: Throwable): String =
+        when (t) {
+            is ApiException -> "${getString(R.string.error_generic)} (HTTP ${t.status})"
+            is UnknownHostException, is SocketTimeoutException, is ConnectException ->
+                getString(R.string.error_network)
+            else -> t.message?.takeIf { it.isNotBlank() } ?: getString(R.string.error_generic)
+        }
 
     private fun randomLocalPart(): String {
         val chars = "abcdefghijklmnopqrstuvwxyz0123456789"

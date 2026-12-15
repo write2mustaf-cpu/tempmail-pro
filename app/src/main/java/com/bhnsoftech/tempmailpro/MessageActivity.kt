@@ -3,7 +3,6 @@ package com.bhnsoftech.tempmailpro
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -28,7 +27,6 @@ import java.io.File
 import java.util.concurrent.Executors
 
 class MessageActivity : AppCompatActivity() {
-
     private lateinit var prefs: Prefs
     private lateinit var toolbar: MaterialToolbar
     private lateinit var subjectView: TextView
@@ -92,8 +90,8 @@ class MessageActivity : AppCompatActivity() {
         return true
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
+    override fun onOptionsItemSelected(item: MenuItem): Boolean =
+        when (item.itemId) {
             R.id.action_delete -> {
                 confirmDelete()
                 true
@@ -104,7 +102,6 @@ class MessageActivity : AppCompatActivity() {
             }
             else -> super.onOptionsItemSelected(item)
         }
-    }
 
     private fun load() {
         if (messageId.isBlank()) {
@@ -113,11 +110,12 @@ class MessageActivity : AppCompatActivity() {
         }
         io.execute {
             try {
-                val detail = withFreshToken(prefs) { token ->
-                    val item = Api.message(token, messageId)
-                    runCatching { Api.markSeen(token, messageId) }
-                    item
-                }
+                val detail =
+                    withFreshToken(prefs) { token ->
+                        val item = Api.message(token, messageId)
+                        runCatching { Api.markSeen(token, messageId) }
+                        item
+                    }
                 ui { render(detail) }
             } catch (t: Throwable) {
                 ui {
@@ -131,42 +129,46 @@ class MessageActivity : AppCompatActivity() {
     private fun render(detail: MailDetail) {
         progress.visibility = View.GONE
         subjectView.text = detail.subject.ifBlank { getString(R.string.no_body) }
-        val sender = if (detail.senderName.isNotBlank()) {
-            "${detail.senderName} <${detail.senderAddress}>"
-        } else {
-            detail.senderAddress
-        }
+        val sender =
+            if (detail.senderName.isNotBlank()) {
+                "${detail.senderName} <${detail.senderAddress}>"
+            } else {
+                detail.senderAddress
+            }
         fromView.text = getString(R.string.from_format, sender)
         toView.text = getString(R.string.to_format, detail.to)
         dateView.text = formatFullDate(detail.createdAt)
 
-        val body: CharSequence = when {
-            detail.html.isNotBlank() -> Html.fromHtml(detail.html, Html.FROM_HTML_MODE_COMPACT)
-            detail.text.isNotBlank() -> detail.text
-            else -> getString(R.string.no_body)
-        }
+        val body: CharSequence =
+            when {
+                detail.html.isNotBlank() -> Html.fromHtml(detail.html, Html.FROM_HTML_MODE_COMPACT)
+                detail.text.isNotBlank() -> detail.text
+                else -> getString(R.string.no_body)
+            }
         bodyView.text = body
         bodyView.movementMethod = LinkMovementMethod.getInstance()
         setupQuickActions(detail)
 
         if (detail.attachments.isNotEmpty()) {
             attachmentsTitle.visibility = View.VISIBLE
-            attachmentsTitle.text = resources.getQuantityString(
-                R.plurals.attachment_count,
-                detail.attachments.size,
-                detail.attachments.size
-            )
+            attachmentsTitle.text =
+                resources.getQuantityString(
+                    R.plurals.attachment_count,
+                    detail.attachments.size,
+                    detail.attachments.size,
+                )
             attachmentsLayout.removeAllViews()
             detail.attachments.forEach { addAttachmentRow(it) }
         }
     }
 
     private fun setupQuickActions(detail: MailDetail) {
-        val plain = if (detail.text.isNotBlank()) {
-            detail.text
-        } else {
-            Html.fromHtml(detail.html, Html.FROM_HTML_MODE_COMPACT).toString()
-        }
+        val plain =
+            if (detail.text.isNotBlank()) {
+                detail.text
+            } else {
+                Html.fromHtml(detail.html, Html.FROM_HTML_MODE_COMPACT).toString()
+            }
         codeToCopy = QuickActions.code(plain).orEmpty()
         linkToOpen = QuickActions.link(plain).orEmpty()
         copyCodeButton.visibility = if (codeToCopy.isEmpty()) View.GONE else View.VISIBLE
@@ -229,16 +231,18 @@ class MessageActivity : AppCompatActivity() {
     private fun openFile(file: File) {
         val uri: Uri = FileProvider.getUriForFile(this, "${BuildConfig.APPLICATION_ID}.fileprovider", file)
         val mime = contentResolver.getType(uri) ?: guessMimeType(file.name)
-        val viewIntent = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, mime)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val viewIntent =
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, mime)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
             startActivity(viewIntent)
         } catch (e: Exception) {
-            val shareIntent = Intent(Intent.ACTION_SEND)
-                .setType(mime)
-                .putExtra(Intent.EXTRA_STREAM, uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val shareIntent =
+                Intent(Intent.ACTION_SEND)
+                    .setType(mime)
+                    .putExtra(Intent.EXTRA_STREAM, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             try {
                 startActivity(Intent.createChooser(shareIntent, getString(R.string.download)))
             } catch (e2: Exception) {

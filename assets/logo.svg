@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="TempMail Pro logo">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6750A4"/>
+      <stop offset="1" stop-color="#9C7BD1"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="266" fill="url(#g)"/>
+  <rect x="225" y="256" width="574" height="338" rx="56" fill="none" stroke="#FFFFFF" stroke-width="37"/>
+  <path d="M243 272 L512 469 L781 272" fill="none" stroke="#FFFFFF" stroke-width="37" stroke-linecap="round"/>
+  <circle cx="690" cy="532" r="169" fill="#FFFFFF"/>
+  <circle cx="690" cy="532" r="129" fill="#341E3A"/>
+  <path d="M690 532 V461 M690 532 L748 553" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+</svg>
