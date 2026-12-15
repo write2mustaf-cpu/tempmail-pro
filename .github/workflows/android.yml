@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - "dist/**"
       - "assets/**"
       - "**.md"
   pull_request:
@@ -36,6 +35,9 @@ jobs:
 
       - name: Check project structure
         run: bash scripts/verify-project.sh
+
+      - name: Verify published APK checksums
+        run: bash scripts/verify-apk-checksums.sh
 
       - name: Build debug and release APKs
         run: ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon --stacktrace

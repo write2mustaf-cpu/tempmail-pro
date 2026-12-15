@@ -279,6 +279,7 @@ apksigner verify --print-certs TempMailPro-1.4.8.apk
 | الشفرة الكاملة (tar.gz) | [`main.tar.gz`](https://github.com/write2mustaf-cpu/tempmail-pro/archive/refs/heads/main.tar.gz) |
 | مخرجات البناء الآلي (APK debug وrelease) | [Artifacts في Actions](../../actions/workflows/android.yml) |
 | ملفات APK المنشورة في المستودع | [`dist/`](dist/) |
+| بصمات SHA-256 لكل ملفات APK | [`dist/SHA256SUMS`](dist/SHA256SUMS) |
 
 </div>
 
