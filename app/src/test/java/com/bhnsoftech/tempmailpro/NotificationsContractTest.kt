@@ -1,0 +1,105 @@
+package com.bhnsoftech.tempmailpro
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.w3c.dom.Element
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+
+/**
+ * Locks the new-mail alerts: one runtime permission and nothing else, a quiet per-address notification that
+ * opens that address, a unique 15-minute poll that is cancelled with the setting, and a first run that only
+ * records the watermark.
+ */
+class NotificationsContractTest {
+    private val source = File("src/main/java/com/bhnsoftech/tempmailpro")
+
+    private fun text(name: String) = File(source, name).readText()
+
+    private fun manifest(): Element =
+        DocumentBuilderFactory
+            .newInstance()
+            .newDocumentBuilder()
+            .parse(File("src/main/AndroidManifest.xml"))
+            .documentElement
+
+    @Test
+    fun theAppAsksForNotificationsAndNothingElse() {
+        val permissions =
+            (0 until manifest().getElementsByTagName("uses-permission").length)
+                .map { manifest().getElementsByTagName("uses-permission").item(it) as Element }
+                .map { it.getAttribute("android:name") }
+        assertEquals(
+            listOf(
+                "android.permission.INTERNET",
+                "android.permission.ACCESS_NETWORK_STATE",
+                "android.permission.POST_NOTIFICATIONS",
+                "android.permission.FOREGROUND_SERVICE",
+            ),
+            permissions,
+        )
+        val foreground = manifest().getElementsByTagName("uses-permission")
+        val removed =
+            (0 until foreground.length)
+                .map { foreground.item(it) as Element }
+                .single { it.getAttribute("android:name") == "android.permission.FOREGROUND_SERVICE" }
+        assertEquals("foreground work is never used", "remove", removed.getAttribute("tools:node"))
+    }
+
+    @Test
+    fun theChannelIsQuietAndNamedFromStrings() {
+        val notifications = text("MailNotifications.kt")
+        assertTrue(notifications.contains("""const val CHANNEL = "new_mail""""))
+        assertTrue(notifications.contains("NotificationManagerCompat.IMPORTANCE_DEFAULT"))
+        assertTrue(notifications.contains("R.string.channel_new_mail"))
+        assertTrue(notifications.contains("R.string.channel_new_mail_desc"))
+        assertTrue("the channel is created once", notifications.contains("getNotificationChannelCompat(CHANNEL) != null"))
+    }
+
+    @Test
+    fun theNotificationNamesTheAddressAndOpensIt() {
+        val notifications = text("MailNotifications.kt")
+        assertTrue(notifications.contains("setContentTitle(account.address)"))
+        assertTrue(notifications.contains("R.string.mail_alert"))
+        assertTrue(notifications.contains("R.string.mail_alert_more"))
+        assertTrue(notifications.contains("R.drawable.ic_notification"))
+        assertTrue(notifications.contains("const val EXTRA_SWITCH_TO"))
+        assertTrue(notifications.contains("Intent.FLAG_IMMUTABLE"))
+
+        val main = text("MainActivity.kt")
+        assertTrue("a tap switches to the address first", main.contains("applySwitchTo(intent)"))
+        assertTrue(main.contains("getStringExtra(MailNotifications.EXTRA_SWITCH_TO)"))
+    }
+
+    @Test
+    fun thePollIsUniquePeriodicAndNeedsANetwork() {
+        val poll = text("MailPoll.kt")
+        assertTrue(poll.contains("PeriodicWorkRequestBuilder<MailPollWorker>(MailAlerts.INTERVAL_MINUTES"))
+        assertTrue(poll.contains("enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)"))
+        assertTrue(poll.contains("NetworkType.CONNECTED"))
+        assertTrue("turning alerts off cancels the job", poll.contains("cancelUniqueWork(WORK)"))
+        assertTrue(poll.contains("if (!Prefs(context).notifyMail)"))
+    }
+
+    @Test
+    fun theFirstRunOnlyRecordsTheWatermark() {
+        val worker = text("MailPollWorker.kt")
+        assertTrue(worker.contains("if (since > 0L) MailNotifications.show(context, account, fresh)"))
+        assertTrue(worker.contains("SavedAccounts.withNotifiedAt("))
+        assertTrue("every saved inbox is refreshed", worker.contains("SavedAccounts.withUnread("))
+        assertTrue("an expired token is refreshed per address", worker.contains("onFresh = { fresh ->"))
+        assertTrue(worker.contains("if (!prefs.notifyMail || !MailNotifications.allowed(context)) return Result.success()"))
+    }
+
+    @Test
+    fun theToggleAsksForThePermissionAndSchedules() {
+        val main = text("MainActivity.kt")
+        assertTrue(main.contains("R.id.action_notify -> toggleNotifications()"))
+        assertTrue(main.contains("notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS)"))
+        assertTrue(main.contains("ActivityResultContracts.RequestPermission()"))
+        assertTrue(main.contains("prefs.notifyMail = true"))
+        assertTrue(main.contains("MailPoll.sync(this)"))
+        assertTrue(main.contains("R.drawable.ic_menu_bell"))
+    }
+}

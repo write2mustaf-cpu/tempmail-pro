@@ -168,4 +168,12 @@
     <string name="forget_address_hint">لن يُحذف العنوان من الخادم.</string>
     <string name="active_address">العنوان الحالي</string>
     <string name="unread_badge">%1$d</string>
+    <string name="notifications">إشعارات البريد</string>
+    <string name="notifications_blocked">الإشعارات محظورة من إعدادات النظام</string>
+    <string name="notifications_on">سنخبرك عند وصول بريد جديد</string>
+    <string name="channel_new_mail">بريد جديد</string>
+    <string name="channel_new_mail_desc">تنبيه عند وصول رسالة إلى أحد عناوينك</string>
+    <string name="mail_alert">%1$s: %2$s</string>
+    <string name="mail_alert_more">%1$s: %2$s (+%3$d)</string>
+    <string name="notifications_off">تم إيقاف إشعارات البريد</string>
 </resources>

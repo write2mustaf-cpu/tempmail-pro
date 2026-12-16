@@ -11,6 +11,7 @@ data class SavedAccount(
     val domain: String,
     val unread: Int,
     val addedAt: Long,
+    val notifiedAt: Long = 0L,
 )
 
 /**
@@ -41,7 +42,8 @@ object SavedAccounts {
                     .put("token", account.token)
                     .put("domain", account.domain)
                     .put("unread", account.unread)
-                    .put("addedAt", account.addedAt),
+                    .put("addedAt", account.addedAt)
+                    .put("notifiedAt", account.notifiedAt),
             )
         }
         return array.toString()
@@ -75,6 +77,12 @@ object SavedAccounts {
         unread: Int,
     ): List<SavedAccount> = accounts.map { if (it.address == address) it.copy(unread = unread) else it }
 
+    fun withNotifiedAt(
+        accounts: List<SavedAccount>,
+        address: String,
+        at: Long,
+    ): List<SavedAccount> = accounts.map { if (it.address == address) it.copy(notifiedAt = at) else it }
+
     fun withToken(
         accounts: List<SavedAccount>,
         address: String,
@@ -97,5 +105,6 @@ object SavedAccounts {
             domain = json.optString("domain"),
             unread = json.optInt("unread", 0).coerceAtLeast(0),
             addedAt = json.optLong("addedAt", 0L),
+            notifiedAt = json.optLong("notifiedAt", 0L),
         )
 }

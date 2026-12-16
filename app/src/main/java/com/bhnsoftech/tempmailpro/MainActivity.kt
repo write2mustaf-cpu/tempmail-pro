@@ -1,9 +1,11 @@
 package com.bhnsoftech.tempmailpro
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -15,6 +17,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -59,6 +62,17 @@ class MainActivity : AppCompatActivity() {
                     loadMessages(silent = true)
                     main.postDelayed(this, REFRESH_INTERVAL_MS)
                 }
+            }
+        }
+
+    private val notifyPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                enableNotifications()
+            } else {
+                prefs.notifyMail = false
+                MailPoll.sync(this)
+                snackbar(getString(R.string.notifications_blocked))
             }
         }
 
@@ -130,6 +144,9 @@ class MainActivity : AppCompatActivity() {
             },
         )
 
+        MailNotifications.ensureChannel(this)
+        MailPoll.sync(this)
+        applySwitchTo(intent)
         ensureAccount()
     }
 
@@ -203,6 +220,14 @@ class MainActivity : AppCompatActivity() {
                     toggle = true,
                     checked = prefs.autoCopyCode,
                 ),
+                row(
+                    R.id.action_notify,
+                    R.drawable.ic_menu_bell,
+                    R.string.notifications,
+                    group = 1,
+                    toggle = true,
+                    checked = prefs.notifyMail,
+                ),
                 row(R.id.action_language, R.drawable.ic_translate, R.string.language, group = 2),
                 row(R.id.action_theme, R.drawable.ic_menu_palette, R.string.theme, group = 2),
                 row(R.id.action_delete_account, R.drawable.ic_menu_delete, R.string.delete_account, group = 3, error = true),
@@ -213,6 +238,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_new_address -> confirmNewAddress()
                 R.id.action_change_domain -> chooseDomain()
                 R.id.action_switch_address -> AccountsSheet.show(supportFragmentManager)
+                R.id.action_notify -> toggleNotifications()
                 R.id.action_auto_refresh -> toggleAutoRefresh()
                 R.id.action_auto_copy -> toggleAutoCopy()
                 R.id.action_language -> chooseLanguage()
@@ -221,6 +247,14 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_about -> showAbout()
             }
         }
+    }
+
+    /** A notification carries the address it was posted for, so the tap lands in the right inbox. */
+    private fun applySwitchTo(intent: Intent?) {
+        val address = intent?.getStringExtra(MailNotifications.EXTRA_SWITCH_TO) ?: return
+        if (address == prefs.address) return
+        val account = SavedAccounts.find(prefs.accounts, address) ?: return
+        prefs.saveAccount(account.address, account.password, account.accountId, account.token, account.domain)
     }
 
     private fun onAccountSwitched() {
@@ -238,6 +272,27 @@ class MainActivity : AppCompatActivity() {
         main.removeCallbacks(autoRefreshTask)
         if (enabled) main.postDelayed(autoRefreshTask, REFRESH_INTERVAL_MS)
         snackbar(getString(if (enabled) R.string.auto_refresh_on else R.string.auto_refresh_off))
+    }
+
+    private fun toggleNotifications() {
+        if (prefs.notifyMail) {
+            prefs.notifyMail = false
+            MailPoll.sync(this)
+            snackbar(getString(R.string.notifications_off))
+            return
+        }
+        when {
+            MailNotifications.allowed(this) -> enableNotifications()
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+                notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else -> snackbar(getString(R.string.notifications_blocked))
+        }
+    }
+
+    private fun enableNotifications() {
+        prefs.notifyMail = true
+        MailPoll.sync(this)
+        snackbar(getString(R.string.notifications_on))
     }
 
     private fun toggleAutoCopy() {

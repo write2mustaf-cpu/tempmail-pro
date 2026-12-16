@@ -79,6 +79,21 @@ class SavedAccountsTest {
     }
 
     @Test
+    fun theAlertWatermarkIsStoredPerAddress() {
+        val list = listOf(account("a@x.com"), account("b@y.com"))
+        val marked = SavedAccounts.withNotifiedAt(list, "a@x.com", 42L)
+        assertEquals(42L, marked.first().notifiedAt)
+        assertEquals(0L, marked[1].notifiedAt)
+        assertEquals(42L, SavedAccounts.parse(SavedAccounts.encode(marked)).first().notifiedAt)
+    }
+
+    @Test
+    fun oldEntriesWithoutAWatermarkStillParse() {
+        val parsed = SavedAccounts.parse("""[{"address":"a@x.com","password":"p","accountId":"i","token":"t","domain":"x.com"}]""")
+        assertEquals(0L, parsed.single().notifiedAt)
+    }
+
+    @Test
     fun totalUnreadAddsEveryAddress() {
         assertEquals(5, SavedAccounts.totalUnread(listOf(account("a@x.com", 2), account("b@y.com", 3))))
         assertTrue(SavedAccounts.totalUnread(emptyList()) == 0)

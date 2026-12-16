@@ -6,6 +6,7 @@
     <item name="action_switch_address" type="id" />
     <item name="action_auto_refresh" type="id" />
     <item name="action_auto_copy" type="id" />
+    <item name="action_notify" type="id" />
     <item name="action_language" type="id" />
     <item name="action_theme" type="id" />
     <item name="action_delete_account" type="id" />
