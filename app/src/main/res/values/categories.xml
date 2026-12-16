@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="category_code">#0B6BCB</color>
+    <color name="category_security">#B3261E</color>
+    <color name="category_money">#1B7F4B</color>
+    <color name="category_social">#7B4D9E</color>
+    <color name="category_promotion">#A15C00</color>
+    <color name="category_other">#5F6368</color>
+</resources>

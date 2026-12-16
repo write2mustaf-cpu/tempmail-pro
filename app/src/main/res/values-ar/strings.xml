@@ -209,4 +209,13 @@
     <string name="widget_copy">نسخ العنوان</string>
     <string name="widget_refresh">تحديث</string>
     <string name="widget_copied">تم نسخ العنوان</string>
+    <string name="categories">التصنيف التلقائي</string>
+    <string name="categories_on">تُصنَّف الرسائل تلقائيًا</string>
+    <string name="categories_off">أُخفيت وسوم التصنيف</string>
+    <string name="category_code">رمز</string>
+    <string name="category_security">أمان</string>
+    <string name="category_money">فواتير</string>
+    <string name="category_social">تواصل</string>
+    <string name="category_promotion">عروض</string>
+    <string name="category_other">أخرى</string>
 </resources>

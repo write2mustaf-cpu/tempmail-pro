@@ -203,4 +203,13 @@
     <string name="widget_copy">Копировать адрес</string>
     <string name="widget_refresh">Обновить</string>
     <string name="widget_copied">Адрес скопирован</string>
+    <string name="categories">Сортировать письма</string>
+    <string name="categories_on">Письма разложены по категориям</string>
+    <string name="categories_off">Метки категорий скрыты</string>
+    <string name="category_code">Код</string>
+    <string name="category_security">Безопасность</string>
+    <string name="category_money">Платежи</string>
+    <string name="category_social">Соцсети</string>
+    <string name="category_promotion">Акции</string>
+    <string name="category_other">Другое</string>
 </resources>

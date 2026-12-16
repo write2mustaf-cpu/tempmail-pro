@@ -197,4 +197,13 @@
     <string name="widget_copy">Copy address</string>
     <string name="widget_refresh">Refresh</string>
     <string name="widget_copied">Address copied</string>
+    <string name="categories">Sort mail automatically</string>
+    <string name="categories_on">Mail is sorted into categories</string>
+    <string name="categories_off">Category labels are hidden</string>
+    <string name="category_code">Code</string>
+    <string name="category_security">Security</string>
+    <string name="category_money">Money</string>
+    <string name="category_social">Social</string>
+    <string name="category_promotion">Offers</string>
+    <string name="category_other">Other</string>
 </resources>

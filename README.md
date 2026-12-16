@@ -101,6 +101,7 @@ no ads, no analytics and no tracking SDK.
 | 🌍 **ثلاث لغات** | العربية والإنجليزية والروسية، مع دعم كامل لاتجاه RTL |
 | 🎨 **Material 3** | وضع فاتح وداكن، وخطوط وأزرار ومسافات موحّدة في كل الشاشات |
 | 🧩 **ودجت الشاشة الرئيسية** | بطاقة ٤×٢ على شاشتك: عنوانك الحالي، وعدد غير المقروء، وزر نسخ وزر تحديث — بلا فتح التطبيق |
+| 🏷️ **تصنيف تلقائي** | وسم ملوّن على كل رسالة: رمز، أمان، فواتير، تواصل، عروض، أخرى — بقواعد محلية، والبحث يجد الوسم أيضًا |
 | 💾 **نسخة احتياطية** | تصدير عناوينك وإعداداتك إلى ملف واحد **مشفّر بكلمة سر تختارها** (AES-GCM + PBKDF2)، واستعادته على جهاز آخر بلا أذونات تخزين — عبر منتقي ملفات النظام |
 | 🧹 **حذف تلقائي** | اختر مدة (ساعة، ٢٤ ساعة، ٧ أيام) فتُحذف الرسائل الأقدم منها من كل عناوينك المحفوظة، والمدة الحالية ظاهرة بجوار الخيار |
 | 🔒 **قفل التطبيق** | بصمة أو قفل الشاشة قبل عرض الصندوق، مع مهلة دقيقة عند التنقل بين التطبيقات، وشاشة قفل مستقلة لا تظهر في «التطبيقات الأخيرة» |
@@ -112,7 +113,7 @@ no ads, no analytics and no tracking SDK.
 <div dir="ltr">
 
 Up to five saved addresses with one-tap switching and a per-address unread count · optional mail alerts that
-open the right inbox · an optional screen-lock gate in front of the inbox · a timed auto-delete window for old mail · a passphrase-encrypted backup of your addresses and settings · a 4×2 home-screen widget · verification codes surfaced as a copyable chip in the inbox · a custom address builder with a domain picker
+open the right inbox · an optional screen-lock gate in front of the inbox · a timed auto-delete window for old mail · a passphrase-encrypted backup of your addresses and settings · a 4×2 home-screen widget · local category labels on every inbox row · verification codes surfaced as a copyable chip in the inbox · a custom address builder with a domain picker
 and live preview · an on-device QR code for the address with copy, share and save · instant addresses with
 domain switching · searchable inbox with optional 15-second auto-refresh · attachment
 download over HTTPS only · AES-GCM credential storage in Android Keystore · 48dp copy target with automatic
@@ -147,7 +148,8 @@ you turn mail alerts on.
 
 | قائمة الخيارات (⋮) | القائمة — داكن |
 | :---: | :---: |
-| <img src="assets/screens/home-menu.png" width="165" alt="قائمة الخيارات في الشاشة الرئيسية"><br><sub>بطاقة بزوايا ٢٢dp: أيقونة في قرص ٣٦dp، مفاتيح للتحديث والنسخ والإشعارات والقفل، وقيمة المدة بجوار «حذف البريد القديم»، وصف «النسخة الاحتياطية»، وفواصل بين المجموعات</sub> | <img src="assets/screens/home-menu-dark.png" width="165" alt="قائمة الخيارات في الوضع الداكن"><br><sub>نفس البطاقة على سطح داكن، و«حذف العنوان» بلون الخطأ</sub> |
+| <img src="assets/screens/home-menu.png" width="165" alt="قائمة الخيارات في الشاشة الرئيسية"><br><sub>بطاقة بزوايا ٢٢dp: أيقونة في قرص ٣٦dp، مفاتيح للتحديث والنسخ والإشعارات والقفل، وقيمة المدة بجوار «حذف البريد القديم»، وصف «النسخة الاحتياطية»، وفواصل بين المجموعات</sub> | <img src="assets/screens/categories.png" width="165" alt="وسوم التصنيف على صفوف الصندوق"><br><sub>وسم ملوّن لكل رسالة: رمز، أمان، فواتير، تواصل، عروض، أخرى</sub> | <img src="assets/screens/categories-dark.png" width="165" alt="وسوم التصنيف في الوضع الداكن"><br><sub>نفس الوسوم على سطح داكن</sub> |
+| <img src="assets/screens/home-menu-dark.png" width="165" alt="قائمة الخيارات في الوضع الداكن"><br><sub>نفس البطاقة على سطح داكن، و«حذف العنوان» بلون الخطأ</sub> |
 | <img src="assets/screens/widget.png" width="300" alt="ودجت الشاشة الرئيسية"><br><sub>ودجت ٤×٢: العنوان بخط بارز، وعدد غير المقروء، وزر نسخ وزر تحديث</sub> | <img src="assets/screens/widget-dark.png" width="300" alt="الودجت في الوضع الداكن"><br><sub>نفس البطاقة على سطح داكن</sub> |
 | <img src="assets/screens/lock.png" width="165" alt="شاشة قفل التطبيق"><br><sub>قفل التطبيق: قفل الشاشة قبل عرض الصندوق</sub> | <img src="assets/screens/lock-dark.png" width="165" alt="شاشة القفل في الوضع الداكن"><br><sub>نفس الشاشة على سطح داكن</sub> |
 | <img src="assets/screens/accounts.png" width="165" alt="قائمة العناوين المحفوظة"><br><sub>عناوينك: حتى ٥ عناوين، علامة على النشط، وعدّاد غير مقروء لكل عنوان</sub> | <img src="assets/screens/accounts-dark.png" width="165" alt="قائمة العناوين في الوضع الداكن"><br><sub>نفس القائمة على سطح داكن</sub> |
@@ -244,17 +246,17 @@ older ones without losing your saved address.
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.6.11**
+### ⬇️ أحدث إصدار: **1.6.12**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.6.11.apk`](../../releases/download/v1.6.11/TempMailPro-1.6.11.apk) |
-| **الحجم** | 34.80 ميجابايت · 36,484,300 بايت |
-| **SHA-256** | `aaf747245829897053bfa03ef4c542d96b488b52828e98101dcd72af4e00611c` |
+| **الملف** | [`TempMailPro-1.6.12.apk`](../../releases/download/v1.6.12/TempMailPro-1.6.12.apk) |
+| **الحجم** | 34.80 ميجابايت · 36,487,293 بايت |
+| **SHA-256** | `e7a9d52170d44677cf56632db4f26ca9c715d91f8a7745fca327b1a36a537d60` |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.6.11/TempMailPro-1.6.11.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.11-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.11"></a>
+<a href="../../releases/download/v1.6.12/TempMailPro-1.6.12.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.12-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.12"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -267,22 +269,22 @@ older ones without losing your saved address.
 
 ```bash
 # Linux / macOS
-sha256sum TempMailPro-1.6.11.apk
+sha256sum TempMailPro-1.6.12.apk
 
 # Windows (PowerShell)
-Get-FileHash .\TempMailPro-1.6.11.apk -Algorithm SHA256
+Get-FileHash .\TempMailPro-1.6.12.apk -Algorithm SHA256
 ```
 
 وللتأكد من أن الملف موقّع بالشهادة الرسمية:
 
 ```bash
-apksigner verify --print-certs TempMailPro-1.6.11.apk
+apksigner verify --print-certs TempMailPro-1.6.12.apk
 ```
 
 </div>
 
 <details>
-<summary><b>كل الإصدارات — الأحجام والبصمات (28 إصدارًا)</b></summary>
+<summary><b>كل الإصدارات — الأحجام والبصمات (29 إصدارًا)</b></summary>
 
 <br>
 
@@ -290,6 +292,7 @@ apksigner verify --print-certs TempMailPro-1.6.11.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
+| **1.6.12** | 36,487,293 | `e7a9d52170d44677` | [تحميل](../../releases/download/v1.6.12/TempMailPro-1.6.12.apk) |
 | **1.6.11** | 36,484,300 | `aaf7472458298970` | [تحميل](../../releases/download/v1.6.11/TempMailPro-1.6.11.apk) |
 | **1.6.10** | 36,478,756 | `84fc9bf24b10f56b` | [تحميل](../../releases/download/v1.6.10/TempMailPro-1.6.10.apk) |
 | **1.6.9** | 36,459,228 | `6aa8d735e46e6053` | [تحميل](../../releases/download/v1.6.9/TempMailPro-1.6.9.apk) |
@@ -388,7 +391,7 @@ tempmail-pro/
 | compileSdk / targetSdk | 36 |
 | minSdk | 26 (Android 8.0) |
 | Material Components | 1.14.0 |
-| اختبارات الوحدة | JUnit 4.13.2 · 41 اختبارًا |
+| اختبارات الوحدة | JUnit 4.13.2 · 200 اختبار |
 
 </div>
 

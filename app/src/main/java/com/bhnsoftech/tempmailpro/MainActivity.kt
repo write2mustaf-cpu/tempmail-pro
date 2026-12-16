@@ -115,6 +115,7 @@ class MainActivity : AppCompatActivity() {
         searchInput = findViewById(R.id.searchInput)
 
         adapter = MessageAdapter(this) { summary -> openMessage(summary) }
+        adapter.showCategories = prefs.categories
         listView.layoutManager = LinearLayoutManager(this)
         listView.adapter = adapter
 
@@ -255,6 +256,14 @@ class MainActivity : AppCompatActivity() {
                 row(R.id.action_language, R.drawable.ic_translate, R.string.language, group = 2),
                 row(R.id.action_theme, R.drawable.ic_menu_palette, R.string.theme, group = 2),
                 row(
+                    R.id.action_categories,
+                    R.drawable.ic_menu_category,
+                    R.string.categories,
+                    group = 2,
+                    toggle = true,
+                    checked = prefs.categories,
+                ),
+                row(
                     R.id.action_auto_delete,
                     R.drawable.ic_menu_broom,
                     R.string.auto_delete,
@@ -285,6 +294,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_theme -> chooseTheme()
                 R.id.action_app_lock -> toggleAppLock()
                 R.id.action_auto_delete -> chooseAutoDelete()
+                R.id.action_categories -> toggleCategories()
                 R.id.action_backup -> chooseBackup()
                 R.id.action_delete_account -> confirmDeleteAccount()
                 R.id.action_about -> showAbout()
@@ -302,6 +312,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun onAccountSwitched() {
         all.clear()
+        adapter.showCategories = prefs.categories
         adapter.submit(emptyList())
         addressView.text = prefs.address
         updateSubtitle()
@@ -464,6 +475,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun toggleCategories() {
+        prefs.categories = !prefs.categories
+        adapter.showCategories = prefs.categories
+        applyFilter()
+        snackbar(getString(if (prefs.categories) R.string.categories_on else R.string.categories_off))
+    }
 
     private fun autoDeleteLabel(): String = getString(autoDeleteLabelRes(prefs.autoDeleteHours))
 
@@ -645,7 +663,8 @@ class MainActivity : AppCompatActivity() {
                     item.subject.contains(query, true) ||
                         item.senderName.contains(query, true) ||
                         item.senderAddress.contains(query, true) ||
-                        item.intro.contains(query, true)
+                        item.intro.contains(query, true) ||
+                        (prefs.categories && getString(Categories.of(item).labelRes).contains(query, true))
                 }
             }
         adapter.submit(filtered)
@@ -699,6 +718,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun onCustomAddressCreated(address: String) {
         all.clear()
+        adapter.showCategories = prefs.categories
         adapter.submit(emptyList())
         updateSubtitle()
         showAddressAnimated(address)

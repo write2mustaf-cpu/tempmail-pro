@@ -16,6 +16,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
@@ -27,6 +29,9 @@ class MessageAdapter(
     private val onClick: (MailSummary) -> Unit,
 ) : RecyclerView.Adapter<MessageAdapter.Holder>() {
     private val items = ArrayList<MailSummary>()
+
+    /** Rows are redrawn by the next [submit], which is how the caller applies a change. */
+    var showCategories: Boolean = true
 
     fun submit(list: List<MailSummary>) {
         val previous = items.size
@@ -67,6 +72,7 @@ class MessageAdapter(
         private val subject: TextView = view.findViewById(R.id.subject)
         private val intro: TextView = view.findViewById(R.id.intro)
         private val time: TextView = view.findViewById(R.id.time)
+        private val categoryChip: TextView = view.findViewById(R.id.categoryChip)
         private val attachIcon: ImageView = view.findViewById(R.id.attachIcon)
         private val chip: View = view.findViewById(R.id.codeChip)
         private val codeValue: TextView = view.findViewById(R.id.codeValue)
@@ -91,6 +97,7 @@ class MessageAdapter(
             sender.setTypeface(null, style)
             subject.setTypeface(null, style)
             unreadDot.visibility = if (item.seen) View.GONE else View.VISIBLE
+            bindCategory(item)
 
             bindAvatar(item, name)
 
@@ -105,6 +112,20 @@ class MessageAdapter(
                 copyCode.setOnClickListener { copy(code) }
             }
             view.setOnClickListener { onClick(item) }
+        }
+
+        private fun bindCategory(item: MailSummary) {
+            if (!showCategories) {
+                categoryChip.visibility = View.GONE
+                return
+            }
+            val category = Categories.of(item)
+            val tint = ContextCompat.getColor(context, category.colorRes)
+            categoryChip.text = context.getString(category.labelRes)
+            categoryChip.setTextColor(tint)
+            categoryChip.backgroundTintList =
+                ColorStateList.valueOf(ColorUtils.setAlphaComponent(tint, CATEGORY_CHIP_ALPHA))
+            categoryChip.visibility = View.VISIBLE
         }
 
         private fun bindAvatar(
@@ -150,6 +171,8 @@ class MessageAdapter(
 
     private companion object {
         const val FEEDBACK_MS = 2_000L
+        private const val CATEGORY_CHIP_ALPHA = 0x1F
+
         val AVATAR_COLORS =
             listOf(
                 intArrayOf(
