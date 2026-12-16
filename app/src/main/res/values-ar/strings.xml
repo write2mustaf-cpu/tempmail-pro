@@ -184,4 +184,12 @@
     <string name="lock_hint">افتح بقفل الشاشة للمتابعة</string>
     <string name="lock_prompt_subtitle">أكّد أنك أنت</string>
     <string name="unlock">فتح</string>
+    <string name="auto_delete">حذف البريد القديم</string>
+    <string name="auto_delete_off">معطّل</string>
+    <string name="auto_delete_1h">بعد ساعة</string>
+    <string name="auto_delete_24h">بعد ٢٤ ساعة</string>
+    <string name="auto_delete_7d">بعد ٧ أيام</string>
+    <string name="auto_delete_hint">تُحذف الرسائل الأقدم من المدة المختارة من كل عناوينك المحفوظة.</string>
+    <string name="auto_delete_set">سيُحذف البريد القديم: %1$s</string>
+    <string name="auto_delete_done">الحذف التلقائي معطّل</string>
 </resources>

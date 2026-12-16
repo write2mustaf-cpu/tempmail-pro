@@ -151,6 +151,7 @@ class MainActivity : AppCompatActivity() {
         }
         MailNotifications.ensureChannel(this)
         MailPoll.sync(this)
+        Cleanup.sync(this)
         applySwitchTo(intent)
         ensureAccount()
     }
@@ -202,7 +203,8 @@ class MainActivity : AppCompatActivity() {
             toggle: Boolean = false,
             checked: Boolean = false,
             error: Boolean = false,
-        ) = HomeMenu.Row(id, icon, label, group, toggle, checked, error)
+            detail: String? = null,
+        ) = HomeMenu.Row(id, icon, label, group, toggle, checked, error, detail)
 
         val rows =
             listOf(
@@ -236,6 +238,13 @@ class MainActivity : AppCompatActivity() {
                 row(R.id.action_language, R.drawable.ic_translate, R.string.language, group = 2),
                 row(R.id.action_theme, R.drawable.ic_menu_palette, R.string.theme, group = 2),
                 row(
+                    R.id.action_auto_delete,
+                    R.drawable.ic_menu_broom,
+                    R.string.auto_delete,
+                    group = 2,
+                    detail = autoDeleteLabel(),
+                ),
+                row(
                     R.id.action_app_lock,
                     R.drawable.ic_menu_lock,
                     R.string.app_lock,
@@ -257,6 +266,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_language -> chooseLanguage()
                 R.id.action_theme -> chooseTheme()
                 R.id.action_app_lock -> toggleAppLock()
+                R.id.action_auto_delete -> chooseAutoDelete()
                 R.id.action_delete_account -> confirmDeleteAccount()
                 R.id.action_about -> showAbout()
             }
@@ -287,6 +297,39 @@ class MainActivity : AppCompatActivity() {
         if (enabled) main.postDelayed(autoRefreshTask, REFRESH_INTERVAL_MS)
         snackbar(getString(if (enabled) R.string.auto_refresh_on else R.string.auto_refresh_off))
     }
+
+    private fun autoDeleteLabel(): String = getString(autoDeleteLabelRes(prefs.autoDeleteHours))
+
+    private fun chooseAutoDelete() {
+        val windows = AutoDelete.windows
+        val labels = windows.map { hours -> getString(autoDeleteLabelRes(hours)) }.toTypedArray()
+        val dialog =
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.auto_delete)
+                .setMessage(R.string.auto_delete_hint)
+                .setNegativeButton(R.string.cancel, null)
+        dialog.setSingleChoiceItems(labels, windows.indexOf(prefs.autoDeleteHours)) { sheet, which ->
+            prefs.autoDeleteHours = windows[which]
+            Cleanup.sync(this)
+            snackbar(
+                if (windows[which] == AutoDelete.OFF) {
+                    getString(R.string.auto_delete_done)
+                } else {
+                    getString(R.string.auto_delete_set, labels[which])
+                },
+            )
+            sheet.dismiss()
+        }
+        dialog.show()
+    }
+
+    private fun autoDeleteLabelRes(hours: Int): Int =
+        when (hours) {
+            1 -> R.string.auto_delete_1h
+            24 -> R.string.auto_delete_24h
+            168 -> R.string.auto_delete_7d
+            else -> R.string.auto_delete_off
+        }
 
     private fun toggleAppLock() {
         if (prefs.appLock) {
@@ -321,6 +364,7 @@ class MainActivity : AppCompatActivity() {
     private fun enableNotifications() {
         prefs.notifyMail = true
         MailPoll.sync(this)
+        Cleanup.sync(this)
         snackbar(getString(R.string.notifications_on))
     }
 

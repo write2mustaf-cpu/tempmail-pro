@@ -70,6 +70,12 @@ class Prefs(
             sp.edit { putBoolean(KEY_AUTO_REFRESH, value) }
         }
 
+    var autoDeleteHours: Int
+        get() = sp.getInt(KEY_AUTO_DELETE, AutoDelete.OFF)
+        set(value) {
+            sp.edit { putInt(KEY_AUTO_DELETE, value) }
+        }
+
     var appLock: Boolean
         get() = sp.getBoolean(KEY_APP_LOCK, false)
         set(value) {
@@ -191,6 +197,7 @@ class Prefs(
         const val KEY_AUTO_COPY = "auto_copy_code"
         const val KEY_NOTIFY = "notify_mail"
         const val KEY_APP_LOCK = "app_lock"
+        const val KEY_AUTO_DELETE = "auto_delete_hours"
         const val KEY_LANGUAGE = "language"
         const val KEY_NIGHT_MODE = "night_mode"
         const val KEY_TRANSLATE_TARGET = "translate_target"

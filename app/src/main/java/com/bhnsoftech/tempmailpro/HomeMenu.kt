@@ -36,6 +36,8 @@ object HomeMenu {
         val toggle: Boolean = false,
         val checked: Boolean = false,
         val error: Boolean = false,
+        /** A short value shown before the switch, e.g. the chosen interval of a setting. */
+        val detail: String? = null,
     )
 
     fun build(
@@ -105,6 +107,12 @@ object HomeMenu {
         val label = view.findViewById<TextView>(R.id.menuLabel)
         label.setText(row.label)
         if (row.error) label.setTextColor(errorColor)
+        if (row.detail != null) {
+            view.findViewById<TextView>(R.id.menuDetail).apply {
+                visibility = View.VISIBLE
+                text = row.detail
+            }
+        }
         if (row.toggle) {
             view.findViewById<MaterialSwitch>(R.id.menuSwitch).apply {
                 visibility = View.VISIBLE

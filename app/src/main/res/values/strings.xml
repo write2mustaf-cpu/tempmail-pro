@@ -172,4 +172,12 @@
     <string name="lock_hint">Unlock with your screen lock to continue</string>
     <string name="lock_prompt_subtitle">Confirm it is you</string>
     <string name="unlock">Unlock</string>
+    <string name="auto_delete">Delete old mail</string>
+    <string name="auto_delete_off">Off</string>
+    <string name="auto_delete_1h">After 1 hour</string>
+    <string name="auto_delete_24h">After 24 hours</string>
+    <string name="auto_delete_7d">After 7 days</string>
+    <string name="auto_delete_hint">Messages older than the chosen window are deleted from every saved address.</string>
+    <string name="auto_delete_set">Old mail will be deleted: %1$s</string>
+    <string name="auto_delete_done">Auto-delete is off</string>
 </resources>

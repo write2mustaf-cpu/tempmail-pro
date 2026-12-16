@@ -178,4 +178,12 @@
     <string name="lock_hint">Разблокируйте экраном блокировки</string>
     <string name="lock_prompt_subtitle">Подтвердите, что это вы</string>
     <string name="unlock">Разблокировать</string>
+    <string name="auto_delete">Удаление старой почты</string>
+    <string name="auto_delete_off">Выключено</string>
+    <string name="auto_delete_1h">Через 1 час</string>
+    <string name="auto_delete_24h">Через 24 часа</string>
+    <string name="auto_delete_7d">Через 7 дней</string>
+    <string name="auto_delete_hint">Письма старше выбранного срока удаляются из всех сохранённых адресов.</string>
+    <string name="auto_delete_set">Старая почта будет удалена: %1$s</string>
+    <string name="auto_delete_done">Автоудаление выключено</string>
 </resources>
