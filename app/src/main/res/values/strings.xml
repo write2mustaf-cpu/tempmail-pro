@@ -164,4 +164,12 @@
     <string name="mail_alert">%1$s: %2$s</string>
     <string name="mail_alert_more">%1$s: %2$s (+%3$d)</string>
     <string name="notifications_off">Mail notifications are off</string>
+    <string name="app_lock">App lock</string>
+    <string name="app_lock_on">App lock is on</string>
+    <string name="app_lock_off">App lock is off</string>
+    <string name="app_lock_unavailable">Set a screen lock on your device first</string>
+    <string name="lock_title">The app is locked</string>
+    <string name="lock_hint">Unlock with your screen lock to continue</string>
+    <string name="lock_prompt_subtitle">Confirm it is you</string>
+    <string name="unlock">Unlock</string>
 </resources>

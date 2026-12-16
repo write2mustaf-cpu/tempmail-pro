@@ -170,4 +170,12 @@
     <string name="mail_alert">%1$s: %2$s</string>
     <string name="mail_alert_more">%1$s: %2$s (+%3$d)</string>
     <string name="notifications_off">Уведомления о почте отключены</string>
+    <string name="app_lock">Блокировка приложения</string>
+    <string name="app_lock_on">Блокировка включена</string>
+    <string name="app_lock_off">Блокировка отключена</string>
+    <string name="app_lock_unavailable">Сначала установите блокировку экрана</string>
+    <string name="lock_title">Приложение заблокировано</string>
+    <string name="lock_hint">Разблокируйте экраном блокировки</string>
+    <string name="lock_prompt_subtitle">Подтвердите, что это вы</string>
+    <string name="unlock">Разблокировать</string>
 </resources>

@@ -9,6 +9,7 @@
     <item name="action_notify" type="id" />
     <item name="action_language" type="id" />
     <item name="action_theme" type="id" />
+    <item name="action_app_lock" type="id" />
     <item name="action_delete_account" type="id" />
     <item name="action_about" type="id" />
 </resources>

@@ -144,6 +144,11 @@ class MainActivity : AppCompatActivity() {
             },
         )
 
+        if (AppLock.isLocked(this)) {
+            startActivity(Intent(this, LockActivity::class.java))
+            finish()
+            return
+        }
         MailNotifications.ensureChannel(this)
         MailPoll.sync(this)
         applySwitchTo(intent)
@@ -230,6 +235,14 @@ class MainActivity : AppCompatActivity() {
                 ),
                 row(R.id.action_language, R.drawable.ic_translate, R.string.language, group = 2),
                 row(R.id.action_theme, R.drawable.ic_menu_palette, R.string.theme, group = 2),
+                row(
+                    R.id.action_app_lock,
+                    R.drawable.ic_menu_lock,
+                    R.string.app_lock,
+                    group = 2,
+                    toggle = true,
+                    checked = prefs.appLock,
+                ),
                 row(R.id.action_delete_account, R.drawable.ic_menu_delete, R.string.delete_account, group = 3, error = true),
                 row(R.id.action_about, R.drawable.ic_menu_info, R.string.about, group = 4),
             )
@@ -243,6 +256,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_auto_copy -> toggleAutoCopy()
                 R.id.action_language -> chooseLanguage()
                 R.id.action_theme -> chooseTheme()
+                R.id.action_app_lock -> toggleAppLock()
                 R.id.action_delete_account -> confirmDeleteAccount()
                 R.id.action_about -> showAbout()
             }
@@ -272,6 +286,21 @@ class MainActivity : AppCompatActivity() {
         main.removeCallbacks(autoRefreshTask)
         if (enabled) main.postDelayed(autoRefreshTask, REFRESH_INTERVAL_MS)
         snackbar(getString(if (enabled) R.string.auto_refresh_on else R.string.auto_refresh_off))
+    }
+
+    private fun toggleAppLock() {
+        if (prefs.appLock) {
+            prefs.appLock = false
+            snackbar(getString(R.string.app_lock_off))
+            return
+        }
+        if (!AppLock.available(this)) {
+            snackbar(getString(R.string.app_lock_unavailable))
+            return
+        }
+        prefs.appLock = true
+        AppLock.markUnlocked()
+        snackbar(getString(R.string.app_lock_on))
     }
 
     private fun toggleNotifications() {

@@ -124,6 +124,7 @@ class HomeMenuContractTest {
                 "action_notify",
                 "action_language",
                 "action_theme",
+                "action_app_lock",
                 "action_delete_account",
                 "action_about",
             )
@@ -131,22 +132,24 @@ class HomeMenuContractTest {
         assertTrue("every row must be wired", positions.none { it < 0 })
         assertEquals("rows must stay in their order", positions.sorted(), positions)
 
-        // Four hairlines: [new, domain, addresses] [refresh, copy, alerts] [language, theme] [delete] [about].
+        // Four hairlines: [new, domain, addresses] [refresh, copy, alerts] [language, theme, lock] [delete] [about].
         val groups = Regex("group = (\\d)").findAll(source).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("0", "0", "0", "1", "1", "1", "2", "2", "3", "4"), groups)
+        assertEquals(listOf("0", "0", "0", "1", "1", "1", "2", "2", "2", "3", "4"), groups)
         assertEquals(4, groups.zipWithNext().count { (a, b) -> a != b })
     }
 
     @Test
     fun togglesUseSwitchesAndTheStoredKeys() {
         val source = File("src/main/java/com/bhnsoftech/tempmailpro/MainActivity.kt").readText()
-        assertEquals(3, Regex("toggle = true").findAll(source).count())
+        assertEquals(4, Regex("toggle = true").findAll(source).count())
         assertTrue("auto refresh reads its stored key", source.contains("checked = prefs.autoRefresh"))
         assertTrue("auto copy reads its stored key", source.contains("checked = prefs.autoCopyCode"))
         assertTrue(source.contains("prefs.autoRefresh = enabled"))
         assertTrue(source.contains("prefs.autoCopyCode = enabled"))
         assertTrue("alerts read their stored key", source.contains("checked = prefs.notifyMail"))
         assertTrue(source.contains("prefs.notifyMail = true"))
+        assertTrue("the lock reads its stored key", source.contains("checked = prefs.appLock"))
+        assertTrue(source.contains("prefs.appLock = true"))
     }
 
     @Test
@@ -187,6 +190,7 @@ class HomeMenuContractTest {
             "action_notify",
             "action_language",
             "action_theme",
+            "action_app_lock",
             "action_delete_account",
             "action_about",
         ).forEach { assertTrue("$it must stay a declared id", it in ids) }

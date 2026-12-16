@@ -70,6 +70,12 @@ class Prefs(
             sp.edit { putBoolean(KEY_AUTO_REFRESH, value) }
         }
 
+    var appLock: Boolean
+        get() = sp.getBoolean(KEY_APP_LOCK, false)
+        set(value) {
+            sp.edit { putBoolean(KEY_APP_LOCK, value) }
+        }
+
     var notifyMail: Boolean
         get() = sp.getBoolean(KEY_NOTIFY, false)
         set(value) {
@@ -184,6 +190,7 @@ class Prefs(
         const val KEY_AUTO_REFRESH = "auto_refresh"
         const val KEY_AUTO_COPY = "auto_copy_code"
         const val KEY_NOTIFY = "notify_mail"
+        const val KEY_APP_LOCK = "app_lock"
         const val KEY_LANGUAGE = "language"
         const val KEY_NIGHT_MODE = "night_mode"
         const val KEY_TRANSLATE_TARGET = "translate_target"

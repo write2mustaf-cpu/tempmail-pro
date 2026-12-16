@@ -176,4 +176,12 @@
     <string name="mail_alert">%1$s: %2$s</string>
     <string name="mail_alert_more">%1$s: %2$s (+%3$d)</string>
     <string name="notifications_off">تم إيقاف إشعارات البريد</string>
+    <string name="app_lock">قفل التطبيق</string>
+    <string name="app_lock_on">تم تشغيل قفل التطبيق</string>
+    <string name="app_lock_off">تم إيقاف قفل التطبيق</string>
+    <string name="app_lock_unavailable">اضبط قفل شاشة على جهازك أولًا</string>
+    <string name="lock_title">التطبيق مقفل</string>
+    <string name="lock_hint">افتح بقفل الشاشة للمتابعة</string>
+    <string name="lock_prompt_subtitle">أكّد أنك أنت</string>
+    <string name="unlock">فتح</string>
 </resources>
