@@ -196,4 +196,11 @@
     <string name="backup_failed">Не удалось восстановить: неверный файл или фраза</string>
     <string name="backup_short">Слишком короткая фраза</string>
     <string name="backup_reading">Работаю…</string>
+    <string name="widget_description">Текущий адрес и число непрочитанных</string>
+    <string name="widget_no_address">Адреса пока нет</string>
+    <string name="widget_no_mail">Новой почты нет</string>
+    <string name="widget_unread">Непрочитанных: %1$d</string>
+    <string name="widget_copy">Копировать адрес</string>
+    <string name="widget_refresh">Обновить</string>
+    <string name="widget_copied">Адрес скопирован</string>
 </resources>

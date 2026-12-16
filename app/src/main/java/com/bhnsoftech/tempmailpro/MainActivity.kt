@@ -168,6 +168,7 @@ class MainActivity : AppCompatActivity() {
         MailNotifications.ensureChannel(this)
         MailPoll.sync(this)
         Cleanup.sync(this)
+        MailWidget.update(this)
         applySwitchTo(intent)
         ensureAccount()
     }
@@ -416,6 +417,7 @@ class MainActivity : AppCompatActivity() {
         applySettings(payload.settings)
         MailPoll.sync(this)
         Cleanup.sync(this)
+        MailWidget.update(this)
         snackbar(getString(R.string.backup_imported, payload.accounts.size))
         val active = SavedAccounts.find(prefs.accounts, prefs.address.orEmpty())
         val target = active ?: payload.accounts.firstOrNull() ?: return
@@ -530,6 +532,7 @@ class MainActivity : AppCompatActivity() {
         prefs.notifyMail = true
         MailPoll.sync(this)
         Cleanup.sync(this)
+        MailWidget.update(this)
         snackbar(getString(R.string.notifications_on))
     }
 
@@ -618,6 +621,7 @@ class MainActivity : AppCompatActivity() {
                     all.addAll(list)
                     applyFilter()
                     updateSubtitle()
+                    MailWidget.update(this@MainActivity)
                 }
             } catch (t: Throwable) {
                 ui {

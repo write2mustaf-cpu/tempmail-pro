@@ -202,4 +202,11 @@
     <string name="backup_failed">تعذّرت الاستعادة: الملف أو كلمة السر غير صحيحة</string>
     <string name="backup_short">كلمة السر قصيرة جدًا</string>
     <string name="backup_reading">جارٍ العمل…</string>
+    <string name="widget_description">عنوانك الحالي وعدد الرسائل غير المقروءة</string>
+    <string name="widget_no_address">لا يوجد عنوان بعد</string>
+    <string name="widget_no_mail">لا رسائل جديدة</string>
+    <string name="widget_unread">غير مقروء: %1$d</string>
+    <string name="widget_copy">نسخ العنوان</string>
+    <string name="widget_refresh">تحديث</string>
+    <string name="widget_copied">تم نسخ العنوان</string>
 </resources>

@@ -242,4 +242,22 @@
         <item name="boxCornerRadiusBottomEnd">16dp</item>
     </style>
 
+    <!-- The widget is inflated by the launcher, so its text styles are plain platform appearances with
+         explicit sizes and colours instead of theme attributes. -->
+    <style name="TextAppearance.TempMailPro.Widget.Title" parent="TextAppearance.AppCompat.Caption">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/widget_text_muted</item>
+    </style>
+
+    <style name="TextAppearance.TempMailPro.Widget.Address" parent="TextAppearance.AppCompat.Title">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.TempMailPro.Widget.Caption" parent="TextAppearance.AppCompat.Caption">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/widget_text_muted</item>
+    </style>
+
 </resources>

@@ -190,4 +190,11 @@
     <string name="backup_failed">Could not restore: wrong file or passphrase</string>
     <string name="backup_short">The passphrase is too short</string>
     <string name="backup_reading">Working…</string>
+    <string name="widget_description">Your current address and unread count</string>
+    <string name="widget_no_address">No address yet</string>
+    <string name="widget_no_mail">No new mail</string>
+    <string name="widget_unread">Unread: %1$d</string>
+    <string name="widget_copy">Copy address</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="widget_copied">Address copied</string>
 </resources>

@@ -7,4 +7,9 @@
     <!-- Dependencies are pinned to the newest line that still supports compileSdk 36;
          core 1.19+ and appcompat 1.9+ require AGP 9.1 with compileSdk 37. -->
     <issue id="GradleDependency" severity="ignore" />
+    <!-- previewLayout and targetCell* only exist on API 31+, where they improve the widget picker;
+         older launchers ignore them, so the warning is noise rather than a defect. -->
+    <issue id="UnusedAttribute">
+        <ignore path="src/main/res/xml/widget_info.xml" />
+    </issue>
 </lint>
