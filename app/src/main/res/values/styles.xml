@@ -255,6 +255,10 @@
         <item name="android:textStyle">bold</item>
     </style>
 
+    <style name="TextAppearance.TempMailPro.FilterChip" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textSize">13sp</item>
+    </style>
+
     <style name="TextAppearance.TempMailPro.Widget.Caption" parent="TextAppearance.AppCompat.Caption">
         <item name="android:textSize">12sp</item>
         <item name="android:textColor">@color/widget_text_muted</item>

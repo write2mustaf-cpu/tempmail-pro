@@ -76,6 +76,36 @@ class CategoriesTest {
     }
 
     @Test
+    fun countsCoverEveryBucketInDeclarationOrder() {
+        val counts =
+            Categories.counts(
+                listOf(
+                    message(subject = "Your verification code"),
+                    message(subject = "فاتورة"),
+                    message(subject = "نراك غدًا"),
+                ),
+            )
+        assertEquals(Category.entries, counts.keys.toList())
+        assertEquals(1, counts[Category.CODE])
+        assertEquals(1, counts[Category.MONEY])
+        assertEquals(1, counts[Category.OTHER])
+        assertEquals(0, counts[Category.SECURITY])
+    }
+
+    @Test
+    fun filteringKeepsOnlyTheChosenBucket() {
+        val messages =
+            listOf(
+                message(subject = "Your verification code"),
+                message(subject = "Invoice 12"),
+                message(subject = "Hello"),
+            )
+        assertEquals(1, Categories.filter(messages, Category.CODE).size)
+        assertEquals("Invoice 12", Categories.filter(messages, Category.MONEY).single().subject)
+        assertEquals(messages, Categories.filter(messages, null))
+    }
+
+    @Test
     fun everyCategoryHasItsOwnLabelAndColour() {
         val labels = Category.entries.map { it.labelRes }
         val colours = Category.entries.map { it.colorRes }

@@ -218,4 +218,6 @@
     <string name="category_social">تواصل</string>
     <string name="category_promotion">عروض</string>
     <string name="category_other">أخرى</string>
+    <string name="category_all">الكل</string>
+    <string name="category_chip_label">%1$s (%2$d)</string>
 </resources>

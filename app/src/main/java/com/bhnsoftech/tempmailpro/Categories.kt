@@ -95,6 +95,17 @@ object Categories {
                 ),
         )
 
+    /** How many messages land in each bucket, in the order the buckets are declared. */
+    fun counts(messages: List<MailSummary>): Map<Category, Int> {
+        val tally = messages.groupingBy { of(it) }.eachCount()
+        return Category.entries.associateWith { tally[it] ?: 0 }
+    }
+
+    fun filter(
+        messages: List<MailSummary>,
+        category: Category?,
+    ): List<MailSummary> = if (category == null) messages else messages.filter { of(it) == category }
+
     fun of(message: MailSummary): Category {
         val haystack =
             listOf(message.subject, message.intro, message.senderName, message.senderAddress)

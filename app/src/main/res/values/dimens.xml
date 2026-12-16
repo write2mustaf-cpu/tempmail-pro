@@ -32,4 +32,7 @@
     <dimen name="menu_drop">4dp</dimen>
     <dimen name="menu_divider_inset">24dp</dimen>
     <dimen name="menu_hairline">1dp</dimen>
+    <dimen name="chip_corner">18dp</dimen>
+    <dimen name="chip_spacing">8dp</dimen>
+    <dimen name="hairline">1dp</dimen>
 </resources>

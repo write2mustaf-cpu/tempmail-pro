@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -17,6 +18,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +28,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import org.json.JSONObject
@@ -50,6 +54,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var progress: ProgressBar
     private lateinit var footer: TextView
     private lateinit var searchInput: EditText
+    private lateinit var categoryFilters: View
+    private lateinit var categoryChips: LinearLayout
     private var menuAnchor: View? = null
 
     private val all = ArrayList<MailSummary>()
@@ -113,6 +119,8 @@ class MainActivity : AppCompatActivity() {
         progress = findViewById(R.id.progress)
         footer = findViewById(R.id.footer)
         searchInput = findViewById(R.id.searchInput)
+        categoryFilters = findViewById(R.id.categoryFilters)
+        categoryChips = findViewById(R.id.categoryChips)
 
         adapter = MessageAdapter(this) { summary -> openMessage(summary) }
         adapter.showCategories = prefs.categories
@@ -476,9 +484,80 @@ class MainActivity : AppCompatActivity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
+    private var selectedCategory: Category? = null
+
+    /**
+     * Rebuilds the chip row from the current inbox. The chips only exist while the feature is on, so turning it
+     * off also drops any category selection and shows everything again.
+     */
+    private fun bindCategoryFilters() {
+        if (!prefs.categories || all.isEmpty()) {
+            categoryFilters.visibility = View.GONE
+            categoryChips.removeAllViews()
+            selectedCategory = null
+            return
+        }
+        val counts = Categories.counts(all)
+        if (selectedCategory != null && counts[selectedCategory] == 0) selectedCategory = null
+        categoryFilters.visibility = View.VISIBLE
+        categoryChips.removeAllViews()
+        addCategoryChip(getString(R.string.category_all), null, all.size)
+        Category.entries.forEach { category ->
+            val count = counts[category] ?: 0
+            if (count > 0) addCategoryChip(getString(category.labelRes), category, count)
+        }
+    }
+
+    private fun addCategoryChip(
+        label: String,
+        category: Category?,
+        count: Int,
+    ) {
+        val selected = selectedCategory == category
+        val chip =
+            MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = getString(R.string.category_chip_label, label, count)
+                isAllCaps = false
+                minWidth = 0
+                minimumWidth = 0
+                insetTop = 0
+                insetBottom = 0
+                cornerRadius = resources.getDimensionPixelSize(R.dimen.chip_corner)
+                setTextAppearance(R.style.TextAppearance_TempMailPro_FilterChip)
+                setOnClickListener {
+                    selectedCategory = category
+                    bindCategoryFilters()
+                    applyFilter()
+                    listView.scrollToPosition(0)
+                }
+            }
+        val tint =
+            if (selected) {
+                com.google.android.material.R.attr.colorPrimaryContainer
+            } else {
+                com.google.android.material.R.attr.colorSurface
+            }
+        val ink =
+            if (selected) {
+                com.google.android.material.R.attr.colorOnPrimaryContainer
+            } else {
+                com.google.android.material.R.attr.colorOnSurfaceVariant
+            }
+        chip.backgroundTintList = ColorStateList.valueOf(MaterialColors.getColor(chip, tint))
+        chip.setTextColor(MaterialColors.getColor(chip, ink))
+        chip.strokeWidth = if (selected) 0 else resources.getDimensionPixelSize(R.dimen.hairline)
+        val outline = com.google.android.material.R.attr.colorOutline
+        chip.strokeColor = ColorStateList.valueOf(MaterialColors.getColor(chip, outline))
+        val gap = resources.getDimensionPixelSize(R.dimen.chip_spacing)
+        val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        params.marginEnd = gap
+        categoryChips.addView(chip, params)
+    }
+
     private fun toggleCategories() {
         prefs.categories = !prefs.categories
         adapter.showCategories = prefs.categories
+        bindCategoryFilters()
         applyFilter()
         snackbar(getString(if (prefs.categories) R.string.categories_on else R.string.categories_off))
     }
@@ -637,6 +716,7 @@ class MainActivity : AppCompatActivity() {
                     showProgress(false)
                     all.clear()
                     all.addAll(list)
+                    bindCategoryFilters()
                     applyFilter()
                     updateSubtitle()
                     MailWidget.update(this@MainActivity)
@@ -655,11 +735,12 @@ class MainActivity : AppCompatActivity() {
     private fun fetchMessages(): List<MailSummary> = withFreshToken(prefs) { Api.messages(it) }
 
     private fun applyFilter() {
+        val scoped = Categories.filter(all, selectedCategory)
         val filtered =
             if (query.isBlank()) {
-                ArrayList(all)
+                ArrayList(scoped)
             } else {
-                all.filter { item ->
+                scoped.filter { item ->
                     item.subject.contains(query, true) ||
                         item.senderName.contains(query, true) ||
                         item.senderAddress.contains(query, true) ||
