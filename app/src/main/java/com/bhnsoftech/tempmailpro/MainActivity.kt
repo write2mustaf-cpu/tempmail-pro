@@ -5,11 +5,13 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
+import android.text.InputType
 import android.text.TextWatcher
 import android.view.Menu
 import android.view.MenuItem
@@ -26,6 +28,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import org.json.JSONObject
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -65,6 +68,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+    private var pendingPassphrase: CharArray? = null
+
     private val notifyPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) {
@@ -74,6 +79,17 @@ class MainActivity : AppCompatActivity() {
                 MailPoll.sync(this)
                 snackbar(getString(R.string.notifications_blocked))
             }
+        }
+
+    private val exportBackup =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri != null) writeBackup(uri, pendingPassphrase)
+            pendingPassphrase = null
+        }
+
+    private val importBackup =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) askPassphrase(R.string.backup_import) { readBackup(uri, it) }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -252,6 +268,7 @@ class MainActivity : AppCompatActivity() {
                     toggle = true,
                     checked = prefs.appLock,
                 ),
+                row(R.id.action_backup, R.drawable.ic_menu_backup, R.string.backup, group = 3),
                 row(R.id.action_delete_account, R.drawable.ic_menu_delete, R.string.delete_account, group = 3, error = true),
                 row(R.id.action_about, R.drawable.ic_menu_info, R.string.about, group = 4),
             )
@@ -267,6 +284,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_theme -> chooseTheme()
                 R.id.action_app_lock -> toggleAppLock()
                 R.id.action_auto_delete -> chooseAutoDelete()
+                R.id.action_backup -> chooseBackup()
                 R.id.action_delete_account -> confirmDeleteAccount()
                 R.id.action_about -> showAbout()
             }
@@ -297,6 +315,153 @@ class MainActivity : AppCompatActivity() {
         if (enabled) main.postDelayed(autoRefreshTask, REFRESH_INTERVAL_MS)
         snackbar(getString(if (enabled) R.string.auto_refresh_on else R.string.auto_refresh_off))
     }
+
+    private fun chooseBackup() {
+        val labels = arrayOf(getString(R.string.backup_export), getString(R.string.backup_import))
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.backup)
+            .setMessage(R.string.backup_warning)
+            .setItems(labels) { _, which ->
+                if (which == 0) {
+                    askPassphrase(R.string.backup_export) { passphrase ->
+                        pendingPassphrase = passphrase
+                        exportBackup.launch(Backup.fileName(System.currentTimeMillis()))
+                    }
+                } else {
+                    importBackup.launch(arrayOf("application/json"))
+                }
+            }.setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun askPassphrase(
+        title: Int,
+        onPassphrase: (CharArray) -> Unit,
+    ) {
+        val input =
+            EditText(this).apply {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                hint = getString(R.string.backup_passphrase)
+                setPadding(dp(24), dp(8), dp(24), dp(8))
+            }
+        val dialog =
+            MaterialAlertDialogBuilder(this)
+                .setTitle(title)
+                .setView(input)
+                .setPositiveButton(R.string.ok, null)
+                .setNegativeButton(R.string.cancel, null)
+        val shown = dialog.show()
+        shown.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val typed = input.text?.toString().orEmpty()
+            val passphrase = typed.toCharArray()
+            if (passphrase.size < Backup.MIN_PASSPHRASE) {
+                snackbar(getString(R.string.backup_short))
+                return@setOnClickListener
+            }
+            shown.dismiss()
+            onPassphrase(passphrase)
+        }
+    }
+
+    private fun writeBackup(
+        uri: Uri,
+        passphrase: CharArray?,
+    ) {
+        if (passphrase == null) return
+        snackbar(getString(R.string.backup_reading))
+        Thread {
+            val accounts = prefs.accounts
+            val payload = Backup.payload(accounts, settingsJson(), System.currentTimeMillis())
+            val sealed = runCatching { Backup.seal(payload, passphrase) }.getOrNull()
+            val written =
+                sealed != null &&
+                    runCatching {
+                        contentResolver.openOutputStream(uri)?.use { it.write(sealed.toByteArray(Charsets.UTF_8)) } != null
+                    }.getOrDefault(false)
+            runOnUiThread {
+                snackbar(
+                    if (written) {
+                        getString(R.string.backup_exported, accounts.size)
+                    } else {
+                        getString(R.string.backup_failed)
+                    },
+                )
+            }
+        }.start()
+    }
+
+    private fun readBackup(
+        uri: Uri,
+        passphrase: CharArray,
+    ) {
+        snackbar(getString(R.string.backup_reading))
+        Thread {
+            val payload =
+                runCatching {
+                    val text = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                    Backup.open(text.orEmpty(), passphrase)
+                }.getOrNull()
+            runOnUiThread {
+                if (payload == null) {
+                    snackbar(getString(R.string.backup_failed))
+                } else {
+                    restore(payload)
+                }
+            }
+        }.start()
+    }
+
+    private fun restore(payload: Backup.Payload) {
+        prefs.accounts = Backup.mergeAccounts(prefs.accounts, payload.accounts)
+        applySettings(payload.settings)
+        MailPoll.sync(this)
+        Cleanup.sync(this)
+        snackbar(getString(R.string.backup_imported, payload.accounts.size))
+        val active = SavedAccounts.find(prefs.accounts, prefs.address.orEmpty())
+        val target = active ?: payload.accounts.firstOrNull() ?: return
+        signIn(target)
+    }
+
+    /** A restored address carries no token, so the first one is signed in again right away. */
+    private fun signIn(account: SavedAccount) {
+        Thread {
+            val token = runCatching { Api.login(account.address, account.password) }.getOrNull()
+            runOnUiThread {
+                if (!token.isNullOrBlank()) {
+                    prefs.saveAccount(account.address, account.password, account.accountId, token, account.domain)
+                    onAccountSwitched()
+                }
+            }
+        }.start()
+    }
+
+    private fun settingsJson(): JSONObject =
+        JSONObject()
+            .put("language", prefs.language)
+            .put("nightMode", prefs.nightMode)
+            .put("autoRefresh", prefs.autoRefresh)
+            .put("autoCopyCode", prefs.autoCopyCode)
+            .put("notifyMail", prefs.notifyMail)
+            .put("appLock", prefs.appLock)
+            .put("autoDeleteHours", prefs.autoDeleteHours)
+
+    private fun applySettings(settings: JSONObject) {
+        if (settings.has("language")) {
+            prefs.language = settings.optString("language", prefs.language)
+            LocaleSettings.apply(prefs.language)
+        }
+        if (settings.has("nightMode")) {
+            prefs.nightMode = settings.optInt("nightMode", prefs.nightMode)
+            AppCompatDelegate.setDefaultNightMode(prefs.nightMode)
+        }
+        prefs.autoRefresh = settings.optBoolean("autoRefresh", prefs.autoRefresh)
+        prefs.autoCopyCode = settings.optBoolean("autoCopyCode", prefs.autoCopyCode)
+        prefs.notifyMail = settings.optBoolean("notifyMail", prefs.notifyMail)
+        prefs.appLock = settings.optBoolean("appLock", prefs.appLock)
+        prefs.autoDeleteHours = settings.optInt("autoDeleteHours", prefs.autoDeleteHours)
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun autoDeleteLabel(): String = getString(autoDeleteLabelRes(prefs.autoDeleteHours))
 

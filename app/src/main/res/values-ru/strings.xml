@@ -186,4 +186,14 @@
     <string name="auto_delete_hint">Письма старше выбранного срока удаляются из всех сохранённых адресов.</string>
     <string name="auto_delete_set">Старая почта будет удалена: %1$s</string>
     <string name="auto_delete_done">Автоудаление выключено</string>
+    <string name="backup">Резервная копия</string>
+    <string name="backup_export">Создать копию</string>
+    <string name="backup_import">Восстановить копию</string>
+    <string name="backup_warning">В файле ваши адреса и пароли, зашифрованные выбранной вами фразой. Сохраните её — без неё файл не открыть.</string>
+    <string name="backup_passphrase">Парольная фраза (не меньше 6 символов)</string>
+    <string name="backup_exported">Сохранено адресов: %1$d</string>
+    <string name="backup_imported">Восстановлено адресов: %1$d</string>
+    <string name="backup_failed">Не удалось восстановить: неверный файл или фраза</string>
+    <string name="backup_short">Слишком короткая фраза</string>
+    <string name="backup_reading">Работаю…</string>
 </resources>

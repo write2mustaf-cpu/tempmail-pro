@@ -62,8 +62,9 @@ class LockContractTest {
             (0 until declared.length).map {
                 (declared.item(it) as Element).getAttribute("android:name")
             }
-        val keyguardBypass = permissions.filter { it.contains("BIOMETRIC") || it.contains("DISABLE_KEYGUARD") }
-        assertEquals("no USE_BIOMETRIC or DISABLE_KEYGUARD", emptyList<String>(), keyguardBypass)
+        assertEquals("USE_BIOMETRIC is declared for the library", 1, permissions.count { it.endsWith("USE_BIOMETRIC") })
+        val keyguardBypass = permissions.filter { it.contains("DISABLE_KEYGUARD") }
+        assertEquals("the app never disables the keyguard", emptyList<String>(), keyguardBypass)
     }
 
     @Test

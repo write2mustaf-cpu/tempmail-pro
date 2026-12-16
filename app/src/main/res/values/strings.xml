@@ -180,4 +180,14 @@
     <string name="auto_delete_hint">Messages older than the chosen window are deleted from every saved address.</string>
     <string name="auto_delete_set">Old mail will be deleted: %1$s</string>
     <string name="auto_delete_done">Auto-delete is off</string>
+    <string name="backup">Backup</string>
+    <string name="backup_export">Export a backup</string>
+    <string name="backup_import">Restore a backup</string>
+    <string name="backup_warning">The file holds your addresses and passwords, encrypted with a passphrase you choose. Keep it — without the passphrase the file cannot be opened.</string>
+    <string name="backup_passphrase">Backup passphrase (at least 6 characters)</string>
+    <string name="backup_exported">Exported addresses: %1$d</string>
+    <string name="backup_imported">Restored addresses: %1$d</string>
+    <string name="backup_failed">Could not restore: wrong file or passphrase</string>
+    <string name="backup_short">The passphrase is too short</string>
+    <string name="backup_reading">Working…</string>
 </resources>

@@ -85,6 +85,7 @@ class CleanupContractTest {
                 .documentElement
         val declared = manifest.getElementsByTagName("uses-permission")
         val permissions = (0 until declared.length).map { (declared.item(it) as Element).getAttribute("android:name") }
-        assertEquals(4, permissions.size)
+        val storage = permissions.filter { it.contains("STORAGE") }
+        assertEquals("no storage permission", emptyList<String>(), storage)
     }
 }

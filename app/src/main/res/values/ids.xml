@@ -11,6 +11,7 @@
     <item name="action_theme" type="id" />
     <item name="action_app_lock" type="id" />
     <item name="action_auto_delete" type="id" />
+    <item name="action_backup" type="id" />
     <item name="action_delete_account" type="id" />
     <item name="action_about" type="id" />
 </resources>

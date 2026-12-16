@@ -192,4 +192,14 @@
     <string name="auto_delete_hint">تُحذف الرسائل الأقدم من المدة المختارة من كل عناوينك المحفوظة.</string>
     <string name="auto_delete_set">سيُحذف البريد القديم: %1$s</string>
     <string name="auto_delete_done">الحذف التلقائي معطّل</string>
+    <string name="backup">النسخة الاحتياطية</string>
+    <string name="backup_export">تصدير نسخة</string>
+    <string name="backup_import">استعادة نسخة</string>
+    <string name="backup_warning">الملف يحتوي عناوينك وكلمات مرورها، مشفّرًا بكلمة سر تختارها. احفظها — بدونها لا يمكن فتح الملف.</string>
+    <string name="backup_passphrase">كلمة سر النسخة (٦ أحرف على الأقل)</string>
+    <string name="backup_exported">العناوين المصدَّرة: %1$d</string>
+    <string name="backup_imported">العناوين المستعادة: %1$d</string>
+    <string name="backup_failed">تعذّرت الاستعادة: الملف أو كلمة السر غير صحيحة</string>
+    <string name="backup_short">كلمة السر قصيرة جدًا</string>
+    <string name="backup_reading">جارٍ العمل…</string>
 </resources>
