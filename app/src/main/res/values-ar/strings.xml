@@ -161,4 +161,11 @@
     <string name="error_rate_limited">الخدمة مشغولة الآن، انتظر لحظة ثم أعد المحاولة</string>
     <string name="address_pattern">%1$s@%2$s</string>
     <string name="address_pattern_empty">…@%1$s</string>
+    <string name="your_addresses">عناوينك</string>
+    <string name="addresses_hint">حتى 5 عناوين محفوظة. اضغط عنوانًا للتبديل إليه.</string>
+    <string name="switched_to">تم التبديل إلى %1$s</string>
+    <string name="forget_address">إزالة من القائمة</string>
+    <string name="forget_address_hint">لن يُحذف العنوان من الخادم.</string>
+    <string name="active_address">العنوان الحالي</string>
+    <string name="unread_badge">%1$d</string>
 </resources>

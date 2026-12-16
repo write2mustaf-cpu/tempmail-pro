@@ -93,12 +93,15 @@ class LayoutTokensTest {
     fun iconButtonsAreAtLeastTheTouchTarget() {
         val offenders =
             layouts.flatMap { file ->
-                parse(file).elements("ImageButton").mapNotNull { button ->
-                    val id = button.getAttribute("android:id").substringAfter("/")
-                    val w = button.getAttribute("android:layout_width")
-                    val h = button.getAttribute("android:layout_height")
-                    if (w == "@dimen/touch_target" && h == "@dimen/touch_target") null else "${file.name}: $id ($w x $h)"
-                }
+                parse(file)
+                    .elements("*")
+                    .filter { it.tagName.endsWith("ImageButton") }
+                    .mapNotNull { button ->
+                        val id = button.getAttribute("android:id").substringAfter("/")
+                        val w = button.getAttribute("android:layout_width")
+                        val h = button.getAttribute("android:layout_height")
+                        if (w == "@dimen/touch_target" && h == "@dimen/touch_target") null else "${file.name}: $id ($w x $h)"
+                    }
             }
         assertTrue("icon buttons below the touch target: $offenders", offenders.isEmpty())
     }

@@ -96,6 +96,12 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.customizeButton).setOnClickListener { showCustomAddressSheet() }
         findViewById<View>(R.id.qrButton).setOnClickListener { showQr() }
 
+        supportFragmentManager.setFragmentResultListener(AccountsSheet.RESULT_KEY, this) { _, bundle ->
+            when (bundle.getString(AccountsSheet.RESULT)) {
+                AccountsSheet.RESULT_SWITCHED -> onAccountSwitched()
+                AccountsSheet.RESULT_NEW -> confirmNewAddress()
+            }
+        }
         supportFragmentManager.setFragmentResultListener(CustomAddressSheet.RESULT_KEY, this) { _, bundle ->
             val address = bundle.getString(CustomAddressSheet.RESULT_ADDRESS) ?: return@setFragmentResultListener
             onCustomAddressCreated(address)
@@ -180,6 +186,7 @@ class MainActivity : AppCompatActivity() {
             listOf(
                 row(R.id.action_new_address, R.drawable.ic_menu_add, R.string.new_address, group = 0),
                 row(R.id.action_change_domain, R.drawable.ic_menu_dns, R.string.change_domain, group = 0),
+                row(R.id.action_switch_address, R.drawable.ic_menu_accounts, R.string.your_addresses, group = 0),
                 row(
                     R.id.action_auto_refresh,
                     R.drawable.ic_menu_autorenew,
@@ -205,6 +212,7 @@ class MainActivity : AppCompatActivity() {
             when (id) {
                 R.id.action_new_address -> confirmNewAddress()
                 R.id.action_change_domain -> chooseDomain()
+                R.id.action_switch_address -> AccountsSheet.show(supportFragmentManager)
                 R.id.action_auto_refresh -> toggleAutoRefresh()
                 R.id.action_auto_copy -> toggleAutoCopy()
                 R.id.action_language -> chooseLanguage()
@@ -213,6 +221,15 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_about -> showAbout()
             }
         }
+    }
+
+    private fun onAccountSwitched() {
+        all.clear()
+        adapter.submit(emptyList())
+        addressView.text = prefs.address
+        updateSubtitle()
+        loadMessages(silent = false)
+        prefs.address?.let { snackbar(getString(R.string.switched_to, it)) }
     }
 
     private fun toggleAutoRefresh() {

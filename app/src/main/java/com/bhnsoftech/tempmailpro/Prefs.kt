@@ -51,6 +51,19 @@ class Prefs(
             sp.edit { putLong(KEY_DOMAIN_CACHE_AT, value) }
         }
 
+    /** Every address the app remembers, newest first; the active one is mirrored in the single keys above. */
+    var accounts: List<SavedAccount>
+        get() = SavedAccounts.parse(accountsJson)
+        set(value) {
+            accountsJson = SavedAccounts.encode(value)
+        }
+
+    var accountsJson: String?
+        get() = secret(KEY_ACCOUNTS)
+        set(value) {
+            putSecret(KEY_ACCOUNTS, value)
+        }
+
     var autoRefresh: Boolean
         get() = sp.getBoolean(KEY_AUTO_REFRESH, true)
         set(value) {
@@ -109,15 +122,35 @@ class Prefs(
             putString(KEY_TOKEN, Crypto.encrypt(token) ?: token)
             putString(KEY_DOMAIN, domain)
         }
+        val known = SavedAccounts.find(accounts, address)
+        accounts =
+            SavedAccounts.upsert(
+                accounts,
+                SavedAccount(
+                    address = address,
+                    password = password,
+                    accountId = accountId,
+                    token = token,
+                    domain = domain,
+                    unread = known?.unread ?: 0,
+                    addedAt = known?.addedAt ?: System.currentTimeMillis(),
+                ),
+            )
+    }
+
+    fun forgetAccount(address: String) {
+        accounts = SavedAccounts.remove(accounts, address)
     }
 
     fun clearAccount() {
+        val address = this.address
         sp.edit {
             remove(KEY_ADDRESS)
             remove(KEY_PASSWORD)
             remove(KEY_ACCOUNT_ID)
             remove(KEY_TOKEN)
         }
+        if (address != null) forgetAccount(address)
     }
 
     private fun secret(key: String): String? {
@@ -141,6 +174,7 @@ class Prefs(
         const val KEY_ACCOUNT_ID = "account_id"
         const val KEY_TOKEN = "token"
         const val KEY_DOMAIN = "domain"
+        const val KEY_ACCOUNTS = "accounts"
         const val KEY_AUTO_REFRESH = "auto_refresh"
         const val KEY_AUTO_COPY = "auto_copy_code"
         const val KEY_LANGUAGE = "language"

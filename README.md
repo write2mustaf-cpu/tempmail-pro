@@ -89,6 +89,7 @@ no ads, no analytics and no tracking SDK.
 | الميزة | التفاصيل |
 | :--- | :--- |
 | 📨 **عنوان فوري** | عنوان جديد بضغطة، واختيار النطاق من قائمة النطاقات المتاحة، وحذف العنوان نهائيًا عند الانتهاء |
+| 👥 **عناوين متعددة** | حتى ٥ عناوين محفوظة مع تبديل بضغطة واحدة من «عناوينك» وعدّاد غير مقروء لكل عنوان، بلا حذف أي منها عند التبديل |
 | 🔍 **صندوق وارد ذكي** | بحث داخل الرسائل، تحديث تلقائي كل ١٥ ثانية (اختياري)، وسحب للتحديث |
 | 🧩 **رمز التحقق في القائمة** | شارة مدورة داخل بطاقة الرسالة تحمل رمز التحقق وزر نسخ مستقل، مع أول حرف من اسم المرسل ونقطة «غير مقروءة» — بلا فتح الرسالة |
 | ✏️ **عنوان تخصيصي** | اختر اسم المستخدم والنطاق قبل الإنشاء، مع معاينة فورية وبدائل مقترحة إن كان الاسم محجوزًا، وقائمة نطاقات محفوظة تعمل عند تعذّر الشبكة |
@@ -105,7 +106,7 @@ no ads, no analytics and no tracking SDK.
 
 <div dir="ltr">
 
-Verification codes surfaced as a copyable chip in the inbox · a custom address builder with a domain picker
+Up to five saved addresses with one-tap switching and a per-address unread count · verification codes surfaced as a copyable chip in the inbox · a custom address builder with a domain picker
 and live preview · an on-device QR code for the address with copy, share and save · instant addresses with
 domain switching · searchable inbox with optional 15-second auto-refresh · attachment
 download over HTTPS only · AES-GCM credential storage in Android Keystore · 48dp copy target with automatic
@@ -140,6 +141,7 @@ translation engine, that requests only `INTERNET` and `ACCESS_NETWORK_STATE`.
 | قائمة الخيارات (⋮) | القائمة — داكن |
 | :---: | :---: |
 | <img src="assets/screens/home-menu.png" width="165" alt="قائمة الخيارات في الشاشة الرئيسية"><br><sub>بطاقة بزوايا ٢٢dp: أيقونة في قرص ٣٦dp، مفاتيح للتحديث والنسخ التلقائي، وفواصل بين المجموعات</sub> | <img src="assets/screens/home-menu-dark.png" width="165" alt="قائمة الخيارات في الوضع الداكن"><br><sub>نفس البطاقة على سطح داكن، و«حذف العنوان» بلون الخطأ</sub> |
+| <img src="assets/screens/accounts.png" width="165" alt="قائمة العناوين المحفوظة"><br><sub>عناوينك: حتى ٥ عناوين، علامة على النشط، وعدّاد غير مقروء لكل عنوان</sub> | <img src="assets/screens/accounts-dark.png" width="165" alt="قائمة العناوين في الوضع الداكن"><br><sub>نفس القائمة على سطح داكن</sub> |
 
 | قراءة الرسالة | الرسالة — داكن |
 | :---: | :---: |
@@ -233,17 +235,17 @@ older ones without losing your saved address.
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.6.5**
+### ⬇️ أحدث إصدار: **1.6.6**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.6.5.apk`](../../releases/download/v1.6.5/TempMailPro-1.6.5.apk) |
-| **الحجم** | 34.35 ميجابايت · 36,030,969 بايت |
-| **SHA-256** | `af07d8f7a2cc3f20f821c0006612fc731b3effbfbb7a607989a9da7c40c585cf` |
+| **الملف** | [`TempMailPro-1.6.6.apk`](../../releases/download/v1.6.6/TempMailPro-1.6.6.apk) |
+| **الحجم** | 34.36 ميجابايت · 36,035,602 بايت |
+| **SHA-256** | `54fd4cdb5729784d669b9ae9c89834eae2611b30a99ca11583f5354fdc6672b8` |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.6.5/TempMailPro-1.6.5.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.5-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.5"></a>
+<a href="../../releases/download/v1.6.6/TempMailPro-1.6.6.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.6-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.6"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -256,22 +258,22 @@ older ones without losing your saved address.
 
 ```bash
 # Linux / macOS
-sha256sum TempMailPro-1.6.5.apk
+sha256sum TempMailPro-1.6.6.apk
 
 # Windows (PowerShell)
-Get-FileHash .\TempMailPro-1.6.5.apk -Algorithm SHA256
+Get-FileHash .\TempMailPro-1.6.6.apk -Algorithm SHA256
 ```
 
 وللتأكد من أن الملف موقّع بالشهادة الرسمية:
 
 ```bash
-apksigner verify --print-certs TempMailPro-1.6.5.apk
+apksigner verify --print-certs TempMailPro-1.6.6.apk
 ```
 
 </div>
 
 <details>
-<summary><b>كل الإصدارات — الأحجام والبصمات (22 إصدارًا)</b></summary>
+<summary><b>كل الإصدارات — الأحجام والبصمات (23 إصدارًا)</b></summary>
 
 <br>
 
@@ -279,6 +281,7 @@ apksigner verify --print-certs TempMailPro-1.6.5.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
+| **1.6.6** | 36,035,602 | `54fd4cdb5729784d` | [تحميل](../../releases/download/v1.6.6/TempMailPro-1.6.6.apk) |
 | **1.6.5** | 36,030,969 | `af07d8f7a2cc3f20` | [تحميل](../../releases/download/v1.6.5/TempMailPro-1.6.5.apk) |
 | **1.6.4** | 36,004,208 | `16df6146f553521b` | [تحميل](../../releases/download/v1.6.4/TempMailPro-1.6.4.apk) |
 | **1.6.3** | 36,002,932 | `4d0dd36e98683727` | [تحميل](../../releases/download/v1.6.3/TempMailPro-1.6.3.apk) |

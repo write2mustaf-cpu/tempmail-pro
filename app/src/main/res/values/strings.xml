@@ -149,4 +149,11 @@
     <string name="error_rate_limited">The service is busy right now, wait a moment and try again</string>
     <string name="address_pattern">%1$s@%2$s</string>
     <string name="address_pattern_empty">…@%1$s</string>
+    <string name="your_addresses">Your addresses</string>
+    <string name="addresses_hint">Up to 5 saved addresses. Tap one to switch to it.</string>
+    <string name="switched_to">Switched to %1$s</string>
+    <string name="forget_address">Remove from list</string>
+    <string name="forget_address_hint">The address is not deleted on the server.</string>
+    <string name="active_address">Current address</string>
+    <string name="unread_badge">%1$d</string>
 </resources>

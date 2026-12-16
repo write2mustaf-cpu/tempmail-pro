@@ -118,6 +118,7 @@ class HomeMenuContractTest {
             listOf(
                 "action_new_address",
                 "action_change_domain",
+                "action_switch_address",
                 "action_auto_refresh",
                 "action_auto_copy",
                 "action_language",
@@ -129,9 +130,9 @@ class HomeMenuContractTest {
         assertTrue("every row must be wired", positions.none { it < 0 })
         assertEquals("rows must stay in their order", positions.sorted(), positions)
 
-        // Four hairlines: [new, domain] [refresh, copy] [language, theme] [delete] [about].
+        // Four hairlines: [new, domain, addresses] [refresh, copy] [language, theme] [delete] [about].
         val groups = Regex("group = (\\d)").findAll(source).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("0", "0", "1", "1", "2", "2", "3", "4"), groups)
+        assertEquals(listOf("0", "0", "0", "1", "1", "2", "2", "3", "4"), groups)
         assertEquals(4, groups.zipWithNext().count { (a, b) -> a != b })
     }
 
@@ -177,6 +178,7 @@ class HomeMenuContractTest {
         listOf(
             "action_new_address",
             "action_change_domain",
+            "action_switch_address",
             "action_auto_refresh",
             "action_auto_copy",
             "action_language",

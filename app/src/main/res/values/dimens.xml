@@ -25,6 +25,7 @@
     <dimen name="menu_icon">22dp</dimen>
     <dimen name="menu_icon_plate">36dp</dimen>
     <dimen name="menu_gap">12dp</dimen>
+    <dimen name="menu_padding">10dp</dimen>
     <dimen name="menu_inset">8dp</dimen>
     <dimen name="menu_elevation">8dp</dimen>
     <dimen name="menu_screen_inset">16dp</dimen>
