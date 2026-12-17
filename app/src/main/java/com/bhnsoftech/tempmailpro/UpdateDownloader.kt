@@ -38,7 +38,8 @@ internal object UpdateDownloader {
         info: UpdateInfo,
     ): File = File(File(context.cacheDir, "update").apply { mkdirs() }, "TempMailPro-${info.versionName}.apk")
 
-    fun download(
+    /** Transport only: download, resume, and verify the digest. The signature gate lives in [download]. */
+    fun fetch(
         context: Context,
         info: UpdateInfo,
         onProgress: (Progress) -> Unit,
@@ -48,16 +49,12 @@ internal object UpdateDownloader {
         var last: Throwable? = null
         repeat(MAX_ATTEMPTS) { attempt ->
             try {
-                if (target.length() != info.sizeBytes) fetch(info, target, onProgress, isCancelled)
+                if (target.length() != info.sizeBytes) transfer(info, target, onProgress, isCancelled)
                 if (isCancelled()) return Outcome.Failed(InterruptedException("cancelled"))
                 if (target.length() != info.sizeBytes) throw ApiException(416, "size mismatch")
                 if (!digestMatches(target, info.sha256)) {
                     target.delete()
                     throw ApiException(422, "digest mismatch")
-                }
-                if (!signatureMatches(context, target)) {
-                    target.delete()
-                    throw ApiException(422, "signature mismatch")
                 }
                 return Outcome.Ready(target)
             } catch (t: Throwable) {
@@ -70,7 +67,21 @@ internal object UpdateDownloader {
         return Outcome.Failed(last ?: IllegalStateException("download failed"))
     }
 
-    private fun fetch(
+    /** What the dialog calls: a verified file that Android will also accept as an update of this package. */
+    fun download(
+        context: Context,
+        info: UpdateInfo,
+        onProgress: (Progress) -> Unit,
+        isCancelled: () -> Boolean = { false },
+    ): Outcome {
+        val fetched = fetch(context, info, onProgress, isCancelled)
+        if (fetched !is Outcome.Ready) return fetched
+        if (signatureMatches(context, fetched.file)) return fetched
+        fetched.file.delete()
+        return Outcome.Failed(ApiException(422, "signature mismatch"))
+    }
+
+    private fun transfer(
         info: UpdateInfo,
         target: File,
         onProgress: (Progress) -> Unit,
