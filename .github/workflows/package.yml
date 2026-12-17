@@ -121,10 +121,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p asset
-          # A tag can be pushed before its release exists; wait for the asset rather than failing the build.
-          for attempt in $(seq 1 12); do
-            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then break; fi
-            echo "release $TAG not published yet ($attempt/12)"
+          # The release is created before its assets are uploaded, so waiting for the release alone races the upload.
+          for attempt in $(seq 1 24); do
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null \
+              | grep -qi '\.apk$'; then break; fi
+            echo "no APK asset on $TAG yet ($attempt/24)"
             sleep 10
           done
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "*.apk" --dir asset
