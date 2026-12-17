@@ -17,20 +17,20 @@ import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * The update sheet: everything scrolls, the buttons never do. "Later" is hidden when the release is mandatory,
- * and the download keeps its progress, so a retry resumes instead of starting over.
+ * The update sheet has nothing to press: it opens, the transfer starts on its own, and the file goes to the system
+ * installer once it passes both checks. On a metered connection it waits for Wi-Fi instead of spending the data.
  */
 internal class UpdateDialog(
     private val context: Context,
     private val info: UpdateInfo,
     private val mandatory: Boolean,
-    private val onLater: () -> Unit = {},
 ) {
     private var dialog: android.app.Dialog? = null
     private var manualButton: MaterialButton? = null
     private var detach: (() -> Unit)? = null
     private var installLaunched = false
     private var checks: TextView? = null
+    private var stopWatching: (() -> Unit)? = null
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
@@ -40,8 +40,6 @@ internal class UpdateDialog(
         val progress = view.findViewById<LinearProgressIndicator>(R.id.updateProgress)
         val status = view.findViewById<TextView>(R.id.updateStatus)
         checks = view.findViewById(R.id.updateChecks)
-        val nowButton = view.findViewById<MaterialButton>(R.id.updateNow)
-        val laterButton = view.findViewById<MaterialButton>(R.id.updateLater)
         manualButton = view.findViewById(R.id.updateManual)
 
         view.findViewById<TextView>(R.id.updateVersion).text =
@@ -56,14 +54,14 @@ internal class UpdateDialog(
             view.findViewById<LinearLayout>(R.id.updateLinks),
         ) { Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show() }
 
-        if (mandatory) laterButton.visibility = View.GONE
-
         dialog =
             MaterialAlertDialogBuilder(context, R.style.ThemeOverlay_TempMailPro_Dialog)
                 .setView(view)
                 .setCancelable(!mandatory)
                 .create()
         dialog?.setOnDismissListener {
+            stopWatching?.invoke()
+            stopWatching = null
             detach?.invoke()
             detach = null
             main.removeCallbacksAndMessages(null)
@@ -71,21 +69,48 @@ internal class UpdateDialog(
         }
 
         manualButton?.setOnClickListener { openReleasePage() }
-        laterButton.setOnClickListener {
-            onLater()
-            dialog?.dismiss()
-        }
-        nowButton.setOnClickListener {
-            progressBox.visibility = View.VISIBLE
-            progress.isIndeterminate = true
-            status.setText(R.string.update_downloading_start)
-            UpdateDownloadService.start(context, info)
-        }
         detach =
             UpdateDownloads.observe { state ->
                 render(state, status, progress, progressBox)
             }
         dialog?.show()
+        startOnItsOwn(status, progress, progressBox)
+    }
+
+    /**
+     * Nobody is asked to press anything. Wi-Fi starts at once; a metered connection waits with a plain explanation
+     * and starts by itself the moment an unmetered network appears.
+     */
+    private fun startOnItsOwn(
+        status: TextView,
+        progress: LinearProgressIndicator,
+        progressBox: View,
+    ) {
+        if (UpdateNetwork.mayStartNow(mandatory, UpdateNetwork.isMetered(context))) {
+            begin(status, progress, progressBox)
+            return
+        }
+        progressBox.visibility = View.VISIBLE
+        progress.isIndeterminate = true
+        status.setText(R.string.update_waiting_wifi)
+        stopWatching =
+            UpdateNetwork.whenUnmetered(context) {
+                main.post {
+                    if (dialog?.isShowing != true) return@post
+                    begin(status, progress, progressBox)
+                }
+            }
+    }
+
+    private fun begin(
+        status: TextView,
+        progress: LinearProgressIndicator,
+        progressBox: View,
+    ) {
+        progressBox.visibility = View.VISIBLE
+        progress.isIndeterminate = true
+        status.setText(R.string.update_downloading_start)
+        UpdateDownloadService.start(context, info)
     }
 
     private fun renderChangelog(

@@ -211,17 +211,8 @@ class MainActivity : AppCompatActivity() {
             ui {
                 val info = outcome.info ?: return@ui
                 if (!outcome.newer) return@ui
-                // a tap on the notification is an explicit request, so "later" does not silence it
-                if (!force && !outcome.mandatory && prefs.updateSkippedVersion >= info.versionCode) {
-                    UpdateNotifications.show(this, info)
-                    return@ui
-                }
-                UpdateDialog(
-                    this,
-                    info,
-                    outcome.mandatory,
-                    onLater = { prefs.updateSkippedVersion = info.versionCode },
-                ).show()
+                UpdateNotifications.show(this, info)
+                UpdateDialog(this, info, outcome.mandatory).show()
             }
         }
     }

@@ -125,13 +125,6 @@ class Prefs(
             sp.edit { putString(KEY_UPDATE_RESULT, value) }
         }
 
-    /** A version the user dismissed with "later"; the dialog stays quiet until a newer one shows up. */
-    var updateSkippedVersion: Int
-        get() = sp.getInt(KEY_UPDATE_SKIPPED, 0)
-        set(value) {
-            sp.edit { putInt(KEY_UPDATE_SKIPPED, value) }
-        }
-
     /** The last few attempts, newest first, so the user can see what happened without guessing. */
     var updateLog: List<UpdateAttempt>
         get() =
@@ -250,7 +243,6 @@ class Prefs(
         const val KEY_TRANSLATE_TARGET = "translate_target"
         const val KEY_UPDATE_CHECKED_AT = "update_checked_at"
         const val KEY_UPDATE_RESULT = "update_result"
-        const val KEY_UPDATE_SKIPPED = "update_skipped_version"
         const val KEY_UPDATE_DOWNLOAD = "update_download_version"
         const val KEY_UPDATE_LOG = "update_attempts"
         const val KEY_DOMAIN_CACHE = "domain_cache"

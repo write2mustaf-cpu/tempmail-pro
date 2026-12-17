@@ -114,27 +114,5 @@
             android:text="@string/update_open_release_page"
             android:visibility="gone" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_gap"
-            android:gravity="end"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/updateLater"
-                style="@style/Widget.TempMailPro.Button.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:text="@string/update_later" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/updateNow"
-                style="@style/Widget.TempMailPro.Button.Pill.Filled"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/update_now" />
-        </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

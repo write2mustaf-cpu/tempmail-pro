@@ -232,8 +232,6 @@
     <string name="update_whats_new">الجديد في هذا الإصدار</string>
     <string name="update_bullet">• %1$s</string>
     <string name="update_links_hint">يمكنكم التثبيت عبر روابطنا التالية، أو دعمنا.</string>
-    <string name="update_now">تحديث الآن</string>
-    <string name="update_later">لاحقاً</string>
     <string name="update_downloading_start">جارٍ بدء التنزيل…</string>
     <string name="update_downloading">جارٍ التنزيل… %1$d%%</string>
     <string name="update_verified">تم التحقق — جارٍ فتح المثبّت…</string>
@@ -275,6 +273,7 @@
     <string name="update_notification_text">الإصدار %1$s جاهز للتنزيل. اضغط للتحديث.</string>
     <string name="update_channel_name">تحديثات التطبيق</string>
     <string name="update_channel_desc">يُعلمك عند نشر نسخة أحدث من التطبيق</string>
+    <string name="update_waiting_wifi">بانتظار شبكة Wi‑Fi — يبدأ التنزيل تلقائيًا عند الاتصال</string>
     <string name="update_checking">يتحقق من الملف قبل التثبيت…</string>
     <string name="update_check_ok">✓ البصمة SHA-256 مطابقة (%1$s)\n✓ موقّع بشهادة التطبيق نفسها (%2$s)</string>
     <string name="update_check_failed">لم يجتز الملف التحقق، ولم يُثبَّت</string>

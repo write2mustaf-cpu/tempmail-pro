@@ -47,9 +47,8 @@ class UpdateFeatureContractTest {
     }
 
     @Test
-    fun aMandatoryReleaseHidesLater() {
+    fun aMandatoryReleaseCannotBeDismissed() {
         val dialog = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDialog.kt")
-        assertTrue(dialog.contains("if (mandatory) laterButton.visibility = View.GONE"))
         assertTrue(dialog.contains("setCancelable(!mandatory)"))
     }
 
@@ -124,9 +123,19 @@ class UpdateFeatureContractTest {
     }
 
     @Test
-    fun tappingTheNotificationIgnoresAnEarlierLater() {
-        val main = src("src/main/java/com/bhnsoftech/tempmailpro/MainActivity.kt")
-        assertTrue(main.contains("!force && !outcome.mandatory && prefs.updateSkippedVersion"))
+    fun theDialogStartsTheTransferWithoutBeingAsked() {
+        val dialog = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDialog.kt")
+        assertTrue("it starts on its own after showing", dialog.contains("startOnItsOwn(status, progress, progressBox)"))
+        assertTrue("it does the transfer through the service", dialog.contains("UpdateDownloadService.start(context, info)"))
+        assertTrue("no button starts it", !dialog.contains("updateNow") && !dialog.contains("updateLater"))
+    }
+
+    @Test
+    fun aMeteredConnectionWaitsForWifi() {
+        val dialog = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDialog.kt")
+        assertTrue(dialog.contains("R.string.update_waiting_wifi"))
+        assertTrue("the wait ends by itself", dialog.contains("UpdateNetwork.whenUnmetered(context)"))
+        assertTrue("and is released with the dialog", dialog.contains("stopWatching?.invoke()"))
     }
 
     @Test

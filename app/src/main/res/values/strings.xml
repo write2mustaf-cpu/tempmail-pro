@@ -220,8 +220,6 @@
     <string name="update_whats_new">What\'s new</string>
     <string name="update_bullet">• %1$s</string>
     <string name="update_links_hint">You can install from our links below, or support us.</string>
-    <string name="update_now">Update now</string>
-    <string name="update_later">Later</string>
     <string name="update_downloading_start">Starting the download…</string>
     <string name="update_downloading">Downloading… %1$d%%</string>
     <string name="update_verified">Verified — opening the installer…</string>
@@ -263,6 +261,7 @@
     <string name="update_notification_text">Version %1$s is ready to download. Tap to update.</string>
     <string name="update_channel_name">App updates</string>
     <string name="update_channel_desc">Tells you when a newer version of the app is published</string>
+    <string name="update_waiting_wifi">Waiting for Wi-Fi — the download starts by itself when it connects</string>
     <string name="update_checking">Checking the file before installing…</string>
     <string name="update_check_ok">✓ SHA-256 matches (%1$s)\n✓ Signed with the app certificate (%2$s)</string>
     <string name="update_check_failed">The file did not pass verification and was not installed</string>
