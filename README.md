@@ -365,7 +365,7 @@ apksigner verify --print-certs TempMailPro-1.6.27.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
-| **1.6.27** | _يُملأ بعد البناء_ | — | [تحميل](../../releases/download/v1.6.27/TempMailPro-1.6.27.apk) |
+| **1.6.27** | 36,567,303 | `88d36d1aa2a1f8c2` | [تحميل](../../releases/download/v1.6.27/TempMailPro-1.6.27.apk) |
 | **1.6.26** | 36,550,919 | `d8dd69171ba6fd8c` | [تحميل](../../releases/download/v1.6.26/TempMailPro-1.6.26.apk) |
 | **1.6.25** | 36,550,239 | `9e9d3cc383828883` | [تحميل](../../releases/download/v1.6.25/TempMailPro-1.6.25.apk) |
 | **1.6.24** | 36,548,907 | `d5e9ae7a709cb377` | [تحميل](../../releases/download/v1.6.24/TempMailPro-1.6.24.apk) |
