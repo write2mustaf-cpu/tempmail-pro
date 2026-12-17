@@ -250,6 +250,11 @@
     <string name="updates_version_value">%1$s (%2$d)</string>
     <string name="updates_last_check">Last check: %1$s</string>
     <string name="updates_never">Last check: never</string>
+    <string name="updates_resume">Resume download</string>
+    <string name="updates_delete_pending">Delete the partial file</string>
+    <string name="updates_pending_line">Interrupted download: %1$s — %2$s of %3$s</string>
+    <string name="updates_pending_deleted">Partial file deleted</string>
+    <string name="updates_pending_resumed">Resuming in the background</string>
     <string name="update_check_now">Check for updates</string>
     <string name="update_result_current">You are on the latest version.</string>
     <string name="update_result_failed">Could not reach the update server. Check your connection.</string>

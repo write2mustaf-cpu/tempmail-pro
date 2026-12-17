@@ -61,7 +61,7 @@ internal object UpdateDownloads {
         if (state is State.Running && state.versionCode == info.versionCode) return
         if (state is State.Ready && state.versionCode == info.versionCode) return
         val app = context.applicationContext
-        Prefs(app).updateDownloadVersion = info.versionCode
+        Prefs(app).updatePending = PendingDownload(info.versionCode, info.versionName, info.sizeBytes)
         readyFile(app, info)?.let {
             publish(app, State.Ready(info.versionCode, it))
             return
@@ -74,7 +74,7 @@ internal object UpdateDownloads {
     fun cancel(context: Context) {
         cancelled.set(true)
         val app = context.applicationContext
-        Prefs(app).updateDownloadVersion = 0
+        Prefs(app).updatePending = null
         publish(app, State.Idle)
     }
 
@@ -117,15 +117,14 @@ internal object UpdateDownloads {
      */
     fun resumeInterrupted(context: Context) {
         val prefs = Prefs(context)
-        val version = prefs.updateDownloadVersion
-        if (version <= 0) return
+        val pending = prefs.updatePending ?: return
         val info = runCatching { UpdateApi.manifest() }.getOrNull()
-        if (info == null || info.versionCode != version) {
-            prefs.updateDownloadVersion = 0
+        if (info == null || info.versionCode != pending.versionCode) {
+            prefs.updatePending = null
             return
         }
         if (!isPartialDownload(UpdateDownloader.file(context, info), info.sizeBytes)) {
-            prefs.updateDownloadVersion = 0
+            prefs.updatePending = null
             return
         }
         UpdateDownloadService.start(context, info)
@@ -136,7 +135,7 @@ internal object UpdateDownloads {
         state: State,
     ) {
         current = state
-        if (state is State.Ready) Prefs(context).updateDownloadVersion = 0
+        if (state is State.Ready) Prefs(context).updatePending = null
         main.post { listeners.forEach { it(state) } }
     }
 }
@@ -146,3 +145,11 @@ internal fun isPartialDownload(
     file: File,
     size: Long,
 ): Boolean = file.exists() && file.length() in 1 until size
+
+/** Drops the leftover file and the marker, so nothing offers to resume it again. */
+internal fun discardPending(context: Context): Boolean {
+    val pending = Prefs(context).updatePending ?: return false
+    val file = UpdateDownloader.file(context, pending.versionName)
+    Prefs(context).updatePending = null
+    return runCatching { !file.exists() || file.delete() }.getOrDefault(false)
+}

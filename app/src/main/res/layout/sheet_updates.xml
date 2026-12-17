@@ -111,6 +111,37 @@
                     android:layout_marginTop="12dp"
                     android:text="@string/update_check_now" />
 
+                <LinearLayout
+                    android:id="@+id/updatesPendingBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/updatesPendingText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.TempMailPro.Label"
+                        android:textDirection="locale" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/updatesResume"
+                        style="@style/Widget.TempMailPro.Button.Pill.OnContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/updates_resume" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/updatesDelete"
+                        style="@style/Widget.TempMailPro.Button.Outlined"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/updates_delete_pending" />
+                </LinearLayout>
+
                 <com.google.android.material.progressindicator.LinearProgressIndicator
                     android:id="@+id/updatesProgress"
                     android:layout_width="match_parent"

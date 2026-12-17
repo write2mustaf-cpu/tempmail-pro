@@ -32,6 +32,10 @@ class UpdatesSheet : BottomSheetDialogFragment() {
     private lateinit var status: TextView
     private lateinit var checkButton: MaterialButton
     private lateinit var progress: View
+    private lateinit var pendingBox: View
+    private lateinit var pendingText: TextView
+    private lateinit var resumeButton: MaterialButton
+    private lateinit var deleteButton: MaterialButton
 
     override fun getTheme(): Int = R.style.ThemeOverlay_TempMailPro_BottomSheet
 
@@ -51,6 +55,10 @@ class UpdatesSheet : BottomSheetDialogFragment() {
         status = view.findViewById(R.id.updatesStatus)
         checkButton = view.findViewById(R.id.updatesCheck)
         progress = view.findViewById(R.id.updatesProgress)
+        pendingBox = view.findViewById(R.id.updatesPendingBox)
+        pendingText = view.findViewById(R.id.updatesPendingText)
+        resumeButton = view.findViewById(R.id.updatesResume)
+        deleteButton = view.findViewById(R.id.updatesDelete)
         SupportLinksView.render(
             requireContext(),
             view.findViewById<LinearLayout>(R.id.supportLinks),
@@ -64,7 +72,10 @@ class UpdatesSheet : BottomSheetDialogFragment() {
             lastCheck.visibility = View.GONE
         }
         checkButton.setOnClickListener { check(manual = true) }
+        resumeButton.setOnClickListener { resume() }
+        deleteButton.setOnClickListener { discard() }
         render()
+        renderPending()
     }
 
     override fun onDestroyView() {
@@ -112,6 +123,51 @@ class UpdatesSheet : BottomSheetDialogFragment() {
         status.setTextColor(MaterialColors.getColor(status, foreground))
     }
 
+    /** A file left half downloaded is worth showing: the user can finish it or throw it away. */
+    private fun renderPending() {
+        val pending = prefs.updatePending
+        if (pending == null) {
+            pendingBox.visibility = View.GONE
+            return
+        }
+        val context = requireContext()
+        io.execute {
+            val size = UpdateDownloader.file(context, pending.versionName).length()
+            main.post {
+                if (!isAdded) return@post
+                if (size <= 0L) {
+                    pendingBox.visibility = View.GONE
+                    return@post
+                }
+                pendingText.text =
+                    context.getString(
+                        R.string.updates_pending_line,
+                        pending.versionName,
+                        ByteSize.format(size),
+                        ByteSize.format(pending.sizeBytes),
+                    )
+                pendingBox.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    private fun resume() {
+        Toast.makeText(requireContext(), R.string.updates_pending_resumed, Toast.LENGTH_SHORT).show()
+        io.execute { UpdateDownloads.resumeInterrupted(requireContext()) }
+        dismissAllowingStateLoss()
+    }
+
+    private fun discard() {
+        io.execute {
+            discardPending(requireContext())
+            main.post {
+                if (!isAdded) return@post
+                Toast.makeText(requireContext(), R.string.updates_pending_deleted, Toast.LENGTH_SHORT).show()
+                renderPending()
+            }
+        }
+    }
+
     private fun check(manual: Boolean) {
         checkButton.isEnabled = false
         progress.visibility = View.VISIBLE
@@ -122,6 +178,7 @@ class UpdatesSheet : BottomSheetDialogFragment() {
                 checkButton.isEnabled = true
                 progress.visibility = View.GONE
                 render()
+                renderPending()
                 when {
                     outcome.newer -> UpdateDialog(requireContext(), outcome.info!!, outcome.mandatory).show()
                     outcome.info == null ->

@@ -256,6 +256,11 @@
     <string name="updates_version_value">%1$s (%2$d)</string>
     <string name="updates_last_check">Последняя проверка: %1$s</string>
     <string name="updates_never">Последняя проверка: ещё не было</string>
+    <string name="updates_resume">Продолжить загрузку</string>
+    <string name="updates_delete_pending">Удалить частичный файл</string>
+    <string name="updates_pending_line">Загрузка прервана: %1$s — %2$s из %3$s</string>
+    <string name="updates_pending_deleted">Частичный файл удалён</string>
+    <string name="updates_pending_resumed">Продолжаем в фоне</string>
     <string name="update_check_now">Проверить обновления</string>
     <string name="update_result_current">У вас последняя версия.</string>
     <string name="update_result_failed">Не удалось связаться с сервером обновлений. Проверьте подключение.</string>

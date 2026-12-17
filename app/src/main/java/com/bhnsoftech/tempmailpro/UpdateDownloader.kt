@@ -37,7 +37,12 @@ internal object UpdateDownloader {
     fun file(
         context: Context,
         info: UpdateInfo,
-    ): File = File(File(context.cacheDir, "update").apply { mkdirs() }, "TempMailPro-${info.versionName}.apk")
+    ): File = file(context, info.versionName)
+
+    fun file(
+        context: Context,
+        versionName: String,
+    ): File = File(File(context.cacheDir, "update").apply { mkdirs() }, "TempMailPro-$versionName.apk")
 
     /** Transport only: download, resume, and verify the digest. The signature gate lives in [download]. */
     fun fetch(

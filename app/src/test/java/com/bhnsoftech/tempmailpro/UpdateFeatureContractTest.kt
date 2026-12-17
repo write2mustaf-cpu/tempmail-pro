@@ -156,9 +156,18 @@ class UpdateFeatureContractTest {
         assertTrue(main.contains("UpdateDownloads.resumeInterrupted(this)"))
 
         val downloads = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDownloads.kt")
-        val marked = "Prefs(app).updateDownloadVersion = info.versionCode"
-        val cleared = "if (state is State.Ready) Prefs(context).updateDownloadVersion = 0"
+        val marked = "Prefs(app).updatePending = PendingDownload(info.versionCode, info.versionName, info.sizeBytes)"
+        val cleared = "if (state is State.Ready) Prefs(context).updatePending = null"
         assertTrue("the marker is written when a run starts", downloads.contains(marked))
         assertTrue("the marker is dropped once the file is verified", downloads.contains(cleared))
+    }
+
+    @Test
+    fun theSheetOffersToFinishOrForgetAHalfDownload() {
+        val sheet = src("src/main/java/com/bhnsoftech/tempmailpro/UpdatesSheet.kt")
+        assertTrue(sheet.contains("R.id.updatesPendingBox"))
+        assertTrue(sheet.contains("R.string.updates_pending_line"))
+        assertTrue("resume reuses the launch path", sheet.contains("UpdateDownloads.resumeInterrupted(requireContext())"))
+        assertTrue("deleting drops the file and the marker", sheet.contains("discardPending(requireContext())"))
     }
 }

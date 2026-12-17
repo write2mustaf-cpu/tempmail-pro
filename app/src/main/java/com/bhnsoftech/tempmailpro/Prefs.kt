@@ -132,11 +132,11 @@ class Prefs(
             sp.edit { putInt(KEY_UPDATE_SKIPPED, value) }
         }
 
-    /** The version whose download was started but not verified yet; 0 when nothing is pending. */
-    var updateDownloadVersion: Int
-        get() = sp.getInt(KEY_UPDATE_DOWNLOAD, 0)
+    /** The transfer that was started but not verified yet; null when nothing is pending. */
+    var updatePending: PendingDownload?
+        get() = PendingDownload.decode(sp.getString(KEY_UPDATE_DOWNLOAD, null))
         set(value) {
-            sp.edit { putInt(KEY_UPDATE_DOWNLOAD, value) }
+            sp.edit { putString(KEY_UPDATE_DOWNLOAD, value?.encode()) }
         }
 
     var nightMode: Int
