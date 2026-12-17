@@ -89,15 +89,15 @@ jobs:
           TAG: ${{ steps.release.outputs.tag }}
         run: |
           set -euo pipefail
-          mkdir -p dist
+          mkdir -p asset
           # A tag can be pushed before its release exists; wait for the asset rather than failing the build.
           for attempt in $(seq 1 12); do
             if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then break; fi
             echo "release $TAG not published yet ($attempt/12)"
             sleep 10
           done
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "*.apk" --dir dist
-          count=$(find dist -maxdepth 1 -name '*.apk' | wc -l)
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "*.apk" --dir asset
+          count=$(find asset -maxdepth 1 -name '*.apk' | wc -l)
           [ "$count" = "1" ] || { echo "::error::expected one APK asset, found $count"; exit 1; }
 
       - name: Check the package is signed and matches the published checksum
@@ -106,7 +106,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          apk=$(find dist -maxdepth 1 -name '*.apk' | head -1)
+          apk=$(find asset -maxdepth 1 -name '*.apk' | head -1)
           signer=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$signer" verify --print-certs "$apk" | tee apksigner.txt
           grep -q "CN=TempMail Pro" apksigner.txt || { echo "::error::unexpected signing key"; exit 1; }
@@ -121,13 +121,13 @@ jobs:
           fi
           [ -n "$published" ] && echo "::notice::checksum confirmed against the release notes"
 
-          printf '%s  %s\n' "$sha" "$(basename "$apk")" > dist/SHA256SUMS
-          stat -c '%s' "$apk" > dist/SIZE
+          printf '%s  %s\n' "$sha" "$(basename "$apk")" > asset/SHA256SUMS
+          stat -c '%s' "$apk" > asset/SIZE
 
       - uses: actions/upload-artifact@v4
         with:
           name: release-apk
-          path: dist/
+          path: asset/
           if-no-files-found: error
           retention-days: 7
 
@@ -143,7 +143,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: release-apk
-          path: dist
+          path: asset
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -164,12 +164,12 @@ jobs:
           TAG: ${{ needs.verify.outputs.tag }}
         run: |
           set -euo pipefail
-          apk=$(find dist -maxdepth 1 -name '*.apk' | head -1)
+          apk=$(find asset -maxdepth 1 -name '*.apk' | head -1)
           name="TempMailPro-$VERSION.apk"
           install -m 0644 "$apk" "packaging/html/$name"
-          cp dist/SHA256SUMS "packaging/html/SHA256SUMS"
-          size=$(cat dist/SIZE)
-          sha=$(cut -d' ' -f1 dist/SHA256SUMS)
+          cp asset/SHA256SUMS "packaging/html/SHA256SUMS"
+          size=$(cat asset/SIZE)
+          sha=$(cut -d' ' -f1 asset/SHA256SUMS)
           cat > packaging/html/index.html <<HTML
           <!doctype html>
           <html lang="ar" dir="rtl">
