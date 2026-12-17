@@ -211,4 +211,6 @@
     <string name="recovering_address">A new address</string>
     <string name="recovered_address">This address no longer exists on the server — we made you a new one: %1$s</string>
     <string name="error_session_expired">This address is gone from the server and we could not replace it. Create a new address.</string>
+    <string name="address_expired_badge">expired</string>
+    <string name="address_expired_hint">This address no longer exists on the server. Forget it and create a new one.</string>
 </resources>

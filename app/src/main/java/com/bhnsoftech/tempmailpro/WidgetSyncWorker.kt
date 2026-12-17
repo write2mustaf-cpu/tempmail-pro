@@ -14,21 +14,12 @@ class WidgetSyncWorker(
         val prefs = Prefs(context)
         var accounts = prefs.accounts
         accounts.forEach { account ->
-            var current = accounts
-            val messages =
-                runCatching {
-                    withFreshToken(
-                        token = account.token,
-                        reLogin = { Api.login(account.address, account.password) },
-                        onFresh = { fresh -> current = SavedAccounts.withToken(current, account.address, fresh) },
-                    ) { token -> Api.messages(token) }
-                }.getOrNull() ?: run {
-                    accounts = current
-                    return@forEach
-                }
-            current = SavedAccounts.withUnread(current, account.address, MailAlerts.unread(messages))
-            current = SavedAccounts.withNotifiedAt(current, account.address, MailAlerts.watermark(account.notifiedAt, messages))
-            accounts = current
+            val fetched = InboxFetch.fetch(prefs, accounts, account)
+            accounts = fetched.accounts
+            val messages = fetched.messages ?: return@forEach
+            accounts = SavedAccounts.withUnread(accounts, account.address, MailAlerts.unread(messages))
+            accounts =
+                SavedAccounts.withNotifiedAt(accounts, account.address, MailAlerts.watermark(account.notifiedAt, messages))
         }
         prefs.accounts = accounts
         MailWidget.update(context)

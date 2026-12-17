@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.FragmentManager
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -70,7 +71,10 @@ class AccountsSheet : BottomSheetDialogFragment() {
         row.findViewById<ImageView>(R.id.activeCheck).visibility = if (isActive) View.VISIBLE else View.INVISIBLE
         row.findViewById<TextView>(R.id.accountAddress).text = account.address
         val badge = row.findViewById<TextView>(R.id.unreadBadge)
-        if (account.unread > 0) {
+        if (account.dead) {
+            badge.text = getString(R.string.address_expired_badge)
+            badge.visibility = View.VISIBLE
+        } else if (account.unread > 0) {
             badge.text = getString(R.string.unread_badge, account.unread)
             badge.visibility = View.VISIBLE
         }
@@ -78,10 +82,11 @@ class AccountsSheet : BottomSheetDialogFragment() {
         forget.visibility = if (isActive) View.GONE else View.VISIBLE
         forget.setOnClickListener { confirmForget(account) }
         row.setOnClickListener {
-            if (isActive) {
-                dismiss()
-            } else {
-                switchTo(account)
+            when {
+                isActive -> dismiss()
+                account.dead ->
+                    Toast.makeText(requireContext(), R.string.address_expired_hint, Toast.LENGTH_LONG).show()
+                else -> switchTo(account)
             }
         }
         return row
@@ -114,8 +119,18 @@ class AccountsSheet : BottomSheetDialogFragment() {
             var current = snapshot
             snapshot.forEach { account ->
                 val onFresh: (String) -> Unit = { fresh -> current = SavedAccounts.withToken(current, account.address, fresh) }
-                val unread = runCatching { unreadFor(account, onFresh) }.getOrNull()
-                if (unread != null) current = SavedAccounts.withUnread(current, account.address, unread)
+                val unread = runCatching { unreadFor(account, onFresh) }
+                current =
+                    if (unread.isSuccess) {
+                        SavedAccounts.withDead(
+                            SavedAccounts.withUnread(current, account.address, unread.getOrDefault(0)),
+                            account.address,
+                            false,
+                        )
+                    } else {
+                        val dead = SessionRecovery.isDeadSession(unread.exceptionOrNull() ?: RuntimeException())
+                        SavedAccounts.withDead(current, account.address, dead)
+                    }
             }
             prefs.accounts = current
             main.post {

@@ -19,24 +19,14 @@ class MailPollWorker(
 
         var accounts = prefs.accounts
         accounts.forEach { account ->
-            var current = accounts
-            val messages =
-                runCatching {
-                    withFreshToken(
-                        token = account.token,
-                        reLogin = { Api.login(account.address, account.password) },
-                        onFresh = { fresh -> current = SavedAccounts.withToken(current, account.address, fresh) },
-                    ) { token -> Api.messages(token) }
-                }.getOrNull() ?: run {
-                    accounts = current
-                    return@forEach
-                }
+            val fetched = InboxFetch.fetch(prefs, accounts, account)
+            accounts = fetched.accounts
+            val messages = fetched.messages ?: return@forEach
             val since = account.notifiedAt
             val fresh = MailAlerts.fresh(messages, since)
             if (since > 0L) MailNotifications.show(context, account, fresh)
-            current = SavedAccounts.withUnread(current, account.address, MailAlerts.unread(messages))
-            current = SavedAccounts.withNotifiedAt(current, account.address, MailAlerts.watermark(since, messages))
-            accounts = current
+            accounts = SavedAccounts.withUnread(accounts, account.address, MailAlerts.unread(messages))
+            accounts = SavedAccounts.withNotifiedAt(accounts, account.address, MailAlerts.watermark(since, messages))
         }
         prefs.accounts = accounts
         return Result.success()

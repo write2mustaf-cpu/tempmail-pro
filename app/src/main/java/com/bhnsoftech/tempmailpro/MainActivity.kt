@@ -755,22 +755,7 @@ class MainActivity : AppCompatActivity() {
         recovering = true
         snackbar(getString(R.string.recovering_address))
         io.execute {
-            val result =
-                runCatching {
-                    RateGate.acquire()
-                    val domains = DomainStore.refresh(prefs)
-                    val deadDomain = prefs.address?.substringAfter('@', "")
-                    val name = SessionRecovery.randomName()
-                    val address =
-                        SessionRecovery.candidate(domains, deadDomain, name)
-                            ?: throw ApiException(404, "no domain")
-                    val password = SessionRecovery.randomPassword()
-                    val accountId = Api.createAccount(address, password)
-                    val token = Api.login(address, password)
-                    if (token.isBlank()) throw ApiException(401, "empty token")
-                    prefs.saveAccount(address, password, accountId, token, address.substringAfter('@'))
-                    address
-                }
+            val result = runCatching { SessionRecovery.recover(prefs) }
             ui {
                 recovering = false
                 result

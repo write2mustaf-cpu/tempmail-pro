@@ -12,6 +12,7 @@ data class SavedAccount(
     val unread: Int,
     val addedAt: Long,
     val notifiedAt: Long = 0L,
+    val dead: Boolean = false,
 )
 
 /**
@@ -43,7 +44,8 @@ object SavedAccounts {
                     .put("domain", account.domain)
                     .put("unread", account.unread)
                     .put("addedAt", account.addedAt)
-                    .put("notifiedAt", account.notifiedAt),
+                    .put("notifiedAt", account.notifiedAt)
+                    .put("dead", account.dead),
             )
         }
         return array.toString()
@@ -77,6 +79,12 @@ object SavedAccounts {
         unread: Int,
     ): List<SavedAccount> = accounts.map { if (it.address == address) it.copy(unread = unread) else it }
 
+    fun withDead(
+        accounts: List<SavedAccount>,
+        address: String,
+        dead: Boolean,
+    ): List<SavedAccount> = accounts.map { if (it.address == address) it.copy(dead = dead) else it }
+
     fun withNotifiedAt(
         accounts: List<SavedAccount>,
         address: String,
@@ -106,5 +114,6 @@ object SavedAccounts {
             unread = json.optInt("unread", 0).coerceAtLeast(0),
             addedAt = json.optLong("addedAt", 0L),
             notifiedAt = json.optLong("notifiedAt", 0L),
+            dead = json.optBoolean("dead", false),
         )
 }

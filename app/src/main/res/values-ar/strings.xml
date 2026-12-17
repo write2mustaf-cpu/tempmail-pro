@@ -223,4 +223,6 @@
     <string name="recovering_address">عنوان جديد</string>
     <string name="recovered_address">انتهى هذا العنوان على الخادم — أنشأنا لك عنوانًا جديدًا: %1$s</string>
     <string name="error_session_expired">انتهى هذا العنوان على الخادم ولم نتمكن من إنشاء بديل. أنشئ عنوانًا جديدًا.</string>
+    <string name="address_expired_badge">منتهي</string>
+    <string name="address_expired_hint">هذا العنوان لم يعد موجودًا على الخادم. احذفه من القائمة وأنشئ عنوانًا جديدًا.</string>
 </resources>

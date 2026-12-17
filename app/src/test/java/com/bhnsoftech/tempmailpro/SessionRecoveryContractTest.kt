@@ -22,16 +22,19 @@ class SessionRecoveryContractTest {
 
     @Test
     fun theReplacementUsesFreshDomainsNotTheCache() {
-        assertTrue(main.contains("DomainStore.refresh(prefs)"))
-        assertTrue("the old domain must be skipped", main.contains("SessionRecovery.candidate(domains, deadDomain"))
-        assertTrue(main.contains("prefs.address?.substringAfter('@', \"\")"))
+        assertTrue("the inbox asks the shared recovery", main.contains("SessionRecovery.recover(prefs)"))
+        val recovery = File("src/main/java/com/bhnsoftech/tempmailpro/SessionRecovery.kt").readText()
+        assertTrue(recovery.contains("DomainStore.refresh(prefs)"))
+        assertTrue("the old domain must be skipped", recovery.contains("candidate(domains, deadDomain"))
+        assertTrue(recovery.contains("prefs.address?.substringAfter('@', \"\")"))
     }
 
     @Test
     fun theReplacementIsRegisteredAndStored() {
-        assertTrue(main.contains("Api.createAccount(address, password)"))
-        assertTrue(main.contains("Api.login(address, password)"))
-        assertTrue(main.contains("prefs.saveAccount(address, password, accountId, token"))
+        val recovery = File("src/main/java/com/bhnsoftech/tempmailpro/SessionRecovery.kt").readText()
+        assertTrue(recovery.contains("Api.createAccount(address, password)"))
+        assertTrue(recovery.contains("Api.login(address, password)"))
+        assertTrue(recovery.contains("prefs.saveAccount(address, password, accountId, token"))
     }
 
     @Test

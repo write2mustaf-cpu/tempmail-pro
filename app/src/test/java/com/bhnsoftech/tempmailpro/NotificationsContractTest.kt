@@ -90,7 +90,9 @@ class NotificationsContractTest {
         assertTrue(worker.contains("if (since > 0L) MailNotifications.show(context, account, fresh)"))
         assertTrue(worker.contains("SavedAccounts.withNotifiedAt("))
         assertTrue("every saved inbox is refreshed", worker.contains("SavedAccounts.withUnread("))
-        assertTrue("an expired token is refreshed per address", worker.contains("onFresh = { fresh ->"))
+        assertTrue("every read goes through the shared fetch", worker.contains("InboxFetch.fetch(prefs, accounts, account)"))
+        val fetch = File("src/main/java/com/bhnsoftech/tempmailpro/InboxFetch.kt").readText()
+        assertTrue("an expired token is refreshed per address", fetch.contains("SavedAccounts.withToken(current, account.address, fresh)"))
         assertTrue(worker.contains("if (!prefs.notifyMail || !MailNotifications.allowed(context)) return Result.success()"))
     }
 

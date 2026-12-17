@@ -217,4 +217,6 @@
     <string name="recovering_address">Новый адрес</string>
     <string name="recovered_address">Этого адреса больше нет на сервере — мы создали новый: %1$s</string>
     <string name="error_session_expired">Адрес удалён с сервера, заменить не удалось. Создайте новый адрес.</string>
+    <string name="address_expired_badge">истёк</string>
+    <string name="address_expired_hint">Этого адреса больше нет на сервере. Удалите его из списка и создайте новый.</string>
 </resources>

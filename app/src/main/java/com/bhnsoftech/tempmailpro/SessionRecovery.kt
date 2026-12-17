@@ -13,6 +13,12 @@ internal object SessionRecovery {
 
     fun isDeadSession(t: Throwable): Boolean = t is ApiException && t.status == 401
 
+    /** Only the address the app is showing can be replaced without surprising the user. */
+    fun isActive(
+        address: String?,
+        account: SavedAccount,
+    ): Boolean = address != null && address == account.address
+
     /** The dead address lived on a domain the server may have retired, so prefer any other live domain. */
     fun pickDomain(
         domains: List<String>,
@@ -24,6 +30,23 @@ internal object SessionRecovery {
         deadDomain: String?,
         name: String,
     ): String? = pickDomain(domains, deadDomain)?.let { "$name@$it" }
+
+    /**
+     * Registers a replacement for the dead address and stores it. Blocking: call it off the main thread.
+     * The domain list is refreshed first, because the dead address usually died with its domain.
+     */
+    fun recover(prefs: Prefs): String {
+        RateGate.acquire()
+        val domains = DomainStore.refresh(prefs)
+        val deadDomain = prefs.address?.substringAfter('@', "")
+        val address = candidate(domains, deadDomain, randomName()) ?: throw ApiException(404, "no domain")
+        val password = randomPassword()
+        val accountId = Api.createAccount(address, password)
+        val token = Api.login(address, password)
+        if (token.isBlank()) throw ApiException(401, "empty token")
+        prefs.saveAccount(address, password, accountId, token, address.substringAfter('@'))
+        return address
+    }
 
     fun randomName(random: Random = Random()): String =
         buildString {

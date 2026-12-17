@@ -39,6 +39,14 @@ class SessionRecoveryTest {
     }
 
     @Test
+    fun onlyTheAddressOnScreenCountsAsActive() {
+        val account = SavedAccount("a@b.c", "p", "1", "t", "b.c", 0, 1L)
+        assertTrue(SessionRecovery.isActive("a@b.c", account))
+        assertFalse(SessionRecovery.isActive("other@b.c", account))
+        assertFalse(SessionRecovery.isActive(null, account))
+    }
+
+    @Test
     fun namesAreShortLowercaseAndUniquePerDraw() {
         val random = Random(7)
         val names = (1..20).map { SessionRecovery.randomName(random) }

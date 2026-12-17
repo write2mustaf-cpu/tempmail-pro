@@ -18,6 +18,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.FileProvider
@@ -187,9 +188,14 @@ class MessageActivity : AppCompatActivity() {
                     }
                 ui { render(detail) }
             } catch (t: Throwable) {
+                val dead = SessionRecovery.isDeadSession(t)
                 ui {
                     progress.visibility = View.GONE
-                    snackbar(getString(R.string.error_generic))
+                    if (dead) {
+                        leaveDeadAddress()
+                    } else {
+                        snackbar(getString(R.string.error_generic))
+                    }
                 }
             }
         }
@@ -590,6 +596,24 @@ class MessageActivity : AppCompatActivity() {
                 }
             } catch (t: Throwable) {
                 ui { snackbar(getString(R.string.error_generic)) }
+            }
+        }
+    }
+
+    /**
+     * The message belonged to an address the server has deleted, so it cannot be shown or deleted. Replace the
+     * address and return to the inbox, which will load the new one.
+     */
+    private fun leaveDeadAddress() {
+        io.execute {
+            val recovered = runCatching { SessionRecovery.recover(prefs) }.getOrNull()
+            ui {
+                if (recovered != null) {
+                    Toast.makeText(this, getString(R.string.recovered_address, recovered), Toast.LENGTH_LONG).show()
+                    finish()
+                } else {
+                    snackbar(getString(R.string.error_session_expired))
+                }
             }
         }
     }
