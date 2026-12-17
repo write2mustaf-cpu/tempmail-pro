@@ -26,6 +26,11 @@ internal object UpdateNotifications {
         )
     }
 
+    /** The prompt is answered or obsolete, so it must not outlive the version it announced. */
+    fun cancel(context: Context) {
+        runCatching { NotificationManagerCompat.from(context).cancel(ID) }
+    }
+
     // allowed() gates the call, but lint cannot follow it across the early return.
     @SuppressLint("MissingPermission")
     fun show(

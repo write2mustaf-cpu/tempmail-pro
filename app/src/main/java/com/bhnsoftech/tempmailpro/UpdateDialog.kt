@@ -172,6 +172,7 @@ internal class UpdateDialog(
             return
         }
         runCatching { UpdateInstaller.install(context, file) }
+            .onSuccess { UpdateNotifications.cancel(context) }
             .onFailure { status.setText(R.string.update_failed_install) }
     }
 }

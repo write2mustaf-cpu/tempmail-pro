@@ -275,18 +275,18 @@ older ones without losing your saved address.
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.6.20**
+### ⬇️ أحدث إصدار: **1.6.21**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.6.20.apk`](../../releases/download/v1.6.20/TempMailPro-1.6.20.apk) |
+| **الملف** | [`TempMailPro-1.6.21.apk`](../../releases/download/v1.6.21/TempMailPro-1.6.21.apk) |
 | **الحجم** | 34.84 ميجابايت تقريبًا · القيمة الدقيقة في ملف `SHA256SUMS` المرفق |
-| **SHA-256** | في ملف [`SHA256SUMS`](../../releases/download/v1.6.20/SHA256SUMS) المرفق مع الإصدار — يُولَّد مع البناء نفسه، فلا ينفصل عن الملف أبدًا |
-| **بيانات التحديث** | [`version.json`](../../releases/download/v1.6.20/version.json) — يقرأه التطبيق ليعرف أن نسخة أحدث نُشرت |
+| **SHA-256** | في ملف [`SHA256SUMS`](../../releases/download/v1.6.21/SHA256SUMS) المرفق مع الإصدار — يُولَّد مع البناء نفسه، فلا ينفصل عن الملف أبدًا |
+| **بيانات التحديث** | [`version.json`](../../releases/download/v1.6.21/version.json) — يقرأه التطبيق ليعرف أن نسخة أحدث نُشرت |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.6.20/TempMailPro-1.6.20.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.20-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.20"></a>
+<a href="../../releases/download/v1.6.21/TempMailPro-1.6.21.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.21-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.21"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -303,16 +303,17 @@ older ones without losing your saved address.
 | **المصدر** | ملف `version.json` مرفق مع أحدث إصدار، ويحتوي رقم الإصدار والحجم والبصمة ورابط APK وقائمة الجديد |
 | **التنزيل** | داخل التطبيق مع نسبة التقدم والاستئناف عند انقطاع الشبكة، ويتعافى وحده من ملف ناقص أو زائد في الذاكرة المؤقتة بدل أن يعلق عليه |
 | **عند الفشل** | سبب مكتوب (حجم غير مطابق، بصمة غير متطابقة، توقيع مختلف، أو رمز رفض الخادم) وزر «فتح صفحة الإصدار» للتنزيل اليدوي |
+| **الإشعار** | يختفي بعد التثبيت أو حين لا تبقى نسخة أحدث، والضغط عليه يفتح النافذة حتى لو سبق «لاحقًا» |
 | **التحقق قبل التثبيت** | بصمة SHA-256، ثم شهادة التوقيع (يجب أن تطابق شهادة النسخة المثبّتة)، ثم يُسلَّم الملف لمثبّت أندرويد |
 | **الإشعار** | إشعار واحد عند توفّر نسخة أحدث، بعد إذن الإشعارات، ويفتح النافذة عند الضغط عليه |
 
 ```json
 {
   "versionCode": 35,
-  "versionName": "1.6.20",
+  "versionName": "1.6.21",
   "sizeBytes": 36537113,
   "sha256": "19dd1d06013213eac6780d34474e3a7e72ea2f0289b6374f95d321ec951aca76",
-  "apkUrl": "https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.6.20/TempMailPro-1.6.20.apk",
+  "apkUrl": "https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.6.21/TempMailPro-1.6.21.apk",
   "mandatory": false,
   "minSupportedVersionCode": 0,
   "changelog": ["…"],
@@ -325,7 +326,7 @@ older ones without losing your saved address.
 ```bash
 # ١. ارفع رقم الإصدار في app/build.gradle، ثم أضف قائمة الجديد في updates/<الإصدار>.json
 # ٢. ادفع الوسم — البناء والتوقيع والنشر كلها في CI
-git tag -a v1.6.20 -m "1.6.20" && git push origin v1.6.20
+git tag -a v1.6.21 -m "1.6.21" && git push origin v1.6.21
 ```
 
 سير العمل `.github/workflows/release.yml` يبني APK موقّعًا بمفتاح الإصدار المحفوظ في أسرار المستودع، ويتحقق من
@@ -341,14 +342,14 @@ APK إلى المستودع.
 sha256sum -c SHA256SUMS
 
 # Windows (PowerShell)
-(Get-FileHash .\TempMailPro-1.6.20.apk -Algorithm SHA256).Hash.ToLower()
+(Get-FileHash .\TempMailPro-1.6.21.apk -Algorithm SHA256).Hash.ToLower()
 Get-Content .\SHA256SUMS
 ```
 
 وللتأكد من أن الملف موقّع بالشهادة الرسمية:
 
 ```bash
-apksigner verify --print-certs TempMailPro-1.6.20.apk
+apksigner verify --print-certs TempMailPro-1.6.21.apk
 ```
 
 </div>
@@ -414,18 +415,18 @@ apksigner verify --print-certs TempMailPro-1.6.20.apk
 
 ```bash
 # 1) التشغيل (amd64 أو arm64 — تُسحب النسخة المناسبة تلقائيًا)
-docker run --rm -p 8080:80 ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.20
+docker run --rm -p 8080:80 ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.21
 
 # 2) التحميل من الصورة نفسها
-curl -LO http://localhost:8080/TempMailPro-1.6.20.apk
-sha256sum TempMailPro-1.6.20.apk
+curl -LO http://localhost:8080/TempMailPro-1.6.21.apk
+sha256sum TempMailPro-1.6.21.apk
 # f8f654704f6d6440f8bd2deebad64f3afbf6ccef60e100106b63c5503a5ce0be
 ```
 
 | | |
 | :--- | :--- |
 | الصورة | `ghcr.io/write2mustaf-cpu/tempmail-pro` |
-| الوسوم | `1.6.20` (ثابت لا يتغيّر) · `latest` (يشير لأحدث إصدار) |
+| الوسوم | `1.6.21` (ثابت لا يتغيّر) · `latest` (يشير لأحدث إصدار) |
 | المنصّات | `linux/amd64` · `linux/arm64` |
 | صفحة الحزمة | [github.com/write2mustaf-cpu/tempmail-pro/pkgs/container/tempmail-pro](https://github.com/write2mustaf-cpu/tempmail-pro/pkgs/container/tempmail-pro) |
 
@@ -441,10 +442,10 @@ sha256sum TempMailPro-1.6.20.apk
 للتحقق من الصورة قبل استخدامها:
 
 ```bash
-docker pull ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.20
-docker inspect ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.20 \
+docker pull ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.21
+docker inspect ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.21 \
   --format '{{index .Config.Labels "org.opencontainers.image.version"}}'
-# 1.6.20
+# 1.6.21
 ```
 
 الحزمة **عامة**: السحب يعمل بلا تسجيل دخول. إن جعلتها خاصة يومًا، سجّل الدخول مرة واحدة قبل السحب:

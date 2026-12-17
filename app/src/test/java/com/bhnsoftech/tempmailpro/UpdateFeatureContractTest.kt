@@ -123,4 +123,18 @@ class UpdateFeatureContractTest {
         assertTrue(ar.contains("يمكنكم التثبيت عبر روابطنا التالية، أو دعمنا."))
         assertTrue(ar.contains("❤️ شكراً لدعمكم وثقتكم بنا. نسعد دائماً بتواصلكم ومساهماتكم."))
     }
+
+    @Test
+    fun aStaleUpdatePromptIsCleared() {
+        val checker = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateChecker.kt")
+        assertTrue(checker.contains("if (!outcome.newer) UpdateNotifications.cancel(context)"))
+        val dialog = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDialog.kt")
+        assertTrue(dialog.contains("onSuccess { UpdateNotifications.cancel(context) }"))
+    }
+
+    @Test
+    fun tappingTheNotificationIgnoresAnEarlierLater() {
+        val main = src("src/main/java/com/bhnsoftech/tempmailpro/MainActivity.kt")
+        assertTrue(main.contains("!force && !outcome.mandatory && prefs.updateSkippedVersion"))
+    }
 }

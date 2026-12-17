@@ -51,6 +51,8 @@ internal object UpdateChecker {
                 outcome.newer -> outcome.info.versionName
                 else -> RESULT_CURRENT
             }
+        // once nothing newer is published the notification for the old release would only mislead
+        if (!outcome.newer) UpdateNotifications.cancel(context)
         return outcome
     }
 
