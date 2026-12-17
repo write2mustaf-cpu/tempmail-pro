@@ -69,7 +69,7 @@ internal class UpdateDialog(
             progressBox.visibility = View.VISIBLE
             progress.isIndeterminate = true
             status.setText(R.string.update_downloading_start)
-            UpdateDownloads.start(context, info)
+            UpdateDownloadService.start(context, info)
         }
         detach =
             UpdateDownloads.observe { state ->

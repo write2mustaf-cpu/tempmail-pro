@@ -263,6 +263,7 @@
     <string name="update_notification_text">Версия %1$s готова к загрузке. Нажмите, чтобы обновить.</string>
     <string name="update_channel_name">Обновления приложения</string>
     <string name="update_channel_desc">Сообщает о публикации новой версии приложения</string>
+    <string name="update_cancel">Отмена</string>
     <string name="update_notification_downloading">Загрузка обновления</string>
     <string name="update_notification_progress">%1$d%% — идёт загрузка; при обрыве она продолжится с того же места</string>
     <string name="update_notification_ready_title">Обновление готово</string>

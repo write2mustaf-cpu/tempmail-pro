@@ -1,6 +1,7 @@
 package com.bhnsoftech.tempmailpro
 
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -42,27 +43,34 @@ internal object UpdateNotifications {
         }
     }
 
-    @SuppressLint("MissingPermission")
-    fun progress(
+    /**
+     * The foreground service's own notification: it must exist even when the user denied notifications, because
+     * Android requires one for the process to keep the transfer alive.
+     */
+    fun progressNotification(
         context: Context,
         percent: Int,
-    ) {
-        if (!MailNotifications.allowed(context)) return
+    ): Notification {
         ensureChannel(context)
-        cancel(context)
-        val notification =
-            NotificationCompat
-                .Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(context.getString(R.string.update_notification_downloading))
-                .setContentText(context.getString(R.string.update_notification_progress, percent))
-                .setProgress(100, percent, false)
-                .setOngoing(true)
-                .setSilent(true)
-                .setOnlyAlertOnce(true)
-                .setContentIntent(open(context))
-                .build()
-        runCatching { NotificationManagerCompat.from(context).notify(PROGRESS_ID, notification) }
+        val stop =
+            PendingIntent.getService(
+                context,
+                2,
+                Intent(context, UpdateDownloadService::class.java).setAction(UpdateDownloadService.ACTION_CANCEL),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        return NotificationCompat
+            .Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.update_notification_downloading))
+            .setContentText(context.getString(R.string.update_notification_progress, percent))
+            .setProgress(100, percent, false)
+            .setOngoing(true)
+            .setSilent(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(open(context))
+            .addAction(0, context.getString(R.string.update_cancel), stop)
+            .build()
     }
 
     @SuppressLint("MissingPermission")

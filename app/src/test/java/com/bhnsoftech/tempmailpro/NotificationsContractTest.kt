@@ -36,18 +36,19 @@ class NotificationsContractTest {
                 "android.permission.ACCESS_NETWORK_STATE",
                 "android.permission.POST_NOTIFICATIONS",
                 "android.permission.REQUEST_INSTALL_PACKAGES",
+                "android.permission.FOREGROUND_SERVICE",
+                "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
                 "android.permission.USE_BIOMETRIC",
                 "android.permission.USE_FINGERPRINT",
-                "android.permission.FOREGROUND_SERVICE",
             ),
             permissions,
         )
-        val foreground = manifest().getElementsByTagName("uses-permission")
-        val removed =
-            (0 until foreground.length)
-                .map { foreground.item(it) as Element }
-                .single { it.getAttribute("android:name") == "android.permission.FOREGROUND_SERVICE" }
-        assertEquals("foreground work is never used", "remove", removed.getAttribute("tools:node"))
+        val service =
+            (0 until manifest().getElementsByTagName("service").length)
+                .map { manifest().getElementsByTagName("service").item(it) as Element }
+                .single { it.getAttribute("android:name") == ".UpdateDownloadService" }
+        assertEquals("the download is a data sync", "dataSync", service.getAttribute("android:foregroundServiceType"))
+        assertEquals("the service is not a door", "false", service.getAttribute("android:exported"))
     }
 
     @Test

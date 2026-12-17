@@ -42,7 +42,6 @@ internal object UpdateDownloads {
     private val main = Handler(Looper.getMainLooper())
 
     @Volatile private var current: State = State.Idle
-    private var lastPercent = -1
 
     fun state(): State = current
 
@@ -63,19 +62,21 @@ internal object UpdateDownloads {
         if (state is State.Ready && state.versionCode == info.versionCode) return
         val app = context.applicationContext
         readyFile(app, info)?.let {
-            publish(app, State.Ready(info.versionCode, it))
+            publish(State.Ready(info.versionCode, it))
             return
         }
         cancelled.set(false)
-        lastPercent = -1
-        publish(app, State.Running(info.versionCode, 0, info.sizeBytes))
+        publish(State.Running(info.versionCode, 0, info.sizeBytes))
         executor.execute { run(app, info) }
     }
 
-    fun cancel(context: Context) {
+    fun cancel() {
         cancelled.set(true)
-        publish(context.applicationContext, State.Idle)
+        publish(State.Idle)
     }
+
+    /** The service reads this instead of parceling the whole manifest entry through an Intent. */
+    @Volatile var pending: UpdateInfo? = null
 
     /** A verified file already on disk, so the sheet can offer the installer without downloading again. */
     fun readyFile(
@@ -95,7 +96,7 @@ internal object UpdateDownloads {
             UpdateDownloader.download(
                 app,
                 info,
-                onProgress = { publish(app, State.Running(info.versionCode, it.bytes, it.total)) },
+                onProgress = { publish(State.Running(info.versionCode, it.bytes, it.total)) },
                 isCancelled = { cancelled.get() },
             )
         val next =
@@ -104,31 +105,11 @@ internal object UpdateDownloads {
                 is UpdateDownloader.Outcome.Failed ->
                     if (cancelled.get()) State.Idle else State.Failed(info.versionCode, outcome.error)
             }
-        publish(app, next)
+        publish(next)
     }
 
-    private fun publish(
-        context: Context,
-        state: State,
-    ) {
+    private fun publish(state: State) {
         current = state
-        notify(context, state)
         main.post { listeners.forEach { it(state) } }
-    }
-
-    private fun notify(
-        context: Context,
-        state: State,
-    ) {
-        when (state) {
-            is State.Running -> {
-                // one notification per percent would flood the shade, and the shade is not the only reader
-                if (state.percent == lastPercent && state.bytes > 0) return
-                lastPercent = state.percent
-                UpdateNotifications.progress(context, state.percent)
-            }
-            is State.Ready -> UpdateNotifications.ready(context, state.versionCode, state.file)
-            is State.Failed, State.Idle -> UpdateNotifications.clear(context)
-        }
     }
 }
