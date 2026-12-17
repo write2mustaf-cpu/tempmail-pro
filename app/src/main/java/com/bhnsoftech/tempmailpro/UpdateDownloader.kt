@@ -167,6 +167,19 @@ internal object UpdateDownloader {
         return MessageDigest.isEqual(candidate, installed)
     }
 
+    /** The signer's certificate, short enough to compare by eye with the release notes. */
+    fun certificateFingerprint(
+        context: Context,
+        path: String,
+    ): String? {
+        val certificate = firstSignature(context, path) ?: return null
+        return MessageDigest
+            .getInstance("SHA-256")
+            .digest(certificate)
+            .joinToString("") { "%02x".format(it) }
+            .take(16)
+    }
+
     private fun firstSignature(
         context: Context,
         path: String,

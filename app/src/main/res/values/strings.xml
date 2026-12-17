@@ -262,6 +262,9 @@
     <string name="update_notification_text">Version %1$s is ready to download. Tap to update.</string>
     <string name="update_channel_name">App updates</string>
     <string name="update_channel_desc">Tells you when a newer version of the app is published</string>
+    <string name="update_checking">Checking the file before installing…</string>
+    <string name="update_check_ok">✓ SHA-256 matches (%1$s)\n✓ Signed with the app certificate (%2$s)</string>
+    <string name="update_check_failed">The file did not pass verification and was not installed</string>
     <string name="update_retry">Try again</string>
     <string name="update_notification_stalled_title">Download interrupted</string>
     <string name="update_notification_stalled_text">Version %1$s did not finish downloading. Tap to try again.</string>

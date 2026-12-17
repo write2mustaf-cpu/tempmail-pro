@@ -274,6 +274,9 @@
     <string name="update_notification_text">الإصدار %1$s جاهز للتنزيل. اضغط للتحديث.</string>
     <string name="update_channel_name">تحديثات التطبيق</string>
     <string name="update_channel_desc">يُعلمك عند نشر نسخة أحدث من التطبيق</string>
+    <string name="update_checking">يتحقق من الملف قبل التثبيت…</string>
+    <string name="update_check_ok">✓ البصمة SHA-256 مطابقة (%1$s)\n✓ موقّع بشهادة التطبيق نفسها (%2$s)</string>
+    <string name="update_check_failed">لم يجتز الملف التحقق، ولم يُثبَّت</string>
     <string name="update_retry">إعادة المحاولة</string>
     <string name="update_notification_stalled_title">انقطع التنزيل</string>
     <string name="update_notification_stalled_text">لم يكتمل تنزيل النسخة %1$s. اضغط لإعادة المحاولة.</string>

@@ -2,6 +2,8 @@ package com.bhnsoftech.tempmailpro
 
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
@@ -11,6 +13,8 @@ import androidx.core.net.toUri
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
+import java.io.File
+import java.util.concurrent.Executors
 
 /**
  * The update sheet: everything scrolls, the buttons never do. "Later" is hidden when the release is mandatory,
@@ -26,12 +30,16 @@ internal class UpdateDialog(
     private var manualButton: MaterialButton? = null
     private var detach: (() -> Unit)? = null
     private var installLaunched = false
+    private var checks: TextView? = null
+    private val io = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
 
     fun show() {
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_update, null)
         val progressBox = view.findViewById<View>(R.id.updateProgressBox)
         val progress = view.findViewById<LinearProgressIndicator>(R.id.updateProgress)
         val status = view.findViewById<TextView>(R.id.updateStatus)
+        checks = view.findViewById(R.id.updateChecks)
         val nowButton = view.findViewById<MaterialButton>(R.id.updateNow)
         val laterButton = view.findViewById<MaterialButton>(R.id.updateLater)
         manualButton = view.findViewById(R.id.updateManual)
@@ -58,6 +66,8 @@ internal class UpdateDialog(
         dialog?.setOnDismissListener {
             detach?.invoke()
             detach = null
+            main.removeCallbacksAndMessages(null)
+            io.shutdownNow()
         }
 
         manualButton?.setOnClickListener { openReleasePage() }
@@ -126,7 +136,7 @@ internal class UpdateDialog(
                 status.setText(R.string.update_verified)
                 if (!installLaunched) {
                     installLaunched = true
-                    install(state.file, status)
+                    verifyThenInstall(state.file, status)
                 }
             }
             is UpdateDownloads.State.Failed -> {
@@ -152,8 +162,41 @@ internal class UpdateDialog(
             .onFailure { Toast.makeText(context, R.string.update_failed_open_page, Toast.LENGTH_SHORT).show() }
     }
 
+    /**
+     * The download already passed both gates; checking again right before the installer sees the file closes the gap
+     * between "verified" and "handed to the system", and it gives the user something to check besides a spinner.
+     */
+    private fun verifyThenInstall(
+        file: File,
+        status: TextView,
+    ) {
+        status.setText(R.string.update_checking)
+        io.execute {
+            val digest = UpdateDownloader.digestMatches(file, info.sha256)
+            val signature = UpdateDownloader.signatureMatches(context, file)
+            val certificate = UpdateDownloader.certificateFingerprint(context, file.absolutePath)
+            main.post {
+                if (dialog?.isShowing != true) return@post
+                if (!digest || !signature) {
+                    checks?.text = context.getString(R.string.update_check_failed)
+                    checks?.visibility = View.VISIBLE
+                    status.setText(R.string.update_check_failed)
+                    return@post
+                }
+                checks?.text =
+                    context.getString(
+                        R.string.update_check_ok,
+                        info.sha256.take(8),
+                        certificate.orEmpty(),
+                    )
+                checks?.visibility = View.VISIBLE
+                install(file, status)
+            }
+        }
+    }
+
     private fun install(
-        file: java.io.File,
+        file: File,
         status: TextView,
     ) {
         status.setText(R.string.update_verified)

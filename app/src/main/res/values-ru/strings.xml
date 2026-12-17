@@ -268,6 +268,9 @@
     <string name="update_notification_text">Версия %1$s готова к загрузке. Нажмите, чтобы обновить.</string>
     <string name="update_channel_name">Обновления приложения</string>
     <string name="update_channel_desc">Сообщает о публикации новой версии приложения</string>
+    <string name="update_checking">Проверяем файл перед установкой…</string>
+    <string name="update_check_ok">✓ SHA-256 совпадает (%1$s)\n✓ Подписан сертификатом приложения (%2$s)</string>
+    <string name="update_check_failed">Файл не прошёл проверку и не был установлен</string>
     <string name="update_retry">Повторить</string>
     <string name="update_notification_stalled_title">Загрузка прервана</string>
     <string name="update_notification_stalled_text">Загрузка версии %1$s не завершилась. Нажмите, чтобы повторить.</string>

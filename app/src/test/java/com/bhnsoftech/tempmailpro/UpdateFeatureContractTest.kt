@@ -142,7 +142,9 @@ class UpdateFeatureContractTest {
     @Test
     fun theDownloadOutlivesTheDialog() {
         val dialog = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDialog.kt")
-        assertTrue("the dialog must not own the transfer", !dialog.contains("newSingleThreadExecutor"))
+        assertTrue("the dialog must not own the transfer", !dialog.contains("UpdateDownloader.download("))
+        assertTrue("the dialog must not fetch either", !dialog.contains("UpdateDownloader.fetch("))
+        assertTrue("its short-lived check executor is released on dismiss", dialog.contains("io.shutdownNow()"))
         assertTrue(dialog.contains("UpdateDownloads.observe"))
         val downloads = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDownloads.kt")
         val singleFlight = "if (state is State.Running && state.versionCode == info.versionCode) return"
@@ -199,5 +201,15 @@ class UpdateFeatureContractTest {
         assertTrue("a running transfer is never swept", downloads.contains("if (current is State.Running) return"))
         val orphan = "UpdateDownloader.file(context, pending.versionName).delete()"
         assertTrue("the orphan of a replaced version is deleted", downloads.contains(orphan))
+    }
+
+    @Test
+    fun theInstallerOnlySeesAFileThatJustPassedVerification() {
+        val dialog = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDialog.kt")
+        assertTrue("ready triggers a re-check", dialog.contains("verifyThenInstall(state.file, status)"))
+        assertTrue("the digest is recomputed", dialog.contains("UpdateDownloader.digestMatches(file, info.sha256)"))
+        assertTrue("the signer is recomputed", dialog.contains("UpdateDownloader.signatureMatches(context, file)"))
+        assertTrue("a failed check blocks the installer", dialog.contains("if (!digest || !signature) {"))
+        assertTrue("the result is shown", dialog.contains("R.id.updateChecks"))
     }
 }
