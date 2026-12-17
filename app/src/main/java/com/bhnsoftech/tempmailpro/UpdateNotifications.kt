@@ -15,6 +15,7 @@ internal object UpdateNotifications {
     const val ID = 4201
     const val PROGRESS_ID = 4202
     const val READY_ID = 4203
+    const val STALLED_ID = 4204
     const val EXTRA_CHECK_UPDATES = "check_updates"
 
     fun ensureChannel(context: Context) {
@@ -40,6 +41,7 @@ internal object UpdateNotifications {
         runCatching {
             manager.cancel(PROGRESS_ID)
             manager.cancel(READY_ID)
+            manager.cancel(STALLED_ID)
         }
     }
 
@@ -100,6 +102,38 @@ internal object UpdateNotifications {
                 .setOnlyAlertOnce(true)
                 .build()
         runCatching { NotificationManagerCompat.from(context).notify(READY_ID, notification) }
+    }
+
+    /**
+     * A transfer that died leaves nothing behind unless it says so, and "retry" is the only useful answer. The tap
+     * starts the service on purpose: sending the user to a screen first would only add a step to a retry.
+     */
+    @SuppressLint("MissingPermission", "LaunchActivityFromNotification")
+    fun stalled(
+        context: Context,
+        versionName: String,
+    ) {
+        ensureChannel(context)
+        val retry =
+            PendingIntent.getService(
+                context,
+                3,
+                Intent(context, UpdateDownloadService::class.java).setAction(UpdateDownloadService.ACTION_RETRY),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val notification =
+            NotificationCompat
+                .Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.update_notification_stalled_title))
+                .setContentText(context.getString(R.string.update_notification_stalled_text, versionName))
+                .setContentIntent(retry)
+                .addAction(0, context.getString(R.string.update_retry), retry)
+                .setAutoCancel(true)
+                .setSilent(true)
+                .setOnlyAlertOnce(true)
+                .build()
+        runCatching { NotificationManagerCompat.from(context).notify(STALLED_ID, notification) }
     }
 
     private fun open(context: Context): PendingIntent =

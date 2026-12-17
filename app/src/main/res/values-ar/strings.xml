@@ -274,6 +274,9 @@
     <string name="update_notification_text">الإصدار %1$s جاهز للتنزيل. اضغط للتحديث.</string>
     <string name="update_channel_name">تحديثات التطبيق</string>
     <string name="update_channel_desc">يُعلمك عند نشر نسخة أحدث من التطبيق</string>
+    <string name="update_retry">إعادة المحاولة</string>
+    <string name="update_notification_stalled_title">انقطع التنزيل</string>
+    <string name="update_notification_stalled_text">لم يكتمل تنزيل النسخة %1$s. اضغط لإعادة المحاولة.</string>
     <string name="update_cancel">إلغاء</string>
     <string name="update_notification_downloading">جارٍ تنزيل التحديث</string>
     <string name="update_notification_progress">%1$d٪ — التنزيل مستمر، وإن انقطع يُستأنف من حيث توقف</string>

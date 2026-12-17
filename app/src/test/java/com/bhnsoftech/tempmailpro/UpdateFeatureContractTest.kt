@@ -170,4 +170,23 @@ class UpdateFeatureContractTest {
         assertTrue("resume reuses the launch path", sheet.contains("UpdateDownloads.resumeInterrupted(requireContext())"))
         assertTrue("deleting drops the file and the marker", sheet.contains("discardPending(requireContext())"))
     }
+
+    @Test
+    fun aFailedTransferLeavesAQuietWayBack() {
+        val service = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDownloadService.kt")
+        assertTrue("the failure is announced", service.contains("UpdateNotifications.stalled(this, pendingName)"))
+        assertTrue("retry is its own entry point", service.contains("const val ACTION_RETRY"))
+        assertTrue("a retry honours the foreground contract", service.contains("if (!retryPending(this)) stopEverything()"))
+
+        val downloads = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDownloads.kt")
+        val keepsPartial = "if (!isPartialDownload(file, info.sizeBytes)) runCatching { file.delete() }"
+        assertTrue("a partial file is resumed", downloads.contains(keepsPartial))
+    }
+
+    @Test
+    fun everyTransferNotificationSharesOneClear() {
+        val notifications = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateNotifications.kt")
+        assertTrue(notifications.contains("const val STALLED_ID = 4204"))
+        assertTrue("clearing drops all three", notifications.contains("manager.cancel(STALLED_ID)"))
+    }
 }

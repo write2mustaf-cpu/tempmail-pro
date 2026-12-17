@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
  */
 class UpdateDownloadService : Service() {
     private var detach: (() -> Unit)? = null
+    private var pendingName: String = ""
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -27,12 +28,19 @@ class UpdateDownloadService : Service() {
             stopEverything()
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_RETRY) {
+            // this entry point came from startForegroundService, so the contract must be honoured even on failure
+            startForeground(UpdateNotifications.PROGRESS_ID, UpdateNotifications.progressNotification(this, 0))
+            if (!retryPending(this)) stopEverything()
+            return START_NOT_STICKY
+        }
         val info = UpdateDownloads.pending
         UpdateDownloads.pending = null
         if (info == null) {
             stopEverything()
             return START_NOT_STICKY
         }
+        pendingName = info.versionName
         startForeground(UpdateNotifications.PROGRESS_ID, UpdateNotifications.progressNotification(this, 0))
         detach?.invoke()
         detach = null
@@ -69,7 +77,9 @@ class UpdateDownloadService : Service() {
                 stopEverything()
             }
             is UpdateDownloads.State.Failed -> {
-                UpdateNotifications.clear(this)
+                // the progress bar is gone but the failure is not: leave a quiet way to try again
+                runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+                UpdateNotifications.stalled(this, pendingName)
                 stopEverything()
             }
             UpdateDownloads.State.Idle -> stopEverything()
@@ -87,6 +97,7 @@ class UpdateDownloadService : Service() {
 
     companion object {
         const val ACTION_CANCEL = "com.bhnsoftech.tempmailpro.CANCEL_UPDATE_DOWNLOAD"
+        const val ACTION_RETRY = "com.bhnsoftech.tempmailpro.RETRY_UPDATE_DOWNLOAD"
 
         /** Starts the transfer under a foreground service; a second call joins the run already in flight. */
         fun start(

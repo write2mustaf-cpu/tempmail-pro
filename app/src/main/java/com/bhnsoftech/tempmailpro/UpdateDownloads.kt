@@ -153,3 +153,20 @@ internal fun discardPending(context: Context): Boolean {
     Prefs(context).updatePending = null
     return runCatching { !file.exists() || file.delete() }.getOrDefault(false)
 }
+
+/**
+ * A retry after a failure: the bytes on disk are kept when they are still a partial file, and thrown away when the
+ * download completed but failed verification — resuming those would fail again for the same reason.
+ */
+internal fun retryPending(context: Context): Boolean {
+    val pending = Prefs(context).updatePending ?: return false
+    val info = runCatching { UpdateApi.manifest() }.getOrNull() ?: return false
+    if (info.versionCode != pending.versionCode) {
+        Prefs(context).updatePending = null
+        return false
+    }
+    val file = UpdateDownloader.file(context, info)
+    if (!isPartialDownload(file, info.sizeBytes)) runCatching { file.delete() }
+    UpdateDownloadService.start(context, info)
+    return true
+}

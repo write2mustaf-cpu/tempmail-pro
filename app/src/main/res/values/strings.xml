@@ -262,6 +262,9 @@
     <string name="update_notification_text">Version %1$s is ready to download. Tap to update.</string>
     <string name="update_channel_name">App updates</string>
     <string name="update_channel_desc">Tells you when a newer version of the app is published</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_notification_stalled_title">Download interrupted</string>
+    <string name="update_notification_stalled_text">Version %1$s did not finish downloading. Tap to try again.</string>
     <string name="update_cancel">Cancel</string>
     <string name="update_notification_downloading">Downloading the update</string>
     <string name="update_notification_progress">%1$d%% — downloading; if it stops, it resumes where it left off</string>
