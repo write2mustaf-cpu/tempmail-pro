@@ -14,6 +14,7 @@ import java.security.MessageDigest
  */
 internal object UpdateDownloader {
     private const val MAX_ATTEMPTS = 3
+    private const val RANGE_NOT_SATISFIABLE = 416
     private const val BUFFER = 64 * 1024
 
     class Progress(
@@ -44,15 +45,23 @@ internal object UpdateDownloader {
         info: UpdateInfo,
         onProgress: (Progress) -> Unit,
         isCancelled: () -> Boolean = { false },
+    ): Outcome = fetch(file(context, info), info, onProgress, isCancelled)
+
+    /** The same transfer into an explicit destination, so it can be exercised without a device cache. */
+    fun fetch(
+        target: File,
+        info: UpdateInfo,
+        onProgress: (Progress) -> Unit,
+        isCancelled: () -> Boolean = { false },
     ): Outcome {
-        val target = file(context, info)
         var last: Throwable? = null
         repeat(MAX_ATTEMPTS) { attempt ->
             try {
                 if (target.length() != info.sizeBytes) transfer(info, target, onProgress, isCancelled)
                 if (isCancelled()) return Outcome.Failed(InterruptedException("cancelled"))
-                if (target.length() != info.sizeBytes) throw ApiException(416, "size mismatch")
+                if (target.length() != info.sizeBytes) throw ApiException(RANGE_NOT_SATISFIABLE, "size mismatch")
                 if (!digestMatches(target, info.sha256)) {
+                    // a partial write or a replaced asset is only cured by starting over, so the retry is clean
                     target.delete()
                     throw ApiException(422, "digest mismatch")
                 }
@@ -60,7 +69,6 @@ internal object UpdateDownloader {
             } catch (t: Throwable) {
                 last = t
                 if (isCancelled()) return Outcome.Failed(t)
-                if (t is ApiException && t.status == 422) return Outcome.Failed(t)
                 Thread.sleep(600L * (attempt + 1))
             }
         }
@@ -78,7 +86,7 @@ internal object UpdateDownloader {
         if (fetched !is Outcome.Ready) return fetched
         if (signatureMatches(context, fetched.file)) return fetched
         fetched.file.delete()
-        return Outcome.Failed(ApiException(422, "signature mismatch"))
+        return Outcome.Failed(ApiException(423, "signature mismatch"))
     }
 
     private fun transfer(
@@ -86,8 +94,12 @@ internal object UpdateDownloader {
         target: File,
         onProgress: (Progress) -> Unit,
         isCancelled: () -> Boolean,
+        restart: Boolean = false,
     ) {
-        val existing = if (target.exists()) target.length() else 0L
+        val left = if (!restart && target.exists()) target.length() else 0L
+        // an offset at or past the expected size makes the server answer 416 and would block every retry
+        val existing = if (left >= info.sizeBytes) 0L else left
+        if (existing == 0L && target.exists()) target.delete()
         val connection = URL(info.apkUrl).openConnection() as HttpURLConnection
         connection.connectTimeout = 15_000
         connection.readTimeout = 30_000
@@ -96,6 +108,10 @@ internal object UpdateDownloader {
         if (existing > 0) connection.setRequestProperty("Range", "bytes=$existing-")
         try {
             val status = connection.responseCode
+            if (status == RANGE_NOT_SATISFIABLE && !restart) {
+                target.delete()
+                return transfer(info, target, onProgress, isCancelled, restart = true)
+            }
             val resuming = status == HttpURLConnection.HTTP_PARTIAL
             if (status != HttpURLConnection.HTTP_OK && !resuming) throw ApiException(status, "apk")
             val total = if (resuming) existing + connection.contentLengthLong else info.sizeBytes

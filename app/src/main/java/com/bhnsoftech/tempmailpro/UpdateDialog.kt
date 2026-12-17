@@ -1,6 +1,7 @@
 package com.bhnsoftech.tempmailpro
 
 import android.content.Context
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
@@ -8,6 +9,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.net.toUri
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
@@ -28,6 +30,7 @@ internal class UpdateDialog(
     private val main = Handler(Looper.getMainLooper())
     private val cancelled = AtomicBoolean(false)
     private var dialog: android.app.Dialog? = null
+    private var manualButton: MaterialButton? = null
 
     fun show() {
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_update, null)
@@ -36,6 +39,7 @@ internal class UpdateDialog(
         val status = view.findViewById<TextView>(R.id.updateStatus)
         val nowButton = view.findViewById<MaterialButton>(R.id.updateNow)
         val laterButton = view.findViewById<MaterialButton>(R.id.updateLater)
+        manualButton = view.findViewById(R.id.updateManual)
 
         view.findViewById<TextView>(R.id.updateVersion).text =
             context.getString(
@@ -61,6 +65,7 @@ internal class UpdateDialog(
             io.shutdownNow()
         }
 
+        manualButton?.setOnClickListener { openReleasePage() }
         laterButton.setOnClickListener {
             onLater()
             dialog?.dismiss()
@@ -136,19 +141,25 @@ internal class UpdateDialog(
                                 R.string.update_failed,
                                 failureLabel(outcome.error),
                             )
+                        manualButton?.visibility = View.VISIBLE
                     }
                 }
             }
         }
     }
 
-    private fun failureLabel(error: Throwable): String =
-        when (Failures.kind(error)) {
-            FailureKind.OFFLINE -> context.getString(R.string.error_network)
-            FailureKind.THROTTLED -> context.getString(R.string.error_rate_limited_seconds, RateLimit.seconds(error))
-            FailureKind.GONE -> context.getString(R.string.update_failed_missing)
-            else -> context.getString(R.string.error_generic)
-        }
+    private fun failureLabel(error: Throwable): String {
+        val failure = UpdateFailures.of(error)
+        return failure.arg?.let { context.getString(failure.res, it) } ?: context.getString(failure.res)
+    }
+
+    private fun openReleasePage() {
+        val intent =
+            Intent(Intent.ACTION_VIEW, UpdateApi.RELEASE_PAGE_URL.toUri())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
+            .onFailure { Toast.makeText(context, R.string.update_failed_open_page, Toast.LENGTH_SHORT).show() }
+    }
 
     private fun install(
         file: java.io.File,

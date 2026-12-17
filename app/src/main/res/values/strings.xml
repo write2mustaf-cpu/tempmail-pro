@@ -229,6 +229,13 @@
     <string name="update_failed">Download failed: %1$s</string>
     <string name="update_failed_missing">The file is no longer on the server</string>
     <string name="update_failed_install">Could not open the installer</string>
+    <string name="update_failed_incomplete">The download finished at the wrong size. Try again.</string>
+    <string name="update_failed_corrupt">The file arrived corrupted and failed its checksum. Try again.</string>
+    <string name="update_failed_signature">This package is signed with a different key than your installed copy, so Android will not accept it. Install it manually from the release page.</string>
+    <string name="update_failed_http">The server refused the download (code %1$s)</string>
+    <string name="update_failed_unknown">Something unexpected happened while downloading. Try again, or download from the release page.</string>
+    <string name="update_open_release_page">Open the release page</string>
+    <string name="update_failed_open_page">No browser is available to open the page</string>
     <string name="updates_title">Updates</string>
     <string name="updates_subtitle">Stay on the newest build — checks run in the background.</string>
     <string name="updates_status_unknown">Not checked yet</string>

@@ -8,6 +8,9 @@ internal object UpdateApi {
     const val MANIFEST_URL =
         "https://github.com/write2mustaf-cpu/tempmail-pro/releases/latest/download/version.json"
 
+    /** Where a user goes when the in-app download cannot finish, so a failure never leaves them stuck. */
+    const val RELEASE_PAGE_URL = "https://github.com/write2mustaf-cpu/tempmail-pro/releases/latest"
+
     fun manifest(url: String = MANIFEST_URL): UpdateInfo? {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 15_000

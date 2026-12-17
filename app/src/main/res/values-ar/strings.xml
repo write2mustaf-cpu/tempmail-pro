@@ -241,6 +241,13 @@
     <string name="update_failed">تعذّر التنزيل: %1$s</string>
     <string name="update_failed_missing">الملف لم يعد موجوداً على الخادم</string>
     <string name="update_failed_install">تعذّر فتح المثبّت</string>
+    <string name="update_failed_incomplete">اكتمل التنزيل بحجم غير مطابق، أعد المحاولة</string>
+    <string name="update_failed_corrupt">وصل الملف تالفًا ولم يجتز التحقق من البصمة، أعد المحاولة</string>
+    <string name="update_failed_signature">هذه الحزمة موقّعة بمفتاح مختلف عن نسختك المثبَّتة، فلن يقبلها أندرويد. نزّلها يدويًا من صفحة الإصدار.</string>
+    <string name="update_failed_http">رفض الخادم التنزيل (الرمز %1$s)</string>
+    <string name="update_failed_unknown">حدث خطأ غير متوقع أثناء التنزيل. أعد المحاولة، أو نزّل من صفحة الإصدار.</string>
+    <string name="update_open_release_page">فتح صفحة الإصدار</string>
+    <string name="update_failed_open_page">لا يوجد متصفح لفتح الصفحة</string>
     <string name="updates_title">التحديثات</string>
     <string name="updates_subtitle">ابقَ على أحدث نسخة — الفحص يجري تلقائيًا في الخلفية.</string>
     <string name="updates_status_unknown">لم يُفحص بعد</string>

@@ -235,6 +235,13 @@
     <string name="update_failed">Не удалось загрузить: %1$s</string>
     <string name="update_failed_missing">Файла больше нет на сервере</string>
     <string name="update_failed_install">Не удалось открыть установщик</string>
+    <string name="update_failed_incomplete">Загрузка завершилась с неверным размером. Повторите попытку.</string>
+    <string name="update_failed_corrupt">Файл повреждён и не прошёл проверку контрольной суммы. Повторите попытку.</string>
+    <string name="update_failed_signature">Пакет подписан другим ключом, чем установленная копия, поэтому Android его не примет. Установите вручную со страницы релиза.</string>
+    <string name="update_failed_http">Сервер отклонил загрузку (код %1$s)</string>
+    <string name="update_failed_unknown">При загрузке произошла непредвиденная ошибка. Повторите попытку или скачайте со страницы релиза.</string>
+    <string name="update_open_release_page">Открыть страницу релиза</string>
+    <string name="update_failed_open_page">Нет браузера, чтобы открыть страницу</string>
     <string name="updates_title">Обновления</string>
     <string name="updates_subtitle">Оставайтесь на свежей сборке — проверки идут в фоне.</string>
     <string name="updates_status_unknown">Ещё не проверялось</string>
