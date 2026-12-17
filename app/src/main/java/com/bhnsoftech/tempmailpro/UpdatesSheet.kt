@@ -54,10 +54,10 @@ class UpdatesSheet : BottomSheetDialogFragment() {
         ) { Toast.makeText(requireContext(), R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show() }
 
         if (arguments?.getBoolean(ARG_LINKS_ONLY) == true) {
-            view.findViewById<View>(R.id.updatesCheck).visibility = View.GONE
-            view.findViewById<View>(R.id.updatesResult).visibility = View.GONE
-            view.findViewById<View>(R.id.updatesInstalled).visibility = View.GONE
-            view.findViewById<View>(R.id.updatesLastCheck).visibility = View.GONE
+            checkButton.visibility = View.GONE
+            result.visibility = View.GONE
+            installed.visibility = View.GONE
+            lastCheck.visibility = View.GONE
         }
         checkButton.setOnClickListener { check(manual = true) }
         render()

@@ -4,7 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 
 /**
  * The official ways to reach the project, kept in one list so the update dialog and the settings section can never
@@ -68,7 +68,7 @@ internal object SupportLinks {
         }
 
     /** Tapping a card opens it: a browser for links, the mail app for addresses. Text values only copy. */
-    fun openIntent(entry: SupportEntry): Intent? = target(entry)?.let { Intent(it.action, Uri.parse(it.uri)) }
+    fun openIntent(entry: SupportEntry): Intent? = target(entry)?.let { Intent(it.action, it.uri.toUri()) }
 
     fun copy(
         context: Context,
