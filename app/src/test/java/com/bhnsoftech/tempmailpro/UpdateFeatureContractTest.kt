@@ -58,7 +58,7 @@ class UpdateFeatureContractTest {
         val sheet = src("src/main/java/com/bhnsoftech/tempmailpro/UpdatesSheet.kt")
         assertTrue(sheet.contains("R.id.updatesInstalled"))
         assertTrue(sheet.contains("R.id.updatesLastCheck"))
-        assertTrue(sheet.contains("R.id.updatesCheck"))
+        assertTrue("no button to press", !sheet.contains("R.id.updatesCheck"))
         assertTrue(sheet.contains("SupportLinksView.render"))
         assertTrue(src("src/main/java/com/bhnsoftech/tempmailpro/SupportLinksView.kt").contains("R.id.supportCopy"))
     }
@@ -158,12 +158,23 @@ class UpdateFeatureContractTest {
     }
 
     @Test
-    fun theSheetOffersToFinishOrForgetAHalfDownload() {
+    fun nothingAsksTheUserToStartAnUpdate() {
+        val sheet = src("src/main/java/com/bhnsoftech/tempmailpro/UpdatesSheet.kt")
+        assertTrue("the section never runs a check of its own", !sheet.contains("UpdateChecker.check"))
+        assertTrue("and never opens the dialog itself", !sheet.contains("UpdateDialog("))
+
+        val main = src("src/main/java/com/bhnsoftech/tempmailpro/MainActivity.kt")
+        assertTrue("the app checks when it opens", main.contains("UpdateChecker.check(this, prefs)"))
+        assertTrue("the dialog appears on its own", main.contains("UpdateDialog("))
+        assertTrue("a half download resumes on launch", main.contains("UpdateDownloads.resumeInterrupted(this)"))
+    }
+
+    @Test
+    fun theSheetReportsAHalfDownloadWithoutAskingAnything() {
         val sheet = src("src/main/java/com/bhnsoftech/tempmailpro/UpdatesSheet.kt")
         assertTrue(sheet.contains("R.id.updatesPendingBox"))
-        assertTrue(sheet.contains("R.string.updates_pending_line"))
-        assertTrue("resume reuses the launch path", sheet.contains("UpdateDownloads.resumeInterrupted(requireContext())"))
-        assertTrue("deleting drops the file and the marker", sheet.contains("discardPending(requireContext())"))
+        assertTrue("it says the transfer finishes by itself", sheet.contains("R.string.updates_pending_auto"))
+        assertTrue("and offers no action", !sheet.contains("setOnClickListener"))
     }
 
     @Test

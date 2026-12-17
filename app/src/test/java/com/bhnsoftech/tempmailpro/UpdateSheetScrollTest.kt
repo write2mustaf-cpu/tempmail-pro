@@ -79,7 +79,7 @@ class UpdateSheetScrollTest {
     }
 
     @Test
-    fun theCheckButtonStaysOnScreenWhileTheContentMoves() {
+    fun theSectionEndsWithLinksNotAButton() {
         val sheet = inflate(R.layout.sheet_updates)
         fillLog(sheet, 40)
         sheet.measure(
@@ -88,16 +88,17 @@ class UpdateSheetScrollTest {
         )
         sheet.layout(0, 0, sheet.measuredWidth, sheet.measuredHeight)
 
+        val buttons = mutableListOf<View>()
+
+        fun walk(view: View) {
+            if (view is android.widget.Button) buttons += view
+            if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i))
+        }
+        walk(sheet)
+
+        assertEquals("no update button anywhere in the section", 0, buttons.size)
         val scroll = sheet.findViewById<NestedScrollView>(R.id.updatesScroll)
-        val footer = sheet.findViewById<View>(R.id.updatesFooter)
-        val button = sheet.findViewById<View>(R.id.updatesCheck)
-
-        scroll.scrollTo(0, scroll.getChildAt(0).height)
-
-        assertEquals("the footer never moves", sheet.height, footer.bottom)
-        assertTrue("the scroll area ends above the footer", scroll.bottom <= footer.top)
-        assertTrue("the button sits inside the footer, below its top padding", button.top >= footer.paddingTop)
-        assertTrue("and the footer keeps it on screen", footer.top + button.bottom <= sheet.height)
+        assertEquals("the content fills the whole sheet", sheet.height, scroll.bottom)
     }
 
     @Test

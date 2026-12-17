@@ -18,7 +18,6 @@ import androidx.fragment.app.FragmentManager
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import java.text.DateFormat
 import java.util.Date
@@ -46,8 +45,8 @@ internal object UpdateSheetScroll {
 }
 
 /**
- * The settings section: what is installed, when it was last checked, a button that checks on demand, and the
- * official links — the same cards the update dialog shows.
+ * The settings section: what is installed, when it was last checked, and the official links. It reports; it never
+ * asks the user to press anything — the check runs when the app opens, and the update shows itself when there is one.
  */
 class UpdatesSheet : BottomSheetDialogFragment() {
     private lateinit var prefs: Prefs
@@ -56,16 +55,11 @@ class UpdatesSheet : BottomSheetDialogFragment() {
     private lateinit var installed: TextView
     private lateinit var lastCheck: TextView
     private lateinit var status: TextView
-    private lateinit var checkButton: MaterialButton
-    private lateinit var progress: View
     private lateinit var pendingBox: View
     private lateinit var pendingText: TextView
-    private lateinit var resumeButton: MaterialButton
-    private lateinit var deleteButton: MaterialButton
     private lateinit var logTitle: View
     private lateinit var log: TextView
     private lateinit var scroll: NestedScrollView
-    private lateinit var footer: View
 
     override fun getTheme(): Int = R.style.ThemeOverlay_TempMailPro_BottomSheet
 
@@ -83,17 +77,12 @@ class UpdatesSheet : BottomSheetDialogFragment() {
         installed = view.findViewById(R.id.updatesInstalled)
         lastCheck = view.findViewById(R.id.updatesLastCheck)
         status = view.findViewById(R.id.updatesStatus)
-        checkButton = view.findViewById(R.id.updatesCheck)
-        progress = view.findViewById(R.id.updatesProgress)
         pendingBox = view.findViewById(R.id.updatesPendingBox)
         pendingText = view.findViewById(R.id.updatesPendingText)
-        resumeButton = view.findViewById(R.id.updatesResume)
-        deleteButton = view.findViewById(R.id.updatesDelete)
         logTitle = view.findViewById(R.id.updatesLogTitle)
         log = view.findViewById(R.id.updatesLog)
         scroll = view.findViewById(R.id.updatesScroll)
-        footer = view.findViewById(R.id.updatesFooter)
-        keepFooterAboveSystemBars()
+        keepContentAboveSystemBars()
         SupportLinksView.render(
             requireContext(),
             view.findViewById<LinearLayout>(R.id.supportLinks),
@@ -101,14 +90,10 @@ class UpdatesSheet : BottomSheetDialogFragment() {
         ) { Toast.makeText(requireContext(), R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show() }
 
         if (arguments?.getBoolean(ARG_LINKS_ONLY) == true) {
-            footer.visibility = View.GONE
             status.visibility = View.GONE
             installed.visibility = View.GONE
             lastCheck.visibility = View.GONE
         }
-        checkButton.setOnClickListener { check(manual = true) }
-        resumeButton.setOnClickListener { resume() }
-        deleteButton.setOnClickListener { discard() }
         render()
         renderPending()
         renderLog()
@@ -120,9 +105,9 @@ class UpdatesSheet : BottomSheetDialogFragment() {
         UpdateSheetScroll.bind(behavior, scroll)
     }
 
-    private fun keepFooterAboveSystemBars() {
-        val base = resources.getDimensionPixelSize(R.dimen.space_gap)
-        ViewCompat.setOnApplyWindowInsetsListener(footer) { view, insets ->
+    private fun keepContentAboveSystemBars() {
+        val base = scroll.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
             view.updatePadding(bottom = base + insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom)
             insets
         }
@@ -224,7 +209,7 @@ class UpdatesSheet : BottomSheetDialogFragment() {
             UpdateAttempt.Result.CANCELLED -> R.string.updates_log_cancelled
         }
 
-    /** A file left half downloaded is worth showing: the user can finish it or throw it away. */
+    /** A file left half downloaded is worth saying out loud: it finishes itself on the next launch. */
     private fun renderPending() {
         val pending = prefs.updatePending
         if (pending == null) {
@@ -242,51 +227,12 @@ class UpdatesSheet : BottomSheetDialogFragment() {
                 }
                 pendingText.text =
                     context.getString(
-                        R.string.updates_pending_line,
+                        R.string.updates_pending_auto,
                         pending.versionName,
                         ByteSize.format(size),
                         ByteSize.format(pending.sizeBytes),
                     )
                 pendingBox.visibility = View.VISIBLE
-            }
-        }
-    }
-
-    private fun resume() {
-        Toast.makeText(requireContext(), R.string.updates_pending_resumed, Toast.LENGTH_SHORT).show()
-        io.execute { UpdateDownloads.resumeInterrupted(requireContext()) }
-        dismissAllowingStateLoss()
-    }
-
-    private fun discard() {
-        io.execute {
-            discardPending(requireContext())
-            main.post {
-                if (!isAdded) return@post
-                Toast.makeText(requireContext(), R.string.updates_pending_deleted, Toast.LENGTH_SHORT).show()
-                renderPending()
-                renderLog()
-            }
-        }
-    }
-
-    private fun check(manual: Boolean) {
-        checkButton.isEnabled = false
-        progress.visibility = View.VISIBLE
-        io.execute {
-            val outcome = UpdateChecker.check(requireContext(), prefs)
-            main.post {
-                if (!isAdded) return@post
-                checkButton.isEnabled = true
-                progress.visibility = View.GONE
-                render()
-                renderPending()
-                when {
-                    outcome.newer -> UpdateDialog(requireContext(), outcome.info!!, outcome.mandatory).show()
-                    outcome.info == null ->
-                        Toast.makeText(requireContext(), R.string.update_result_failed, Toast.LENGTH_LONG).show()
-                    manual -> Toast.makeText(requireContext(), R.string.update_result_current, Toast.LENGTH_SHORT).show()
-                }
             }
         }
     }

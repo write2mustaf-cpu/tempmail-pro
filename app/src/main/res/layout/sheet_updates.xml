@@ -16,6 +16,7 @@
         android:layout_weight="1"
         android:clipToPadding="false"
         android:fillViewport="true"
+        android:paddingBottom="12dp"
         android:scrollbars="vertical">
 
         <LinearLayout
@@ -132,20 +133,6 @@
                             android:textAppearance="@style/TextAppearance.TempMailPro.Label"
                             android:textDirection="locale" />
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/updatesResume"
-                            style="@style/Widget.TempMailPro.Button.Pill.OnContainer"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="@string/updates_resume" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/updatesDelete"
-                            style="@style/Widget.TempMailPro.Button.Outlined"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/updates_delete_pending" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -202,29 +189,5 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <LinearLayout
-        android:id="@+id/updatesFooter"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="@dimen/space_screen"
-        android:paddingTop="8dp"
-        android:paddingBottom="12dp">
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
-            android:id="@+id/updatesProgress"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:indeterminate="true"
-            android:visibility="gone"
-            app:trackCornerRadius="4dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/updatesCheck"
-            style="@style/Widget.TempMailPro.Button.Pill.OnContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/update_check_now" />
-    </LinearLayout>
 </LinearLayout>

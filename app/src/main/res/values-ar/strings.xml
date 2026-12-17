@@ -262,6 +262,7 @@
     <string name="updates_version_value">%1$s (%2$d)</string>
     <string name="updates_last_check">آخر فحص: %1$s</string>
     <string name="updates_never">آخر فحص: لم يُفحص بعد</string>
+    <string name="updates_pending_auto">تنزيل %1$s توقف عند %2$s من %3$s — يُستأنف تلقائيًا عند فتح التطبيق</string>
     <string name="updates_log_title">آخر المحاولات</string>
     <string name="updates_log_line">%1$s · %2$s · %3$s</string>
     <string name="updates_log_started">بدأ</string>
@@ -270,14 +271,6 @@
     <string name="updates_log_failed">فشل</string>
     <string name="updates_log_failed_reason">فشل: %1$s</string>
     <string name="updates_log_cancelled">أُلغي</string>
-    <string name="updates_resume">استئناف التنزيل</string>
-    <string name="updates_delete_pending">حذف الملف الجزئي</string>
-    <string name="updates_pending_line">تنزيل متوقف: %1$s — %2$s من %3$s</string>
-    <string name="updates_pending_deleted">حُذف الملف الجزئي</string>
-    <string name="updates_pending_resumed">يستأنف في الخلفية</string>
-    <string name="update_check_now">التحقق من التحديثات</string>
-    <string name="update_result_current">أنت على أحدث إصدار.</string>
-    <string name="update_result_failed">تعذّر الوصول إلى خادم التحديثات. تحقق من اتصالك.</string>
     <string name="update_notification_title">تحديث جديد متوفر</string>
     <string name="update_notification_text">الإصدار %1$s جاهز للتنزيل. اضغط للتحديث.</string>
     <string name="update_channel_name">تحديثات التطبيق</string>

@@ -1,7 +1,6 @@
 package com.bhnsoftech.tempmailpro
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Document
@@ -81,12 +80,9 @@ class UpdateScrollContractTest {
     }
 
     @Test
-    fun theActionButtonNeverScrollsAway() {
-        val chain = ancestorsOf("sheet_updates.xml", "updatesCheck")
-        assertFalse(
-            "the check button must sit outside the scrolling area",
-            chain.any { it.tagName.endsWith("ScrollView") },
-        )
+    fun theSectionHasNoUpdateButton() {
+        val buttons = all(doc("sheet_updates.xml").documentElement).filter { it.tagName.endsWith("Button") }
+        assertEquals("the section only reports; the update shows itself", 0, buttons.size)
     }
 
     @Test
