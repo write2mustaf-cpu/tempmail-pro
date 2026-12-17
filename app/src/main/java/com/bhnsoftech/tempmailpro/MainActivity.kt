@@ -194,6 +194,7 @@ class MainActivity : AppCompatActivity() {
         MailWidget.update(this)
         applySwitchTo(intent)
         ensureAccount()
+        io.execute { UpdateDownloads.resumeInterrupted(this) }
         checkUpdatesOnOpen(intent?.getBooleanExtra(UpdateNotifications.EXTRA_CHECK_UPDATES, false) == true)
     }
 

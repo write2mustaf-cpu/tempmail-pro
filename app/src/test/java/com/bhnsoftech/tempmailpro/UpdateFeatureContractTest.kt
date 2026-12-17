@@ -149,4 +149,16 @@ class UpdateFeatureContractTest {
         assertTrue("a second caller must join the running download", downloads.contains(singleFlight))
         assertTrue("a verified file must not be fetched again", downloads.contains("readyFile(app, info)"))
     }
+
+    @Test
+    fun anInterruptedDownloadResumesOnTheNextLaunch() {
+        val main = src("src/main/java/com/bhnsoftech/tempmailpro/MainActivity.kt")
+        assertTrue(main.contains("UpdateDownloads.resumeInterrupted(this)"))
+
+        val downloads = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDownloads.kt")
+        val marked = "Prefs(app).updateDownloadVersion = info.versionCode"
+        val cleared = "if (state is State.Ready) Prefs(context).updateDownloadVersion = 0"
+        assertTrue("the marker is written when a run starts", downloads.contains(marked))
+        assertTrue("the marker is dropped once the file is verified", downloads.contains(cleared))
+    }
 }

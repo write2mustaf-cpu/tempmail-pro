@@ -61,18 +61,21 @@ internal object UpdateDownloads {
         if (state is State.Running && state.versionCode == info.versionCode) return
         if (state is State.Ready && state.versionCode == info.versionCode) return
         val app = context.applicationContext
+        Prefs(app).updateDownloadVersion = info.versionCode
         readyFile(app, info)?.let {
-            publish(State.Ready(info.versionCode, it))
+            publish(app, State.Ready(info.versionCode, it))
             return
         }
         cancelled.set(false)
-        publish(State.Running(info.versionCode, 0, info.sizeBytes))
+        publish(app, State.Running(info.versionCode, 0, info.sizeBytes))
         executor.execute { run(app, info) }
     }
 
-    fun cancel() {
+    fun cancel(context: Context) {
         cancelled.set(true)
-        publish(State.Idle)
+        val app = context.applicationContext
+        Prefs(app).updateDownloadVersion = 0
+        publish(app, State.Idle)
     }
 
     /** The service reads this instead of parceling the whole manifest entry through an Intent. */
@@ -96,7 +99,7 @@ internal object UpdateDownloads {
             UpdateDownloader.download(
                 app,
                 info,
-                onProgress = { publish(State.Running(info.versionCode, it.bytes, it.total)) },
+                onProgress = { publish(app, State.Running(info.versionCode, it.bytes, it.total)) },
                 isCancelled = { cancelled.get() },
             )
         val next =
@@ -105,11 +108,41 @@ internal object UpdateDownloads {
                 is UpdateDownloader.Outcome.Failed ->
                     if (cancelled.get()) State.Idle else State.Failed(info.versionCode, outcome.error)
             }
-        publish(next)
+        publish(app, next)
     }
 
-    private fun publish(state: State) {
+    /**
+     * Picks up a transfer the process did not finish: only a file that is still short of the published size counts,
+     * so a run that failed for a reason the downloader already cleaned up is not restarted on every launch.
+     */
+    fun resumeInterrupted(context: Context) {
+        val prefs = Prefs(context)
+        val version = prefs.updateDownloadVersion
+        if (version <= 0) return
+        val info = runCatching { UpdateApi.manifest() }.getOrNull()
+        if (info == null || info.versionCode != version) {
+            prefs.updateDownloadVersion = 0
+            return
+        }
+        if (!isPartialDownload(UpdateDownloader.file(context, info), info.sizeBytes)) {
+            prefs.updateDownloadVersion = 0
+            return
+        }
+        UpdateDownloadService.start(context, info)
+    }
+
+    private fun publish(
+        context: Context,
+        state: State,
+    ) {
         current = state
+        if (state is State.Ready) Prefs(context).updateDownloadVersion = 0
         main.post { listeners.forEach { it(state) } }
     }
 }
+
+/** Anything between nothing and the whole file is a transfer worth continuing. */
+internal fun isPartialDownload(
+    file: File,
+    size: Long,
+): Boolean = file.exists() && file.length() in 1 until size

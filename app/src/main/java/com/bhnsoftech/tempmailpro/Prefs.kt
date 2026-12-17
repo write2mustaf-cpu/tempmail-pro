@@ -132,6 +132,13 @@ class Prefs(
             sp.edit { putInt(KEY_UPDATE_SKIPPED, value) }
         }
 
+    /** The version whose download was started but not verified yet; 0 when nothing is pending. */
+    var updateDownloadVersion: Int
+        get() = sp.getInt(KEY_UPDATE_DOWNLOAD, 0)
+        set(value) {
+            sp.edit { putInt(KEY_UPDATE_DOWNLOAD, value) }
+        }
+
     var nightMode: Int
         get() = sp.getInt(KEY_NIGHT_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         set(value) {
@@ -231,6 +238,7 @@ class Prefs(
         const val KEY_UPDATE_CHECKED_AT = "update_checked_at"
         const val KEY_UPDATE_RESULT = "update_result"
         const val KEY_UPDATE_SKIPPED = "update_skipped_version"
+        const val KEY_UPDATE_DOWNLOAD = "update_download_version"
         const val KEY_DOMAIN_CACHE = "domain_cache"
         const val KEY_DOMAIN_CACHE_AT = "domain_cache_at"
     }

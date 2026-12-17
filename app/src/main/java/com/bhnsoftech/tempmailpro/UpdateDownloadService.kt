@@ -23,7 +23,7 @@ class UpdateDownloadService : Service() {
         startId: Int,
     ): Int {
         if (intent?.action == ACTION_CANCEL) {
-            UpdateDownloads.cancel()
+            UpdateDownloads.cancel(this)
             stopEverything()
             return START_NOT_STICKY
         }
