@@ -262,6 +262,14 @@
     <string name="updates_version_value">%1$s (%2$d)</string>
     <string name="updates_last_check">آخر فحص: %1$s</string>
     <string name="updates_never">آخر فحص: لم يُفحص بعد</string>
+    <string name="updates_log_title">آخر المحاولات</string>
+    <string name="updates_log_line">%1$s · %2$s · %3$s</string>
+    <string name="updates_log_started">بدأ</string>
+    <string name="updates_log_resumed">استُؤنف</string>
+    <string name="updates_log_ready">اكتمل وتحقّق</string>
+    <string name="updates_log_failed">فشل</string>
+    <string name="updates_log_failed_reason">فشل: %1$s</string>
+    <string name="updates_log_cancelled">أُلغي</string>
     <string name="updates_resume">استئناف التنزيل</string>
     <string name="updates_delete_pending">حذف الملف الجزئي</string>
     <string name="updates_pending_line">تنزيل متوقف: %1$s — %2$s من %3$s</string>

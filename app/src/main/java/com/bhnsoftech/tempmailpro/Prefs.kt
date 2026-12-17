@@ -132,6 +132,19 @@ class Prefs(
             sp.edit { putInt(KEY_UPDATE_SKIPPED, value) }
         }
 
+    /** The last few attempts, newest first, so the user can see what happened without guessing. */
+    var updateLog: List<UpdateAttempt>
+        get() =
+            sp
+                .getString(KEY_UPDATE_LOG, null)
+                ?.lineSequence()
+                ?.mapNotNull { UpdateAttempt.decode(it) }
+                ?.toList()
+                .orEmpty()
+        set(value) {
+            sp.edit { putString(KEY_UPDATE_LOG, value.joinToString("\n") { it.encode() }) }
+        }
+
     /** The transfer that was started but not verified yet; null when nothing is pending. */
     var updatePending: PendingDownload?
         get() = PendingDownload.decode(sp.getString(KEY_UPDATE_DOWNLOAD, null))
@@ -239,6 +252,7 @@ class Prefs(
         const val KEY_UPDATE_RESULT = "update_result"
         const val KEY_UPDATE_SKIPPED = "update_skipped_version"
         const val KEY_UPDATE_DOWNLOAD = "update_download_version"
+        const val KEY_UPDATE_LOG = "update_attempts"
         const val KEY_DOMAIN_CACHE = "domain_cache"
         const val KEY_DOMAIN_CACHE_AT = "domain_cache_at"
     }

@@ -159,9 +159,12 @@ class UpdateFeatureContractTest {
 
         val downloads = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDownloads.kt")
         val marked = "Prefs(app).updatePending = PendingDownload(info.versionCode, info.versionName, info.sizeBytes)"
-        val cleared = "if (state is State.Ready) Prefs(context).updatePending = null"
         assertTrue("the marker is written when a run starts", downloads.contains(marked))
-        assertTrue("the marker is dropped once the file is verified", downloads.contains(cleared))
+        val readyBranch = downloads.substringAfter("is State.Ready -> {").substringBefore("is State.Failed")
+        assertTrue(
+            "the marker is dropped once the file is verified",
+            readyBranch.contains("Prefs(context).updatePending = null"),
+        )
     }
 
     @Test
@@ -211,5 +214,19 @@ class UpdateFeatureContractTest {
         assertTrue("the signer is recomputed", dialog.contains("UpdateDownloader.signatureMatches(context, file)"))
         assertTrue("a failed check blocks the installer", dialog.contains("if (!digest || !signature) {"))
         assertTrue("the result is shown", dialog.contains("R.id.updateChecks"))
+    }
+
+    @Test
+    fun everyOutcomeOfATransferIsRemembered() {
+        val downloads = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDownloads.kt")
+        assertTrue(downloads.contains("UpdateAttempt.Result.STARTED"))
+        assertTrue(downloads.contains("UpdateAttempt.Result.RESUMED"))
+        assertTrue(downloads.contains("UpdateAttempt.Result.READY"))
+        assertTrue(downloads.contains("UpdateAttempt.Result.CANCELLED"))
+        assertTrue("failures keep their reason", downloads.contains("failure.reason.name"))
+
+        val sheet = src("src/main/java/com/bhnsoftech/tempmailpro/UpdatesSheet.kt")
+        assertTrue("the history is rendered", sheet.contains("R.id.updatesLog"))
+        assertTrue("a stored reason is translated, not reflected", !sheet.contains("getIdentifier("))
     }
 }

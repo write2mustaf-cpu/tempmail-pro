@@ -27,11 +27,13 @@ internal object UpdateDownloads {
 
         data class Ready(
             val versionCode: Int,
+            val versionName: String,
             val file: File,
         ) : State
 
         data class Failed(
             val versionCode: Int,
+            val versionName: String,
             val error: Throwable,
         ) : State
     }
@@ -62,8 +64,9 @@ internal object UpdateDownloads {
         if (state is State.Ready && state.versionCode == info.versionCode) return
         val app = context.applicationContext
         Prefs(app).updatePending = PendingDownload(info.versionCode, info.versionName, info.sizeBytes)
+        record(app, info.versionName, UpdateAttempt.Result.STARTED)
         readyFile(app, info)?.let {
-            publish(app, State.Ready(info.versionCode, it))
+            publish(app, State.Ready(info.versionCode, info.versionName, it))
             return
         }
         cancelled.set(false)
@@ -74,6 +77,7 @@ internal object UpdateDownloads {
     fun cancel(context: Context) {
         cancelled.set(true)
         val app = context.applicationContext
+        pending?.versionName?.let { record(app, it, UpdateAttempt.Result.CANCELLED) }
         Prefs(app).updatePending = null
         publish(app, State.Idle)
     }
@@ -104,9 +108,9 @@ internal object UpdateDownloads {
             )
         val next =
             when (outcome) {
-                is UpdateDownloader.Outcome.Ready -> State.Ready(info.versionCode, outcome.file)
+                is UpdateDownloader.Outcome.Ready -> State.Ready(info.versionCode, info.versionName, outcome.file)
                 is UpdateDownloader.Outcome.Failed ->
-                    if (cancelled.get()) State.Idle else State.Failed(info.versionCode, outcome.error)
+                    if (cancelled.get()) State.Idle else State.Failed(info.versionCode, info.versionName, outcome.error)
             }
         publish(app, next)
     }
@@ -129,7 +133,37 @@ internal object UpdateDownloads {
             prefs.updatePending = null
             return
         }
+        record(context, info.versionName, UpdateAttempt.Result.RESUMED)
         UpdateDownloadService.start(context, info)
+    }
+
+    /** The reason is stored as the resource name it was shown with, so the history reads the same as the dialog. */
+    private fun recordFailure(
+        context: Context,
+        state: State.Failed,
+    ) {
+        val failure = UpdateFailures.of(state.error)
+        val prefs = Prefs(context)
+        val entry =
+            UpdateAttempt(
+                System.currentTimeMillis(),
+                state.versionName,
+                UpdateAttempt.Result.FAILED,
+                failure.reason.name,
+                failure.arg,
+            )
+        prefs.updateLog = UpdateAttempt.append(prefs.updateLog, entry)
+    }
+
+    private fun record(
+        context: Context,
+        versionName: String,
+        result: UpdateAttempt.Result,
+    ) {
+        if (versionName.isBlank()) return
+        val prefs = Prefs(context)
+        val entry = UpdateAttempt(System.currentTimeMillis(), versionName, result)
+        prefs.updateLog = UpdateAttempt.append(prefs.updateLog, entry)
     }
 
     /** Frees the cache of builds that can no longer be installed; the newest file is kept for a pending install. */
@@ -144,7 +178,14 @@ internal object UpdateDownloads {
         state: State,
     ) {
         current = state
-        if (state is State.Ready) Prefs(context).updatePending = null
+        when (state) {
+            is State.Ready -> {
+                Prefs(context).updatePending = null
+                record(context, state.versionName, UpdateAttempt.Result.READY)
+            }
+            is State.Failed -> recordFailure(context, state)
+            else -> Unit
+        }
         main.post { listeners.forEach { it(state) } }
     }
 }

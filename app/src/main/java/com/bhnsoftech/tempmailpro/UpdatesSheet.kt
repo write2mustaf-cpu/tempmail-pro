@@ -36,6 +36,8 @@ class UpdatesSheet : BottomSheetDialogFragment() {
     private lateinit var pendingText: TextView
     private lateinit var resumeButton: MaterialButton
     private lateinit var deleteButton: MaterialButton
+    private lateinit var logTitle: View
+    private lateinit var log: TextView
 
     override fun getTheme(): Int = R.style.ThemeOverlay_TempMailPro_BottomSheet
 
@@ -59,6 +61,8 @@ class UpdatesSheet : BottomSheetDialogFragment() {
         pendingText = view.findViewById(R.id.updatesPendingText)
         resumeButton = view.findViewById(R.id.updatesResume)
         deleteButton = view.findViewById(R.id.updatesDelete)
+        logTitle = view.findViewById(R.id.updatesLogTitle)
+        log = view.findViewById(R.id.updatesLog)
         SupportLinksView.render(
             requireContext(),
             view.findViewById<LinearLayout>(R.id.supportLinks),
@@ -76,6 +80,7 @@ class UpdatesSheet : BottomSheetDialogFragment() {
         deleteButton.setOnClickListener { discard() }
         render()
         renderPending()
+        renderLog()
     }
 
     override fun onDestroyView() {
@@ -123,6 +128,57 @@ class UpdatesSheet : BottomSheetDialogFragment() {
         status.setTextColor(MaterialColors.getColor(status, foreground))
     }
 
+    /** Five lines are enough to answer "what happened last time" without turning the sheet into a log viewer. */
+    private fun renderLog() {
+        val attempts = prefs.updateLog
+        if (attempts.isEmpty()) {
+            logTitle.visibility = View.GONE
+            log.visibility = View.GONE
+            return
+        }
+        val format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+        log.text =
+            attempts.joinToString("\n") { attempt ->
+                requireContext().getString(
+                    R.string.updates_log_line,
+                    attempt.version,
+                    format.format(Date(attempt.at)),
+                    reason(attempt) ?: requireContext().getString(label(attempt.result)),
+                )
+            }
+        logTitle.visibility = View.VISIBLE
+        log.visibility = View.VISIBLE
+    }
+
+    private fun reason(attempt: UpdateAttempt): String? {
+        if (attempt.result != UpdateAttempt.Result.FAILED) return null
+        val reason = UpdateReason.entries.firstOrNull { it.name == attempt.detail } ?: return null
+        val res = reasonRes(reason)
+        val text = attempt.detailArg?.let { requireContext().getString(res, it) } ?: requireContext().getString(res)
+        return requireContext().getString(R.string.updates_log_failed_reason, text)
+    }
+
+    private fun reasonRes(reason: UpdateReason): Int =
+        when (reason) {
+            UpdateReason.SIGNATURE -> R.string.update_failed_signature
+            UpdateReason.CORRUPT -> R.string.update_failed_corrupt
+            UpdateReason.INCOMPLETE -> R.string.update_failed_incomplete
+            UpdateReason.RATE_LIMIT -> R.string.error_rate_limited_seconds
+            UpdateReason.MISSING -> R.string.update_failed_missing
+            UpdateReason.HTTP -> R.string.update_failed_http
+            UpdateReason.OFFLINE -> R.string.error_network
+            UpdateReason.UNKNOWN -> R.string.update_failed_unknown
+        }
+
+    private fun label(result: UpdateAttempt.Result): Int =
+        when (result) {
+            UpdateAttempt.Result.STARTED -> R.string.updates_log_started
+            UpdateAttempt.Result.RESUMED -> R.string.updates_log_resumed
+            UpdateAttempt.Result.READY -> R.string.updates_log_ready
+            UpdateAttempt.Result.FAILED -> R.string.updates_log_failed
+            UpdateAttempt.Result.CANCELLED -> R.string.updates_log_cancelled
+        }
+
     /** A file left half downloaded is worth showing: the user can finish it or throw it away. */
     private fun renderPending() {
         val pending = prefs.updatePending
@@ -164,6 +220,7 @@ class UpdatesSheet : BottomSheetDialogFragment() {
                 if (!isAdded) return@post
                 Toast.makeText(requireContext(), R.string.updates_pending_deleted, Toast.LENGTH_SHORT).show()
                 renderPending()
+                renderLog()
             }
         }
     }

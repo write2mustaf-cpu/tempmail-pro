@@ -250,6 +250,14 @@
     <string name="updates_version_value">%1$s (%2$d)</string>
     <string name="updates_last_check">Last check: %1$s</string>
     <string name="updates_never">Last check: never</string>
+    <string name="updates_log_title">Recent attempts</string>
+    <string name="updates_log_line">%1$s · %2$s · %3$s</string>
+    <string name="updates_log_started">started</string>
+    <string name="updates_log_resumed">resumed</string>
+    <string name="updates_log_ready">verified</string>
+    <string name="updates_log_failed">failed</string>
+    <string name="updates_log_failed_reason">failed: %1$s</string>
+    <string name="updates_log_cancelled">cancelled</string>
     <string name="updates_resume">Resume download</string>
     <string name="updates_delete_pending">Delete the partial file</string>
     <string name="updates_pending_line">Interrupted download: %1$s — %2$s of %3$s</string>

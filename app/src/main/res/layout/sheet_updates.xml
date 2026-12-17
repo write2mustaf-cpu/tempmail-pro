@@ -154,6 +154,25 @@
         </com.google.android.material.card.MaterialCardView>
 
         <TextView
+            android:id="@+id/updatesLogTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="@string/updates_log_title"
+            android:textAppearance="@style/TextAppearance.TempMailPro.Subject"
+            android:textDirection="locale"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/updatesLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textAppearance="@style/TextAppearance.TempMailPro.Label"
+            android:textDirection="locale"
+            android:visibility="gone" />
+
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"

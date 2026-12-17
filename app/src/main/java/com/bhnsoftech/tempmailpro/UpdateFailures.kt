@@ -1,9 +1,13 @@
 package com.bhnsoftech.tempmailpro
 
+/** The stable name of a failure, so it can be stored and read back in any language. */
+internal enum class UpdateReason { SIGNATURE, CORRUPT, INCOMPLETE, RATE_LIMIT, MISSING, HTTP, OFFLINE, UNKNOWN }
+
 /** A message the update dialog can show as-is: a string resource, plus the one value it may need. */
 internal data class UpdateFailure(
     val res: Int,
     val arg: String? = null,
+    val reason: UpdateReason = UpdateReason.UNKNOWN,
 )
 
 /**
@@ -18,14 +22,24 @@ internal object UpdateFailures {
 
     fun of(error: Throwable): UpdateFailure =
         when {
-            error is ApiException && error.status == FOREIGN_KEY -> UpdateFailure(R.string.update_failed_signature)
-            error is ApiException && error.status == CORRUPT -> UpdateFailure(R.string.update_failed_corrupt)
-            error is ApiException && error.status == INCOMPLETE -> UpdateFailure(R.string.update_failed_incomplete)
+            error is ApiException && error.status == FOREIGN_KEY ->
+                UpdateFailure(R.string.update_failed_signature, reason = UpdateReason.SIGNATURE)
+            error is ApiException && error.status == CORRUPT ->
+                UpdateFailure(R.string.update_failed_corrupt, reason = UpdateReason.CORRUPT)
+            error is ApiException && error.status == INCOMPLETE ->
+                UpdateFailure(R.string.update_failed_incomplete, reason = UpdateReason.INCOMPLETE)
             RateLimit.isThrottled(error) ->
-                UpdateFailure(R.string.error_rate_limited_seconds, RateLimit.seconds(error).toString())
-            error is ApiException && error.status == 404 -> UpdateFailure(R.string.update_failed_missing)
-            error is ApiException -> UpdateFailure(R.string.update_failed_http, error.status.toString())
-            Failures.kind(error) == FailureKind.OFFLINE -> UpdateFailure(R.string.error_network)
+                UpdateFailure(
+                    R.string.error_rate_limited_seconds,
+                    RateLimit.seconds(error).toString(),
+                    UpdateReason.RATE_LIMIT,
+                )
+            error is ApiException && error.status == 404 ->
+                UpdateFailure(R.string.update_failed_missing, reason = UpdateReason.MISSING)
+            error is ApiException ->
+                UpdateFailure(R.string.update_failed_http, error.status.toString(), UpdateReason.HTTP)
+            Failures.kind(error) == FailureKind.OFFLINE ->
+                UpdateFailure(R.string.error_network, reason = UpdateReason.OFFLINE)
             else -> UpdateFailure(R.string.update_failed_unknown)
         }
 }

@@ -256,6 +256,14 @@
     <string name="updates_version_value">%1$s (%2$d)</string>
     <string name="updates_last_check">Последняя проверка: %1$s</string>
     <string name="updates_never">Последняя проверка: ещё не было</string>
+    <string name="updates_log_title">Последние попытки</string>
+    <string name="updates_log_line">%1$s · %2$s · %3$s</string>
+    <string name="updates_log_started">начата</string>
+    <string name="updates_log_resumed">продолжена</string>
+    <string name="updates_log_ready">проверена</string>
+    <string name="updates_log_failed">ошибка</string>
+    <string name="updates_log_failed_reason">ошибка: %1$s</string>
+    <string name="updates_log_cancelled">отменена</string>
     <string name="updates_resume">Продолжить загрузку</string>
     <string name="updates_delete_pending">Удалить частичный файл</string>
     <string name="updates_pending_line">Загрузка прервана: %1$s — %2$s из %3$s</string>
