@@ -120,6 +120,8 @@ internal object UpdateDownloads {
         val pending = prefs.updatePending ?: return
         val info = runCatching { UpdateApi.manifest() }.getOrNull()
         if (info == null || info.versionCode != pending.versionCode) {
+            // the published version moved on: the bytes on disk belong to a build nobody will be offered again
+            runCatching { UpdateDownloader.file(context, pending.versionName).delete() }
             prefs.updatePending = null
             return
         }
@@ -128,6 +130,13 @@ internal object UpdateDownloads {
             return
         }
         UpdateDownloadService.start(context, info)
+    }
+
+    /** Frees the cache of builds that can no longer be installed; the newest file is kept for a pending install. */
+    fun sweep(context: Context) {
+        if (current is State.Running) return
+        val dir = File(context.cacheDir, "update")
+        staleUpdateFiles(dir, Prefs(context).updatePending?.versionName).forEach { runCatching { it.delete() } }
     }
 
     private fun publish(
@@ -162,6 +171,7 @@ internal fun retryPending(context: Context): Boolean {
     val pending = Prefs(context).updatePending ?: return false
     val info = runCatching { UpdateApi.manifest() }.getOrNull() ?: return false
     if (info.versionCode != pending.versionCode) {
+        runCatching { UpdateDownloader.file(context, pending.versionName).delete() }
         Prefs(context).updatePending = null
         return false
     }
@@ -169,4 +179,19 @@ internal fun retryPending(context: Context): Boolean {
     if (!isPartialDownload(file, info.sizeBytes)) runCatching { file.delete() }
     UpdateDownloadService.start(context, info)
     return true
+}
+
+/**
+ * Every cached build except the newest one and the pending one. The newest is the file a "ready to install"
+ * notification may still be pointing at, so it survives even after its marker is gone.
+ */
+internal fun staleUpdateFiles(
+    dir: File,
+    pendingName: String?,
+): List<File> {
+    val files = dir.listFiles { file -> file.isFile && file.name.endsWith(".apk") }?.toList().orEmpty()
+    if (files.size <= 1) return emptyList()
+    val newest = files.maxByOrNull { it.lastModified() } ?: return emptyList()
+    val keep = "TempMailPro-$pendingName.apk"
+    return files.filter { it != newest && it.name != keep }
 }

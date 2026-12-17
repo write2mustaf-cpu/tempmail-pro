@@ -189,4 +189,15 @@ class UpdateFeatureContractTest {
         assertTrue(notifications.contains("const val STALLED_ID = 4204"))
         assertTrue("clearing drops all three", notifications.contains("manager.cancel(STALLED_ID)"))
     }
+
+    @Test
+    fun theCacheIsSweptOnLaunchAndOnAVersionChange() {
+        val main = src("src/main/java/com/bhnsoftech/tempmailpro/MainActivity.kt")
+        assertTrue("launch sweeps first", main.contains("UpdateDownloads.sweep(this)"))
+
+        val downloads = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDownloads.kt")
+        assertTrue("a running transfer is never swept", downloads.contains("if (current is State.Running) return"))
+        val orphan = "UpdateDownloader.file(context, pending.versionName).delete()"
+        assertTrue("the orphan of a replaced version is deleted", downloads.contains(orphan))
+    }
 }
