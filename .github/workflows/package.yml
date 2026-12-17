@@ -137,9 +137,11 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     steps:
+      # The tests run on the released tag, but the packaging files are infrastructure and live on the default
+      # branch — a tag cut before this workflow existed has no Dockerfile.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.verify.outputs.tag }}
+          ref: ${{ github.event.repository.default_branch }}
 
       - uses: actions/download-artifact@v4
         with:
