@@ -20,8 +20,8 @@ android {
         applicationId "com.bhnsoftech.tempmailpro"
         minSdk 26
         targetSdk 36
-        versionCode 46
-        versionName "1.6.29"
+        versionCode 47
+        versionName "1.6.30"
         resourceConfigurations += ["en", "ar", "ru"]
         // The on-device translation engine ships as native code; x86 images are not worth 37 MB.
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
@@ -66,6 +66,11 @@ android {
         lintConfig file("lint.xml")
     }
 
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+        }
+    }
 }
 
 dependencies {
@@ -82,4 +87,7 @@ dependencies {
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
+    // The scroll behaviour of the updates section needs a real measure, layout and scroll pass on a small screen.
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation 'androidx.test:core:1.6.1'
 }

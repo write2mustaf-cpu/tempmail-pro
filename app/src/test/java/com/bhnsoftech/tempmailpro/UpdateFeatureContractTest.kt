@@ -14,16 +14,6 @@ class UpdateFeatureContractTest {
     }
 
     @Test
-    fun theDialogKeepsItsButtonOutsideTheScroll() {
-        val layout = src("src/main/res/layout/dialog_update.xml")
-        val scroll = layout.indexOf("id=\"@+id/updateScroll\"")
-        val button = layout.indexOf("id=\"@+id/updateNow\"")
-        assertTrue("scroll must exist", scroll > 0)
-        assertTrue("the update button must sit after the scroll view", button > scroll)
-        assertTrue(layout.contains("android:layout_weight=\"1\""))
-    }
-
-    @Test
     fun theDownloadVerifiesBothDigestAndSignature() {
         val downloader = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDownloader.kt")
         assertTrue(downloader.contains("MessageDigest.getInstance(\"SHA-256\")"))

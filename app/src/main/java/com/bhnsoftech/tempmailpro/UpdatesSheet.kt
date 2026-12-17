@@ -10,7 +10,13 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.FragmentManager
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
@@ -18,6 +24,26 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.concurrent.Executors
 import com.google.android.material.R as MaterialR
+
+/**
+ * The sheet opens at full height and drags away only from the top of the content. Anywhere else the drag belongs to
+ * the content, otherwise the sheet swallows the gesture that was meant to scroll back up.
+ */
+internal object UpdateSheetScroll {
+    fun bind(
+        behavior: BottomSheetBehavior<*>,
+        scroll: NestedScrollView,
+    ) {
+        behavior.isFitToContents = false
+        behavior.skipCollapsed = true
+        behavior.expandedOffset = 0
+        behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        behavior.isDraggable = !scroll.canScrollVertically(-1)
+        scroll.setOnScrollChangeListener { _, _, _, _, _ ->
+            behavior.isDraggable = !scroll.canScrollVertically(-1)
+        }
+    }
+}
 
 /**
  * The settings section: what is installed, when it was last checked, a button that checks on demand, and the
@@ -38,6 +64,8 @@ class UpdatesSheet : BottomSheetDialogFragment() {
     private lateinit var deleteButton: MaterialButton
     private lateinit var logTitle: View
     private lateinit var log: TextView
+    private lateinit var scroll: NestedScrollView
+    private lateinit var footer: View
 
     override fun getTheme(): Int = R.style.ThemeOverlay_TempMailPro_BottomSheet
 
@@ -63,6 +91,9 @@ class UpdatesSheet : BottomSheetDialogFragment() {
         deleteButton = view.findViewById(R.id.updatesDelete)
         logTitle = view.findViewById(R.id.updatesLogTitle)
         log = view.findViewById(R.id.updatesLog)
+        scroll = view.findViewById(R.id.updatesScroll)
+        footer = view.findViewById(R.id.updatesFooter)
+        keepFooterAboveSystemBars()
         SupportLinksView.render(
             requireContext(),
             view.findViewById<LinearLayout>(R.id.supportLinks),
@@ -70,7 +101,7 @@ class UpdatesSheet : BottomSheetDialogFragment() {
         ) { Toast.makeText(requireContext(), R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show() }
 
         if (arguments?.getBoolean(ARG_LINKS_ONLY) == true) {
-            checkButton.visibility = View.GONE
+            footer.visibility = View.GONE
             status.visibility = View.GONE
             installed.visibility = View.GONE
             lastCheck.visibility = View.GONE
@@ -81,6 +112,20 @@ class UpdatesSheet : BottomSheetDialogFragment() {
         render()
         renderPending()
         renderLog()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val behavior = (dialog as? BottomSheetDialog)?.behavior ?: return
+        UpdateSheetScroll.bind(behavior, scroll)
+    }
+
+    private fun keepFooterAboveSystemBars() {
+        val base = resources.getDimensionPixelSize(R.dimen.space_gap)
+        ViewCompat.setOnApplyWindowInsetsListener(footer) { view, insets ->
+            view.updatePadding(bottom = base + insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom)
+            insets
+        }
     }
 
     override fun onDestroyView() {
