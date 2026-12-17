@@ -20,6 +20,11 @@ on:
         required: false
         type: boolean
         default: false
+      republish:
+        description: "Rebuild and replace this version's image (use when the release assets were replaced)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -92,10 +97,22 @@ jobs:
           exit 1
 
       - name: Kotlin style
-        run: ./gradlew :app:ktlintCheck --no-daemon
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew :app:ktlintCheck --no-daemon; then exit 0; fi
+            echo "::warning::gradle attempt $attempt failed, retrying"
+            sleep 20
+          done
+          exit 1
 
       - name: Android lint
-        run: ./gradlew :app:lintDebug --no-daemon
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew :app:lintDebug --no-daemon; then exit 0; fi
+            echo "::warning::gradle attempt $attempt failed, retrying"
+            sleep 20
+          done
+          exit 1
 
       - name: Download the signed APK of this release
         env:
@@ -240,7 +257,10 @@ jobs:
         run: |
           set -euo pipefail
           image="${IMAGE,,}"
-          if docker buildx imagetools inspect "$image:$VERSION" >/dev/null 2>&1; then
+          if [ "${{ inputs.republish }}" = "true" ]; then
+            echo "::notice::republish requested; $image:$VERSION will be replaced."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          elif docker buildx imagetools inspect "$image:$VERSION" >/dev/null 2>&1; then
             echo "::notice::$image:$VERSION is already published; leaving it untouched."
             echo "published=false" >> "$GITHUB_OUTPUT"
           else
