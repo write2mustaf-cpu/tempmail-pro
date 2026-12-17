@@ -48,7 +48,16 @@ jobs:
           echo "platforms left:"; ls "$ANDROID_HOME/platforms"
 
       - name: Run Android Lint
-        run: ./gradlew :app:lintDebug --no-daemon --stacktrace
+        run: |
+          # Maven Central throttles shared runner IPs (HTTP 429) often enough that one attempt is not a signal.
+          for attempt in 1 2 3; do
+            if ./gradlew :app:lintDebug --no-daemon --stacktrace; then
+              exit 0
+            fi
+            echo "::warning::gradle attempt $attempt failed, retrying"
+            sleep 20
+          done
+          exit 1
 
       - name: Fail on any reported issue
         run: |
