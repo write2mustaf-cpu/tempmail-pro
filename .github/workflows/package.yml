@@ -15,6 +15,11 @@ on:
         description: "Release tag to package (leave empty for the latest release)"
         required: false
         type: string
+      update_latest:
+        description: "Also point the 'latest' tag at this version"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -242,7 +247,6 @@ jobs:
           set -euo pipefail
           image="${IMAGE,,}"
           tags=(-t "$image:$VERSION")
-          if [ "$EVENT" = "release" ]; then tags+=(-t "$image:latest"); fi
           docker buildx build \
             --platform linux/amd64,linux/arm64 \
             --build-arg "VERSION=$VERSION" \
@@ -254,6 +258,16 @@ jobs:
             --provenance=true \
             --sbom=true \
             --push .
+
+      # A moving pointer, moved on purpose: version tags never change, "latest" follows the newest release.
+      - name: Point latest at this version
+        if: github.event_name == 'release' || inputs.update_latest
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          image="${IMAGE,,}"
+          docker buildx imagetools create -t "$image:latest" "$image:$VERSION"
 
       - name: Summarise
         env:
