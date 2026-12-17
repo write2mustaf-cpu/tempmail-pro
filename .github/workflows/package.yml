@@ -106,6 +106,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          mkdir -p packaging/html
           apk=$(find asset -maxdepth 1 -name '*.apk' | head -1)
           signer=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$signer" verify --print-certs "$apk" | tee apksigner.txt
@@ -164,6 +165,7 @@ jobs:
           TAG: ${{ needs.verify.outputs.tag }}
         run: |
           set -euo pipefail
+          mkdir -p packaging/html
           apk=$(find asset -maxdepth 1 -name '*.apk' | head -1)
           name="TempMailPro-$VERSION.apk"
           install -m 0644 "$apk" "packaging/html/$name"
