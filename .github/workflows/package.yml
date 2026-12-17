@@ -288,9 +288,29 @@ jobs:
             --sbom=true \
             --push .
 
+      # A tag push is the usual way a release starts, so "latest" must follow it too — but only when the pushed
+      # tag really is the newest one, so re-pushing a historical tag cannot move the pointer backwards.
+      - name: Check whether this tag is the newest release
+        id: newest
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mine="${GITHUB_REF_NAME#v}"
+          published=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 30 --json tagName -q '.[].tagName' 2>/dev/null | sed 's/^v//' || true)
+          highest=$(printf '%s\n%s\n' "$mine" "$published" | sed '/^$/d' | sort -V | tail -1)
+          if [ "$highest" = "$mine" ]; then
+            echo "newest=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$GITHUB_REF_NAME is the newest release; latest will follow it."
+          else
+            echo "newest=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$GITHUB_REF_NAME is older than $highest; latest stays where it is."
+          fi
+
       # A moving pointer, moved on purpose: version tags never change, "latest" follows the newest release.
       - name: Point latest at this version
-        if: github.event_name == 'release' || inputs.update_latest
+        if: github.event_name == 'release' || inputs.update_latest || steps.newest.outputs.newest == 'true'
         env:
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
