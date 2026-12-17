@@ -36,7 +36,7 @@
 | ٣ | [لقطات الشاشة](#٣-لقطات-الشاشة--screenshots) | صور حقيقية من التطبيق مع شرح كل صورة |
 | ٤ | [التثبيت](#٤-التثبيت--installation) | خطوات التثبيت والتحديث على أندرويد |
 | ٥ | [المتطلبات](#٥-المتطلبات--requirements) | نظام التشغيل، الحجم، الأذونات |
-| ٦ | [التنزيلات](#٦-التنزيلات--download-center) | أحدث APK، كل الإصدارات، الأحجام، بصمات التحقق |
+| ٦ | [التنزيلات](#٦-التنزيلات--download-center) | أحدث APK، كل الإصدارات، الأحجام، بصمات التحقق، صورة GHCR |
 | ٧ | [الشفرة المصدرية](#٧-الشفرة-المصدرية--source-code) | هيكل المشروع والتقنيات |
 | ٨ | [البناء من المصدر](#٨-البناء-من-المصدر--build-instructions) | أوامر Gradle ونظام الفحص التلقائي |
 | ٩ | [الأسئلة الشائعة](#٩-الأسئلة-الشائعة--faq) | أجوبة عن أكثر ما يُسأل |
@@ -336,6 +336,50 @@ apksigner verify --print-certs TempMailPro-1.6.15.apk
 </details>
 
 <div dir="rtl">
+
+### الحزمة على GitHub Packages (GHCR)
+
+الإصدار متاح أيضًا كصورة حاوية على GitHub Packages — مفيدة للتحميل الآلي وللتأكد من أن الملف الذي تحصل عليه
+هو نفسه الملف الموقّع، بلا وسيط. الصورة لا تشغّل التطبيق (التطبيق يعمل على أندرويد فقط)؛ إنها ناقل موثوق
+للـ APK: nginx داخلها يقدّم الملف وبصمته وصفحة صغيرة تصفه.
+
+```bash
+# 1) التشغيل (amd64 أو arm64 — تُسحب النسخة المناسبة تلقائيًا)
+docker run --rm -p 8080:80 ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.15
+
+# 2) التحميل من الصورة نفسها
+curl -LO http://localhost:8080/TempMailPro-1.6.15.apk
+sha256sum TempMailPro-1.6.15.apk
+# 8100cdad882aa94807d84582b38d4e7e7f81aedfb99c0574d535c07265009dbc
+```
+
+| | |
+| :--- | :--- |
+| الصورة | `ghcr.io/write2mustaf-cpu/tempmail-pro` |
+| الوسوم | `1.6.15` (ثابت لا يتغيّر) · `latest` (يشير لأحدث إصدار) |
+| المنصّات | `linux/amd64` · `linux/arm64` |
+| صفحة الحزمة | [github.com/write2mustaf-cpu/tempmail-pro/pkgs/container/tempmail-pro](https://github.com/write2mustaf-cpu/tempmail-pro/pkgs/container/tempmail-pro) |
+
+**كيف تُنشر تلقائيًا:** عند نشر أي Release جديد (أو دفع وسم `v*`) يشغّل GitHub سير العمل
+[`package.yml`](../../actions/workflows/package.yml) الذي:
+
+1. يشغّل اختبارات الوحدة و`ktlint` و`lint` على وسم الإصدار، **ولا ينشر شيئًا إن فشل أي منها**؛
+2. ينزّل ملف APK المرفق بالإصدار ويتحقق من توقيعه (`CN=TempMail Pro`) ومن أن بصمته تطابق البصمة المكتوبة في
+   ملاحظات الإصدار؛
+3. يبني الصورة لمعماريتين ويدفعها إلى GHCR بوسم رقم الإصدار، مع وصف وترخيص ورابط المستودع في ترويسات OCI؛
+4. يرفض استبدال وسم إصدار موجود مسبقًا — كل رقم إصدار يبقى كما نُشر.
+
+للتحقق من الصورة قبل استخدامها:
+
+```bash
+docker pull ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.15
+docker inspect ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.15 \
+  --format '{{index .Config.Labels "org.opencontainers.image.version"}}'
+# 1.6.15
+```
+
+الحزمة **عامة**: السحب يعمل بلا تسجيل دخول. إن جعلتها خاصة يومًا، سجّل الدخول مرة واحدة قبل السحب:
+`echo "$TOKEN" | docker login ghcr.io -u <اسمك> --password-stdin` برمز يملك صلاحية `read:packages`.
 
 ### ملفات المصدر والبناء
 
