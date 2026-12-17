@@ -66,25 +66,6 @@ android {
         lintConfig file("lint.xml")
     }
 
-    testOptions {
-        unitTests {
-            includeAndroidResources = true
-        }
-    }
-
-    // Robolectric fetches its Android runtime over plain HTTP, which a CI runner behind a proxy cannot reach.
-    // Gradle can, so the jar is resolved here and Robolectric is told to read it from disk.
-    testOptions.unitTests.all { test ->
-        test.dependsOn 'stageRobolectricRuntime'
-        test.systemProperty 'robolectric.offline', 'true'
-        test.systemProperty 'robolectric.dependency.dir', layout.buildDirectory.dir('robolectric-runtime').get().asFile.absolutePath
-    }
-}
-
-configurations {
-    // One configuration per API level: Gradle would keep only the highest jar if both shared one.
-    robolectricRuntime14
-    robolectricRuntime15
 }
 
 dependencies {
@@ -101,15 +82,4 @@ dependencies {
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
-    // The scroll behaviour of the updates section needs a real measure, layout and scroll pass on a small screen.
-    testImplementation 'org.robolectric:robolectric:4.14.1'
-    testImplementation 'androidx.test:core:1.6.1'
-    robolectricRuntime14 'org.robolectric:android-all-instrumented:14-robolectric-10818077-i7'
-    robolectricRuntime15 'org.robolectric:android-all-instrumented:15-robolectric-12650502-i7'
-}
-
-tasks.register('stageRobolectricRuntime', Copy) {
-    from configurations.robolectricRuntime14
-    from configurations.robolectricRuntime15
-    into layout.buildDirectory.dir('robolectric-runtime')
 }

@@ -10,8 +10,8 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * The updates section must move with one gesture: one scroll container, no fixed height, and the action button
- * outside the scrolling area. Every rule here failed at least once in a real device.
+ * The updates section must move with one gesture: one scroll container, no fixed height, and nothing to press.
+ * Every rule here failed at least once on a real device.
  */
 class UpdateScrollContractTest {
     private val layouts = File("src/main/res/layout")
@@ -77,6 +77,13 @@ class UpdateScrollContractTest {
             "the changelog grows inside the dialog's single scroll, with no box of its own",
             scrollAncestors.size == 1 && chain.last() === scrollAncestors.single(),
         )
+    }
+
+    @Test
+    fun theDialogHasNothingToPressEither() {
+        val ids = all(doc("dialog_update.xml").documentElement).map { it.getAttribute("android:id") }
+        assertTrue("no start button", "@+id/updateNow" !in ids)
+        assertTrue("no postpone button", "@+id/updateLater" !in ids)
     }
 
     @Test
