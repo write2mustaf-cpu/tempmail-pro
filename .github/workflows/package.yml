@@ -79,8 +79,17 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
+      # Runners occasionally fail to reach the plugin portal, which fails the build before a single test runs.
       - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace; then
+              exit 0
+            fi
+            echo "::warning::gradle attempt $attempt failed, retrying"
+            sleep 20
+          done
+          exit 1
 
       - name: Kotlin style
         run: ./gradlew :app:ktlintCheck --no-daemon
