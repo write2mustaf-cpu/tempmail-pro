@@ -272,19 +272,9 @@ class CustomAddressSheet : BottomSheetDialogFragment() {
             else -> t.message?.takeIf { it.isNotBlank() } ?: getString(R.string.error_generic)
         }
 
-    private fun randomName(): String {
-        val chars = "abcdefghijklmnopqrstuvwxyz0123456789"
-        val builder = StringBuilder("user")
-        repeat(6) { builder.append(chars[Random.nextInt(chars.length)]) }
-        return builder.toString()
-    }
+    private fun randomName(): String = SessionRecovery.randomName()
 
-    private fun randomPassword(): String {
-        val chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%"
-        val builder = StringBuilder()
-        repeat(14) { builder.append(chars[Random.nextInt(chars.length)]) }
-        return builder.toString()
-    }
+    private fun randomPassword(): String = SessionRecovery.randomPassword()
 
     companion object {
         const val RESULT_KEY = "custom_address"

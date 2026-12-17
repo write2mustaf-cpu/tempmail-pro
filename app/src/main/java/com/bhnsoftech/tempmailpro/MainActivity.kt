@@ -55,6 +55,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var footer: TextView
     private lateinit var searchInput: EditText
     private lateinit var categoryFilters: View
+    private lateinit var retryButton: MaterialButton
     private lateinit var categoryChips: LinearLayout
     private var menuAnchor: View? = null
 
@@ -62,6 +63,7 @@ class MainActivity : AppCompatActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var loading = false
+    private var recovering = false
     private var query = ""
 
     private val autoRefreshTask =
@@ -120,6 +122,7 @@ class MainActivity : AppCompatActivity() {
         footer = findViewById(R.id.footer)
         searchInput = findViewById(R.id.searchInput)
         categoryFilters = findViewById(R.id.categoryFilters)
+        retryButton = findViewById(R.id.retryButton)
         categoryChips = findViewById(R.id.categoryChips)
 
         adapter = MessageAdapter(this) { summary -> openMessage(summary) }
@@ -128,7 +131,7 @@ class MainActivity : AppCompatActivity() {
         listView.adapter = adapter
 
         swipe.setOnRefreshListener { loadMessages(silent = false) }
-        findViewById<View>(R.id.retryButton).setOnClickListener { loadMessages(silent = false) }
+        retryButton.setOnClickListener { loadMessages(silent = false) }
         findViewById<View>(R.id.copyButton).setOnClickListener { copyAddress() }
         findViewById<View>(R.id.shareButton).setOnClickListener { shareAddress() }
         findViewById<View>(R.id.newAddressButton).setOnClickListener { confirmNewAddress() }
@@ -722,6 +725,15 @@ class MainActivity : AppCompatActivity() {
                     MailWidget.update(this@MainActivity)
                 }
             } catch (t: Throwable) {
+                if (SessionRecovery.isDeadSession(t)) {
+                    ui {
+                        loading = false
+                        swipe.isRefreshing = false
+                        showProgress(false)
+                        recoverDeadAddress()
+                    }
+                    return@execute
+                }
                 ui {
                     loading = false
                     swipe.isRefreshing = false
@@ -733,6 +745,49 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun fetchMessages(): List<MailSummary> = withFreshToken(prefs) { Api.messages(it) }
+
+    /**
+     * The stored account is gone from the server (mail.tm purges idle accounts and retires domains), so the
+     * token can never be refreshed. Register a replacement on a live domain and tell the user what changed.
+     */
+    private fun recoverDeadAddress() {
+        if (recovering) return
+        recovering = true
+        snackbar(getString(R.string.recovering_address))
+        io.execute {
+            val result =
+                runCatching {
+                    RateGate.acquire()
+                    val domains = DomainStore.refresh(prefs)
+                    val deadDomain = prefs.address?.substringAfter('@', "")
+                    val name = SessionRecovery.randomName()
+                    val address =
+                        SessionRecovery.candidate(domains, deadDomain, name)
+                            ?: throw ApiException(404, "no domain")
+                    val password = SessionRecovery.randomPassword()
+                    val accountId = Api.createAccount(address, password)
+                    val token = Api.login(address, password)
+                    if (token.isBlank()) throw ApiException(401, "empty token")
+                    prefs.saveAccount(address, password, accountId, token, address.substringAfter('@'))
+                    address
+                }
+            ui {
+                recovering = false
+                result
+                    .onSuccess { address ->
+                        all.clear()
+                        adapter.submit(emptyList())
+                        addressView.text = address
+                        bindCategoryFilters()
+                        updateSubtitle()
+                        snackbar(getString(R.string.recovered_address, address))
+                        loadMessages(silent = false)
+                    }.onFailure {
+                        showError(getString(R.string.error_session_expired), R.string.new_address) { confirmNewAddress() }
+                    }
+            }
+        }
+    }
 
     private fun applyFilter() {
         val scoped = Categories.filter(all, selectedCategory)
@@ -780,11 +835,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showError(message: String) {
+    /**
+     * Retrying only makes sense while the address is still valid, so a dead session replaces the button with the
+     * one action that helps: registering a new address.
+     */
+    private fun showError(
+        message: String,
+        actionLabel: Int = R.string.retry,
+        onAction: (() -> Unit)? = null,
+    ) {
         errorText.text = message
         errorView.visibility = View.VISIBLE
         emptyView.visibility = View.GONE
         listView.visibility = View.INVISIBLE
+        retryButton.setText(actionLabel)
+        retryButton.setOnClickListener { onAction?.invoke() ?: loadMessages(silent = false) }
     }
 
     private fun showCustomAddressSheet() {
