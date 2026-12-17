@@ -31,7 +31,8 @@ class DeadAddressSweepContractTest {
         listOf("MailPollWorker.kt", "WidgetSyncWorker.kt").forEach { file ->
             val text = src(file)
             assertTrue("$file must use InboxFetch", text.contains("InboxFetch.fetch(prefs, accounts, account)"))
-            assertTrue("$file must skip unreadable accounts", text.contains("fetched.messages ?: return@forEach"))
+            assertTrue("$file must skip unreadable accounts", text.contains("val messages = fetched.messages"))
+            assertTrue("$file must skip unreadable accounts", text.contains("return@forEach"))
         }
     }
 

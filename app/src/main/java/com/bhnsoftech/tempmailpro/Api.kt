@@ -12,6 +12,8 @@ import java.time.ZoneId
 class ApiException(
     val status: Int,
     val body: String,
+    /** Seconds the server asked us to wait, taken from `Retry-After` on a 429 or 503. */
+    val retryAfterSeconds: Int? = null,
 ) : Exception("HTTP $status")
 
 data class MailSummary(
@@ -77,9 +79,14 @@ object Api {
         val status = connection.responseCode
         val stream = if (status in 200..299) connection.inputStream else connection.errorStream
         val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
-        if (status !in 200..299) throw ApiException(status, text.take(500))
+        if (status !in 200..299) {
+            throw ApiException(status, text.take(500), retryAfter(connection.getHeaderField("Retry-After")))
+        }
         return text
     }
+
+    /** `Retry-After` is either a number of seconds or an HTTP date; only the first form is worth honouring. */
+    internal fun retryAfter(header: String?): Int? = header?.trim()?.toIntOrNull()?.takeIf { it > 0 }
 
     private fun request(
         method: String,
@@ -97,7 +104,8 @@ object Api {
                 val retryable = e.status == 429 || e.status >= 500
                 if (!retryable || attempt >= 2) throw e
                 attempt++
-                Thread.sleep(700L * attempt)
+                // A short inline pause only; anything longer belongs to the caller's own schedule.
+                Thread.sleep(minOf(e.retryAfterSeconds?.times(1000L) ?: (700L * attempt), 3_000L))
             } finally {
                 connection.disconnect()
             }

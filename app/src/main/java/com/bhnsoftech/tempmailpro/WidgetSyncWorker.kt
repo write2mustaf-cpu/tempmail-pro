@@ -13,16 +13,21 @@ class WidgetSyncWorker(
         val context = applicationContext
         val prefs = Prefs(context)
         var accounts = prefs.accounts
+        var retry = false
         accounts.forEach { account ->
             val fetched = InboxFetch.fetch(prefs, accounts, account)
             accounts = fetched.accounts
-            val messages = fetched.messages ?: return@forEach
+            val messages = fetched.messages
+            if (messages == null) {
+                if (!SessionRecovery.isDeadSession(fetched.failure ?: return@forEach)) retry = true
+                return@forEach
+            }
             accounts = SavedAccounts.withUnread(accounts, account.address, MailAlerts.unread(messages))
             accounts =
                 SavedAccounts.withNotifiedAt(accounts, account.address, MailAlerts.watermark(account.notifiedAt, messages))
         }
         prefs.accounts = accounts
         MailWidget.update(context)
-        return Result.success()
+        return if (retry) Result.retry() else Result.success()
     }
 }

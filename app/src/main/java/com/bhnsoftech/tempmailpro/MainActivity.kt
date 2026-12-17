@@ -71,10 +71,19 @@ class MainActivity : AppCompatActivity() {
             override fun run() {
                 if (prefs.autoRefresh) {
                     loadMessages(silent = true)
-                    main.postDelayed(this, REFRESH_INTERVAL_MS)
+                    scheduleAutoRefresh()
                 }
             }
         }
+
+    /**
+     * Normally the next tick is [REFRESH_INTERVAL_MS] away, but a throttled server asks for more room and the
+     * caller passes that wait instead — polling anyway only extends the ban.
+     */
+    private fun scheduleAutoRefresh(delayMs: Long = REFRESH_INTERVAL_MS) {
+        main.removeCallbacks(autoRefreshTask)
+        if (prefs.autoRefresh) main.postDelayed(autoRefreshTask, delayMs)
+    }
 
     private var pendingPassphrase: CharArray? = null
 
@@ -188,8 +197,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (prefs.hasAccount) loadMessages(silent = true)
-        main.removeCallbacks(autoRefreshTask)
-        if (prefs.autoRefresh) main.postDelayed(autoRefreshTask, REFRESH_INTERVAL_MS)
+        scheduleAutoRefresh()
     }
 
     override fun onPause() {
@@ -334,8 +342,7 @@ class MainActivity : AppCompatActivity() {
     private fun toggleAutoRefresh() {
         val enabled = !prefs.autoRefresh
         prefs.autoRefresh = enabled
-        main.removeCallbacks(autoRefreshTask)
-        if (enabled) main.postDelayed(autoRefreshTask, REFRESH_INTERVAL_MS)
+        scheduleAutoRefresh()
         snackbar(getString(if (enabled) R.string.auto_refresh_on else R.string.auto_refresh_off))
     }
 
@@ -739,6 +746,7 @@ class MainActivity : AppCompatActivity() {
                     swipe.isRefreshing = false
                     showProgress(false)
                     if (silent && all.isNotEmpty()) snackbar(describe(t)) else showError(describe(t))
+                    if (RateLimit.isThrottled(t)) scheduleAutoRefresh(RateLimit.delayMillis(t))
                 }
             }
         }
@@ -1005,9 +1013,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun describe(t: Throwable): String =
-        when (t) {
-            is ApiException -> "${getString(R.string.error_generic)} (HTTP ${t.status})"
-            is UnknownHostException, is SocketTimeoutException, is ConnectException ->
+        when {
+            RateLimit.isThrottled(t) -> getString(R.string.error_rate_limited_seconds, RateLimit.seconds(t))
+            t is ApiException -> "${getString(R.string.error_generic)} (HTTP ${t.status})"
+            t is UnknownHostException || t is SocketTimeoutException || t is ConnectException ->
                 getString(R.string.error_network)
             else -> t.message?.takeIf { it.isNotBlank() } ?: getString(R.string.error_generic)
         }

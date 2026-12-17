@@ -147,6 +147,7 @@
     <string name="unread_message">Unread</string>
     <string name="customize_hint">Pick a name and a domain for the next address</string>
     <string name="error_rate_limited">The service is busy right now, wait a moment and try again</string>
+    <string name="error_rate_limited_seconds">The server asked us to wait — retrying in %1$d s</string>
     <string name="address_pattern">%1$s@%2$s</string>
     <string name="address_pattern_empty">…@%1$s</string>
     <string name="your_addresses">Your addresses</string>

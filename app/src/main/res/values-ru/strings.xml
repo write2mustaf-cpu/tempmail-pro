@@ -153,6 +153,7 @@
     <string name="unread_message">Непрочитанное</string>
     <string name="customize_hint">Выберите имя и домен для следующего адреса</string>
     <string name="error_rate_limited">Сервис сейчас перегружен, подождите немного и повторите</string>
+    <string name="error_rate_limited_seconds">Сервер просит подождать — повтор через %1$d с</string>
     <string name="address_pattern">%1$s@%2$s</string>
     <string name="address_pattern_empty">…@%1$s</string>
     <string name="your_addresses">Ваши адреса</string>

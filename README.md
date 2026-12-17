@@ -103,6 +103,8 @@ no ads, no analytics and no tracking SDK.
 | 🧩 **ودجت الشاشة الرئيسية** | بطاقة ٤×٢ على شاشتك: عنوانك الحالي، وعدد غير المقروء، وزر نسخ وزر تحديث — بلا فتح التطبيق |
 | ♻️ **استعادة تلقائية** | إذا حذف الخادم عنوانك (401)، ينشئ التطبيق بديلًا على نطاق حيّ ويخبرك به — في الصندوق وشاشة الرسالة والإشعارات والودجت |
 | 🚫 **شارة «منتهي»** | العنوان المحذوف من الخادم يظهر موسومًا في قائمة العناوين ولا يُبدَّل إليه بالخطأ |
+| 🌐 **انقطاع ≠ عنوان ميت** | انقطاع الشبكة أو انشغال الخادم (429/503) لا يوسم عنوانك «منتهي» ولا يستبدله — يُعاد المحاولة لاحقًا |
+| ⏳ **احترام تمهّل الخادم** | عند طلب الخادم التمهّل يقرأ التطبيق `Retry-After` ويؤجّل التحديث التالي بدل مهاجمة الخادم كل 15 ثانية |
 | 🎛️ **تصفية بالوسم** | شريط وسوم فوق الصندوق: «الكل» ثم كل تصنيف مع عدّاده، والضغط عليه يُظهر رسائله وحده |
 | 🏷️ **تصنيف تلقائي** | وسم ملوّن على كل رسالة: رمز، أمان، فواتير، تواصل، عروض، أخرى — بقواعد محلية، والبحث يجد الوسم أيضًا |
 | 💾 **نسخة احتياطية** | تصدير عناوينك وإعداداتك إلى ملف واحد **مشفّر بكلمة سر تختارها** (AES-GCM + PBKDF2)، واستعادته على جهاز آخر بلا أذونات تخزين — عبر منتقي ملفات النظام |
@@ -151,7 +153,8 @@ you turn mail alerts on.
 
 | قائمة الخيارات (⋮) | القائمة — داكن |
 | :---: | :---: |
-| <img src="assets/screens/home-menu.png" width="165" alt="قائمة الخيارات في الشاشة الرئيسية"><br><sub>بطاقة بزوايا ٢٢dp: أيقونة في قرص ٣٦dp، مفاتيح للتحديث والنسخ والإشعارات والقفل، وقيمة المدة بجوار «حذف البريد القديم»، وصف «النسخة الاحتياطية»، وفواصل بين المجموعات</sub> | <img src="assets/screens/accounts-expired.png" width="165" alt="شارة منتهي في قائمة العناوين"><br><sub>عنوان حُذف من الخادم موسوم «منتهي»</sub> | <img src="assets/screens/accounts-expired-dark.png" width="165" alt="الشارة في الوضع الداكن"><br><sub>الشارة نفسها على سطح داكن</sub> |
+| <img src="assets/screens/home-menu.png" width="165" alt="قائمة الخيارات في الشاشة الرئيسية"><br><sub>بطاقة بزوايا ٢٢dp: أيقونة في قرص ٣٦dp، مفاتيح للتحديث والنسخ والإشعارات والقفل، وقيمة المدة بجوار «حذف البريد القديم»، وصف «النسخة الاحتياطية»، وفواصل بين المجموعات</sub> | <img src="assets/screens/rate-limited.png" width="165" alt="شاشة تمهّل الخادم"><br><sub>الخادم يطلب التمهّل: المدة ظاهرة وزر الإعادة جاهز</sub> | <img src="assets/screens/rate-limited-dark.png" width="165" alt="شاشة التمهّل داكنة"><br><sub>الرسالة نفسها على سطح داكن</sub> |
+| <img src="assets/screens/accounts-expired.png" width="165" alt="شارة منتهي في قائمة العناوين"><br><sub>عنوان حُذف من الخادم موسوم «منتهي»</sub> | <img src="assets/screens/accounts-expired-dark.png" width="165" alt="الشارة في الوضع الداكن"><br><sub>الشارة نفسها على سطح داكن</sub> |
 | <img src="assets/screens/dead-address.png" width="165" alt="شاشة العنوان المنتهي"><br><sub>عنوان حُذف من الخادم: شرح واضح وزر «عنوان جديد»</sub> | <img src="assets/screens/dead-address-dark.png" width="165" alt="نفس الشاشة في الوضع الداكن"><br><sub>نفس الشاشة على سطح داكن</sub> |
 | <img src="assets/screens/filters.png" width="165" alt="شريط الوسوم فوق الصندوق"><br><sub>«الكل» ثم كل تصنيف بعدّاده</sub> | <img src="assets/screens/filters-selected.png" width="165" alt="الصندوق بعد تصفيته على الفواتير"><br><sub>اختيار «فواتير» يُظهر رسائله وحده</sub> |
 | <img src="assets/screens/categories.png" width="165" alt="وسوم التصنيف على صفوف الصندوق"><br><sub>وسم ملوّن لكل رسالة: رمز، أمان، فواتير، تواصل، عروض، أخرى</sub> | <img src="assets/screens/categories-dark.png" width="165" alt="وسوم التصنيف في الوضع الداكن"><br><sub>نفس الوسوم على سطح داكن</sub> |
@@ -252,17 +255,17 @@ older ones without losing your saved address.
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.6.15**
+### ⬇️ أحدث إصدار: **1.6.16**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.6.15.apk`](../../releases/download/v1.6.15/TempMailPro-1.6.15.apk) |
-| **الحجم** | 34.80 ميجابايت · 36,489,653 بايت |
-| **SHA-256** | `8100cdad882aa94807d84582b38d4e7e7f81aedfb99c0574d535c07265009dbc` |
+| **الملف** | [`TempMailPro-1.6.16.apk`](../../releases/download/v1.6.16/TempMailPro-1.6.16.apk) |
+| **الحجم** | 34.80 ميجابايت · 36,490,001 بايت |
+| **SHA-256** | `84d9d86507194a3f09b1e88d91256ab80419605d287230ac8c8d9c4a93e22c79` |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.6.15/TempMailPro-1.6.15.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.15-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.15"></a>
+<a href="../../releases/download/v1.6.16/TempMailPro-1.6.16.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.16-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.16"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -275,22 +278,22 @@ older ones without losing your saved address.
 
 ```bash
 # Linux / macOS
-sha256sum TempMailPro-1.6.15.apk
+sha256sum TempMailPro-1.6.16.apk
 
 # Windows (PowerShell)
-Get-FileHash .\TempMailPro-1.6.15.apk -Algorithm SHA256
+Get-FileHash .\TempMailPro-1.6.16.apk -Algorithm SHA256
 ```
 
 وللتأكد من أن الملف موقّع بالشهادة الرسمية:
 
 ```bash
-apksigner verify --print-certs TempMailPro-1.6.15.apk
+apksigner verify --print-certs TempMailPro-1.6.16.apk
 ```
 
 </div>
 
 <details>
-<summary><b>كل الإصدارات — الأحجام والبصمات (32 إصدارًا)</b></summary>
+<summary><b>كل الإصدارات — الأحجام والبصمات (33 إصدارًا)</b></summary>
 
 <br>
 
@@ -298,6 +301,7 @@ apksigner verify --print-certs TempMailPro-1.6.15.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
+| **1.6.16** | 36,490,001 | `84d9d86507194a3f` | [تحميل](../../releases/download/v1.6.16/TempMailPro-1.6.16.apk) |
 | **1.6.15** | 36,489,653 | `8100cdad882aa948` | [تحميل](../../releases/download/v1.6.15/TempMailPro-1.6.15.apk) |
 | **1.6.14** | 36,489,057 | `8168349184e1deaa` | [تحميل](../../releases/download/v1.6.14/TempMailPro-1.6.14.apk) |
 | **1.6.13** | 36,488,089 | `ce085b30f567611a` | [تحميل](../../releases/download/v1.6.13/TempMailPro-1.6.13.apk) |
@@ -345,18 +349,18 @@ apksigner verify --print-certs TempMailPro-1.6.15.apk
 
 ```bash
 # 1) التشغيل (amd64 أو arm64 — تُسحب النسخة المناسبة تلقائيًا)
-docker run --rm -p 8080:80 ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.15
+docker run --rm -p 8080:80 ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.16
 
 # 2) التحميل من الصورة نفسها
-curl -LO http://localhost:8080/TempMailPro-1.6.15.apk
-sha256sum TempMailPro-1.6.15.apk
-# 8100cdad882aa94807d84582b38d4e7e7f81aedfb99c0574d535c07265009dbc
+curl -LO http://localhost:8080/TempMailPro-1.6.16.apk
+sha256sum TempMailPro-1.6.16.apk
+# 84d9d86507194a3f09b1e88d91256ab80419605d287230ac8c8d9c4a93e22c79
 ```
 
 | | |
 | :--- | :--- |
 | الصورة | `ghcr.io/write2mustaf-cpu/tempmail-pro` |
-| الوسوم | `1.6.15` (ثابت لا يتغيّر) · `latest` (يشير لأحدث إصدار) |
+| الوسوم | `1.6.16` (ثابت لا يتغيّر) · `latest` (يشير لأحدث إصدار) |
 | المنصّات | `linux/amd64` · `linux/arm64` |
 | صفحة الحزمة | [github.com/write2mustaf-cpu/tempmail-pro/pkgs/container/tempmail-pro](https://github.com/write2mustaf-cpu/tempmail-pro/pkgs/container/tempmail-pro) |
 
@@ -372,10 +376,10 @@ sha256sum TempMailPro-1.6.15.apk
 للتحقق من الصورة قبل استخدامها:
 
 ```bash
-docker pull ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.15
-docker inspect ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.15 \
+docker pull ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.16
+docker inspect ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.16 \
   --format '{{index .Config.Labels "org.opencontainers.image.version"}}'
-# 1.6.15
+# 1.6.16
 ```
 
 الحزمة **عامة**: السحب يعمل بلا تسجيل دخول. إن جعلتها خاصة يومًا، سجّل الدخول مرة واحدة قبل السحب:
@@ -444,7 +448,7 @@ tempmail-pro/
 | compileSdk / targetSdk | 36 |
 | minSdk | 26 (Android 8.0) |
 | Material Components | 1.14.0 |
-| اختبارات الوحدة | JUnit 4.13.2 · 232 اختبارًا |
+| اختبارات الوحدة | JUnit 4.13.2 · 245 اختبارًا |
 
 </div>
 
@@ -511,6 +515,14 @@ cd tempmail-pro
 ## ٩. الأسئلة الشائعة · FAQ
 
 <div dir="rtl">
+### لماذا لا يظهر عنواني «منتهيًا» عند انقطاع الإنترنت؟
+
+لأن الانقطاع لا يقول شيئًا عن العنوان. في 1.6.15 كان أي فشل — حتى ثانية واحدة بلا شبكة أثناء تحديث في الخلفية —
+يكفي لوسم العنوان «منتهي»، وهو خطأ. منذ 1.6.16 لا يتغيّر شيء محفوظ إلا بردّ **401** من الخادم؛ أما الانقطاع
+والمهلة و429 و503 فتُترك كما هي ويُعاد المحاولة. وعندما يطلب الخادم التمهّل صراحةً (`Retry-After`) يحترم
+التطبيق المدة بدل أن يكرّر الطلب كل 15 ثانية.
+
+
 
 <details>
 <summary><b>هل التطبيق مجاني فعلًا؟ وهل فيه إعلانات؟</b></summary>
@@ -544,7 +556,7 @@ cd tempmail-pro
 <summary><b>ظهرت رسالة «حدث خطأ ما (401)» ولا تصل الرسائل. لماذا؟</b></summary>
 
 خادم mail.tm يحذف العناوين الخاملة ويسحب النطاقات القديمة، فيصبح العنوان المحفوظ على جهازك غير موجود على الخادم،
-ورفض الخادم يأتي بالرمز 401. منذ 1.6.15 يتعرّف التطبيق على هذه الحالة ويُنشئ لك عنوانًا جديدًا على نطاق حيّ
+ورفض الخادم يأتي بالرمز 401. منذ 1.6.16 يتعرّف التطبيق على هذه الحالة ويُنشئ لك عنوانًا جديدًا على نطاق حيّ
 تلقائيًا ويخبرك بالعنوان الجديد، بدل أن يعرض خطأً بلا مخرج. وإن تعذّر ذلك تظهر شاشة تشرح السبب وزر «عنوان جديد».
 العناوين المحفوظة الأخرى لا تُستبدل تلقائيًا: تُوسم «منتهي» في قائمة العناوين، ولا يُبدَّل إليها، ويمكنك حذفها من
 زر سلة المهملات.

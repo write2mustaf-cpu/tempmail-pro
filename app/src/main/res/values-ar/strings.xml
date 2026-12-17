@@ -159,6 +159,7 @@
     <string name="unread_message">غير مقروءة</string>
     <string name="customize_hint">اختر اسمًا ونطاقًا للعنوان القادم</string>
     <string name="error_rate_limited">الخدمة مشغولة الآن، انتظر لحظة ثم أعد المحاولة</string>
+    <string name="error_rate_limited_seconds">الخادم طلب التمهّل — سنعيد المحاولة بعد %1$d ثانية</string>
     <string name="address_pattern">%1$s@%2$s</string>
     <string name="address_pattern_empty">…@%1$s</string>
     <string name="your_addresses">عناوينك</string>

@@ -18,10 +18,16 @@ class MailPollWorker(
         if (!prefs.notifyMail || !MailNotifications.allowed(context)) return Result.success()
 
         var accounts = prefs.accounts
+        var retry = false
         accounts.forEach { account ->
             val fetched = InboxFetch.fetch(prefs, accounts, account)
             accounts = fetched.accounts
-            val messages = fetched.messages ?: return@forEach
+            val messages = fetched.messages
+            if (messages == null) {
+                // A dead address is settled; anything else (offline, 429, 503) is worth another run.
+                if (!SessionRecovery.isDeadSession(fetched.failure ?: return@forEach)) retry = true
+                return@forEach
+            }
             val since = account.notifiedAt
             val fresh = MailAlerts.fresh(messages, since)
             if (since > 0L) MailNotifications.show(context, account, fresh)
@@ -29,6 +35,6 @@ class MailPollWorker(
             accounts = SavedAccounts.withNotifiedAt(accounts, account.address, MailAlerts.watermark(since, messages))
         }
         prefs.accounts = accounts
-        return Result.success()
+        return if (retry) Result.retry() else Result.success()
     }
 }
