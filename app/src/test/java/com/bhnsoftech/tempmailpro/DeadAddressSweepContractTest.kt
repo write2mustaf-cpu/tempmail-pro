@@ -21,7 +21,8 @@ class DeadAddressSweepContractTest {
     @Test
     fun theMessageScreenLeavesADeadAddressInsteadOfShowingAnEmptyError() {
         val message = src("MessageActivity.kt")
-        assertTrue(message.contains("SessionRecovery.isDeadSession(t)"))
+        assertTrue(message.contains("Failures.kind(t)"))
+        assertTrue(message.contains("FailureKind.DEAD"))
         assertTrue(message.contains("leaveDeadAddress()"))
         assertTrue(message.contains("finish()"))
     }

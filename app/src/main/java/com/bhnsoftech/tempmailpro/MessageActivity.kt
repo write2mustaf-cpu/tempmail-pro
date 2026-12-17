@@ -54,6 +54,10 @@ class MessageActivity : AppCompatActivity() {
     private lateinit var attachmentsTitle: TextView
     private lateinit var attachmentsLayout: LinearLayout
     private lateinit var progress: ProgressBar
+    private lateinit var errorView: View
+    private lateinit var errorText: TextView
+    private lateinit var retryButton: MaterialButton
+    private lateinit var content: View
 
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -126,6 +130,10 @@ class MessageActivity : AppCompatActivity() {
         attachmentsTitle = findViewById(R.id.attachmentsTitle)
         attachmentsLayout = findViewById(R.id.attachments)
         progress = findViewById(R.id.progress)
+        errorView = findViewById(R.id.errorView)
+        errorText = findViewById(R.id.errorText)
+        retryButton = findViewById(R.id.retryButton)
+        content = findViewById(R.id.content)
 
         headerToggle.setOnClickListener { toggleHeader() }
         copyCodeButton.setOnClickListener { copyCode() }
@@ -188,17 +196,42 @@ class MessageActivity : AppCompatActivity() {
                     }
                 ui { render(detail) }
             } catch (t: Throwable) {
-                val dead = SessionRecovery.isDeadSession(t)
-                ui {
-                    progress.visibility = View.GONE
-                    if (dead) {
-                        leaveDeadAddress()
-                    } else {
-                        snackbar(getString(R.string.error_generic))
-                    }
-                }
+                ui { showFailure(t) }
             }
         }
+    }
+
+    /**
+     * A failed read keeps the screen instead of dropping a disappearing snackbar: the reason stays visible and the
+     * button either retries or, when the message itself is gone, goes back to the inbox.
+     */
+    private fun showFailure(t: Throwable) {
+        progress.visibility = View.GONE
+        val kind = Failures.kind(t)
+        if (kind == FailureKind.DEAD) {
+            leaveDeadAddress()
+            return
+        }
+        content.visibility = View.GONE
+        errorView.visibility = View.VISIBLE
+        errorText.text =
+            when (kind) {
+                FailureKind.GONE -> getString(R.string.error_message_gone)
+                FailureKind.THROTTLED -> getString(R.string.error_rate_limited_seconds, RateLimit.seconds(t))
+                FailureKind.OFFLINE -> getString(R.string.error_network)
+                else -> t.message?.takeIf { it.isNotBlank() } ?: getString(R.string.error_generic)
+            }
+        retryButton.setText(Failures.actionRes(kind))
+        retryButton.setOnClickListener {
+            if (kind == FailureKind.GONE) finish() else retry()
+        }
+    }
+
+    private fun retry() {
+        errorView.visibility = View.GONE
+        content.visibility = View.VISIBLE
+        progress.visibility = View.VISIBLE
+        load()
     }
 
     private fun render(detail: MailDetail) {
@@ -538,14 +571,19 @@ class MessageActivity : AppCompatActivity() {
                     snackbar(getString(R.string.downloaded))
                     openFile(file)
                 }
-            } catch (e: ApiException) {
-                val message = if (e.status == 413) R.string.error_too_large else R.string.error_generic
-                ui { snackbar(getString(message)) }
             } catch (t: Throwable) {
-                ui { snackbar(getString(R.string.error_generic)) }
+                ui { snackbar(describeFailure(t)) }
             }
         }
     }
+
+    private fun describeFailure(t: Throwable): String =
+        when {
+            t is ApiException && t.status == 413 -> getString(R.string.error_too_large)
+            Failures.kind(t) == FailureKind.THROTTLED -> getString(R.string.error_rate_limited_seconds, RateLimit.seconds(t))
+            Failures.kind(t) == FailureKind.OFFLINE -> getString(R.string.error_network)
+            else -> getString(R.string.error_generic)
+        }
 
     /** Attachments are cached only so the file can be handed to another app; drop old ones. */
     private fun pruneOldAttachments(directory: File) {

@@ -52,6 +52,7 @@
     <string name="loading">Загрузка…</string>
     <string name="error_generic">Что-то пошло не так</string>
     <string name="error_too_large">Вложение больше 25 МБ</string>
+    <string name="error_message_gone">Этого письма больше нет на сервере — возможно, оно удалено или устарело</string>
     <string name="error_network">Нет подключения к интернету</string>
     <string name="retry">Повторить</string>
     <string name="to_format">Кому: %1$s</string>

@@ -52,6 +52,7 @@
     <string name="loading">جارٍ التحميل…</string>
     <string name="error_generic">حدث خطأ ما</string>
     <string name="error_too_large">المرفق أكبر من 25 ميجابايت</string>
+    <string name="error_message_gone">لم تعد هذه الرسالة موجودة على الخادم — ربما حُذفت أو انتهت مدتها</string>
     <string name="error_network">لا يوجد اتصال بالإنترنت</string>
     <string name="retry">إعادة المحاولة</string>
     <string name="to_format">إلى: %1$s</string>
