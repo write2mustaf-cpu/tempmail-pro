@@ -74,6 +74,49 @@ class UpdateFeatureContractTest {
     }
 
     @Test
+    fun theSupportRowsDrawVectorBadgesAndGroupHeaders() {
+        val item = src("src/main/res/layout/item_support_link.xml")
+        assertTrue(item.contains("@+id/supportBadge"))
+        assertTrue("the badge is 40dp", item.contains("android:layout_width=\"40dp\""))
+        assertTrue("the icon inside it is 20dp", item.contains("android:layout_width=\"20dp\""))
+        assertTrue(item.contains("android:maxLines=\"1\""))
+        val view = src("src/main/java/com/bhnsoftech/tempmailpro/SupportLinksView.kt")
+        assertTrue(view.contains("R.id.supportBadge"))
+        assertTrue(view.contains("toneBackground"))
+        assertTrue(view.contains("entry.display"))
+        assertTrue(src("src/main/res/layout/item_support_group.xml").contains("@+id/supportGroup"))
+        assertTrue(src("src/main/java/com/bhnsoftech/tempmailpro/UpdatesSheet.kt").contains("grouped = true"))
+    }
+
+    @Test
+    fun noSupportLabelStillCarriesAnEmoji() {
+        val keys =
+            listOf(
+                "support_name_label",
+                "support_email_label",
+                "support_email2_label",
+                "support_channel_label",
+                "support_telegram_label",
+                "support_group_label",
+                "support_facebook_label",
+                "support_sham_cash_label",
+            )
+        listOf("values", "values-ar", "values-ru").forEach { folder ->
+            val text = src("src/main/res/$folder/strings.xml")
+            keys.forEach { key ->
+                val line = text.lines().first { it.contains("name=\"$key\"") }
+                assertTrue("$folder/$key still carries an emoji: $line", line.none { it.code > 0x2000 })
+            }
+        }
+    }
+
+    @Test
+    fun theSettingsCardShowsOneStatusPill() {
+        assertTrue(src("src/main/res/layout/sheet_updates.xml").contains("@+id/updatesStatus"))
+        assertTrue(src("src/main/java/com/bhnsoftech/tempmailpro/UpdatesSheet.kt").contains("UpdateStates.of"))
+    }
+
+    @Test
     fun theTitleAndHintAreTheRequestedWording() {
         val ar = src("src/main/res/values-ar/strings.xml")
         assertTrue(ar.contains("🚀 تحديث جديد متوفر، يرجى التحديث"))
