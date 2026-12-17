@@ -2,8 +2,6 @@ package com.bhnsoftech.tempmailpro
 
 import android.content.Context
 import android.content.Intent
-import android.os.Handler
-import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
@@ -13,8 +11,6 @@ import androidx.core.net.toUri
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * The update sheet: everything scrolls, the buttons never do. "Later" is hidden when the release is mandatory,
@@ -26,11 +22,10 @@ internal class UpdateDialog(
     private val mandatory: Boolean,
     private val onLater: () -> Unit = {},
 ) {
-    private val io = Executors.newSingleThreadExecutor()
-    private val main = Handler(Looper.getMainLooper())
-    private val cancelled = AtomicBoolean(false)
     private var dialog: android.app.Dialog? = null
     private var manualButton: MaterialButton? = null
+    private var detach: (() -> Unit)? = null
+    private var installLaunched = false
 
     fun show() {
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_update, null)
@@ -61,8 +56,8 @@ internal class UpdateDialog(
                 .setCancelable(!mandatory)
                 .create()
         dialog?.setOnDismissListener {
-            cancelled.set(true)
-            io.shutdownNow()
+            detach?.invoke()
+            detach = null
         }
 
         manualButton?.setOnClickListener { openReleasePage() }
@@ -71,12 +66,15 @@ internal class UpdateDialog(
             dialog?.dismiss()
         }
         nowButton.setOnClickListener {
-            cancelled.set(false)
             progressBox.visibility = View.VISIBLE
             progress.isIndeterminate = true
             status.setText(R.string.update_downloading_start)
-            startDownload(status, progress, progressBox)
+            UpdateDownloads.start(context, info)
         }
+        detach =
+            UpdateDownloads.observe { state ->
+                render(state, status, progress, progressBox)
+            }
         dialog?.show()
     }
 
@@ -104,46 +102,39 @@ internal class UpdateDialog(
         }
     }
 
-    private fun startDownload(
+    private fun render(
+        state: UpdateDownloads.State,
         status: TextView,
         progress: LinearProgressIndicator,
         progressBox: View,
     ) {
-        val cached = UpdateDownloader.file(context, info)
-        if (cached.exists() && cached.length() == info.sizeBytes && UpdateDownloader.digestMatches(cached, info.sha256)) {
-            install(cached, status)
-            return
-        }
-        io.execute {
-            val outcome =
-                UpdateDownloader.download(
-                    context,
-                    info,
-                    onProgress = { p ->
-                        main.post {
-                            progress.isIndeterminate = false
-                            progress.progress = (p.fraction * 100).toInt()
-                            status.text = context.getString(R.string.update_downloading, (p.fraction * 100).toInt())
-                        }
-                    },
-                    isCancelled = { cancelled.get() },
-                )
-            main.post {
-                if (cancelled.get() && dialog?.isShowing != true) return@post
-                when (outcome) {
-                    is UpdateDownloader.Outcome.Ready -> install(outcome.file, status)
-                    is UpdateDownloader.Outcome.Failed -> {
-                        progressBox.visibility = View.VISIBLE
-                        progress.isIndeterminate = false
-                        progress.progress = 0
-                        status.text =
-                            context.getString(
-                                R.string.update_failed,
-                                failureLabel(outcome.error),
-                            )
-                        manualButton?.visibility = View.VISIBLE
-                    }
+        when (state) {
+            UpdateDownloads.State.Idle -> {
+                progressBox.visibility = View.GONE
+                status.setText(R.string.update_downloading_start)
+            }
+            is UpdateDownloads.State.Running -> {
+                progressBox.visibility = View.VISIBLE
+                progress.isIndeterminate = false
+                progress.progress = state.percent
+                status.text = context.getString(R.string.update_downloading, state.percent)
+            }
+            is UpdateDownloads.State.Ready -> {
+                progressBox.visibility = View.VISIBLE
+                progress.isIndeterminate = false
+                progress.progress = 100
+                status.setText(R.string.update_verified)
+                if (!installLaunched) {
+                    installLaunched = true
+                    install(state.file, status)
                 }
+            }
+            is UpdateDownloads.State.Failed -> {
+                progressBox.visibility = View.VISIBLE
+                progress.isIndeterminate = false
+                progress.progress = 0
+                status.text = context.getString(R.string.update_failed, failureLabel(state.error))
+                manualButton?.visibility = View.VISIBLE
             }
         }
     }
@@ -171,8 +162,12 @@ internal class UpdateDialog(
             runCatching { context.startActivity(UpdateInstaller.permissionIntent(context)) }
             return
         }
-        runCatching { UpdateInstaller.install(context, file) }
-            .onSuccess { UpdateNotifications.cancel(context) }
-            .onFailure { status.setText(R.string.update_failed_install) }
+        val started = runCatching { UpdateInstaller.install(context, file) }
+        if (started.isSuccess) {
+            UpdateNotifications.cancel(context)
+            UpdateNotifications.clear(context)
+        } else {
+            status.setText(R.string.update_failed_install)
+        }
     }
 }

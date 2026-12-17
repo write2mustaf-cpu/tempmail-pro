@@ -12,6 +12,8 @@ import androidx.core.app.NotificationManagerCompat
 internal object UpdateNotifications {
     private const val CHANNEL = "app_updates"
     const val ID = 4201
+    const val PROGRESS_ID = 4202
+    const val READY_ID = 4203
     const val EXTRA_CHECK_UPDATES = "check_updates"
 
     fun ensureChannel(context: Context) {
@@ -31,6 +33,77 @@ internal object UpdateNotifications {
         runCatching { NotificationManagerCompat.from(context).cancel(ID) }
     }
 
+    /** The download's own two faces: a quiet progress bar, then a tap that opens the installer. */
+    fun clear(context: Context) {
+        val manager = NotificationManagerCompat.from(context)
+        runCatching {
+            manager.cancel(PROGRESS_ID)
+            manager.cancel(READY_ID)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun progress(
+        context: Context,
+        percent: Int,
+    ) {
+        if (!MailNotifications.allowed(context)) return
+        ensureChannel(context)
+        cancel(context)
+        val notification =
+            NotificationCompat
+                .Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.update_notification_downloading))
+                .setContentText(context.getString(R.string.update_notification_progress, percent))
+                .setProgress(100, percent, false)
+                .setOngoing(true)
+                .setSilent(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(open(context))
+                .build()
+        runCatching { NotificationManagerCompat.from(context).notify(PROGRESS_ID, notification) }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun ready(
+        context: Context,
+        versionCode: Int,
+        apk: java.io.File,
+    ) {
+        if (!MailNotifications.allowed(context)) return
+        ensureChannel(context)
+        clear(context)
+        val install =
+            PendingIntent.getActivity(
+                context,
+                versionCode,
+                UpdateInstaller.installIntent(context, apk),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val notification =
+            NotificationCompat
+                .Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.update_notification_ready_title))
+                .setContentText(context.getString(R.string.update_notification_ready_text))
+                .setContentIntent(install)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .build()
+        runCatching { NotificationManagerCompat.from(context).notify(READY_ID, notification) }
+    }
+
+    private fun open(context: Context): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, MainActivity::class.java)
+                .putExtra(EXTRA_CHECK_UPDATES, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
     // allowed() gates the call, but lint cannot follow it across the early return.
     @SuppressLint("MissingPermission")
     fun show(
@@ -39,22 +112,13 @@ internal object UpdateNotifications {
     ) {
         if (!MailNotifications.allowed(context)) return
         ensureChannel(context)
-        val open =
-            PendingIntent.getActivity(
-                context,
-                0,
-                Intent(context, MainActivity::class.java)
-                    .putExtra(EXTRA_CHECK_UPDATES, true)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
         val notification =
             NotificationCompat
                 .Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(context.getString(R.string.update_notification_title))
                 .setContentText(context.getString(R.string.update_notification_text, info.versionName))
-                .setContentIntent(open)
+                .setContentIntent(open(context))
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
                 .build()

@@ -257,6 +257,10 @@
     <string name="update_notification_text">Version %1$s is ready to download. Tap to update.</string>
     <string name="update_channel_name">App updates</string>
     <string name="update_channel_desc">Tells you when a newer version of the app is published</string>
+    <string name="update_notification_downloading">Downloading the update</string>
+    <string name="update_notification_progress">%1$d%% — downloading; if it stops, it resumes where it left off</string>
+    <string name="update_notification_ready_title">The update is ready</string>
+    <string name="update_notification_ready_text">Tap to open the installer</string>
     <string name="support_title">Our official links and support</string>
     <string name="support_subtitle">Tap a card to open it, or its copy button to take the value.</string>
     <string name="support_thanks">❤️ Thank you for your support and trust. We are always glad to hear from you and to receive your contributions.</string>

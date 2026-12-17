@@ -129,12 +129,24 @@ class UpdateFeatureContractTest {
         val checker = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateChecker.kt")
         assertTrue(checker.contains("if (!outcome.newer) UpdateNotifications.cancel(context)"))
         val dialog = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDialog.kt")
-        assertTrue(dialog.contains("onSuccess { UpdateNotifications.cancel(context) }"))
+        assertTrue(dialog.contains("UpdateNotifications.cancel(context)"))
+        assertTrue(dialog.contains("UpdateNotifications.clear(context)"))
     }
 
     @Test
     fun tappingTheNotificationIgnoresAnEarlierLater() {
         val main = src("src/main/java/com/bhnsoftech/tempmailpro/MainActivity.kt")
         assertTrue(main.contains("!force && !outcome.mandatory && prefs.updateSkippedVersion"))
+    }
+
+    @Test
+    fun theDownloadOutlivesTheDialog() {
+        val dialog = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDialog.kt")
+        assertTrue("the dialog must not own the transfer", !dialog.contains("newSingleThreadExecutor"))
+        assertTrue(dialog.contains("UpdateDownloads.observe"))
+        val downloads = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDownloads.kt")
+        val singleFlight = "if (state is State.Running && state.versionCode == info.versionCode) return"
+        assertTrue("a second caller must join the running download", downloads.contains(singleFlight))
+        assertTrue("a verified file must not be fetched again", downloads.contains("readyFile(app, info)"))
     }
 }
