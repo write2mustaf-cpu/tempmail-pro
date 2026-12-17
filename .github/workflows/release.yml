@@ -76,11 +76,18 @@ jobs:
       - name: Collect the changelog
         run: |
           set -euo pipefail
-          prev=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
-          if [ -n "$prev" ]; then
-            git log --pretty=format:"- %s" "$prev..${GITHUB_REF_NAME}" > notes.md
+          # updates/<version>.json is the human-written, translated changelog the app also reads; the commit
+          # subjects are only a fallback for a version that ships without one.
+          overrides="updates/${GITHUB_REF_NAME#v}.json"
+          if [ -f "$overrides" ] && python3 -c "import json,sys; sys.exit(0 if json.load(open('$overrides')).get('changelog') else 1)"; then
+            python3 -c "import json; [print('- ' + line) for line in json.load(open('$overrides'))['changelog']]" > notes.md
           else
-            git log --pretty=format:"- %s" "${GITHUB_REF_NAME}" > notes.md
+            prev=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+            if [ -n "$prev" ]; then
+              git log --pretty=format:"- %s" "$prev..${GITHUB_REF_NAME}" > notes.md
+            else
+              git log --pretty=format:"- %s" "${GITHUB_REF_NAME}" > notes.md
+            fi
           fi
           [ -s notes.md ] || echo "- تحديث جديد" > notes.md
 
