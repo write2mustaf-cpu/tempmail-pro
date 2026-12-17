@@ -41,6 +41,7 @@ import kotlin.random.Random
 
 class MainActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
+    private var updateCheckStarted = false
     private lateinit var adapter: MessageAdapter
     private lateinit var toolbar: MaterialToolbar
     private lateinit var addressView: TextView
@@ -189,9 +190,41 @@ class MainActivity : AppCompatActivity() {
         MailNotifications.ensureChannel(this)
         MailPoll.sync(this)
         Cleanup.sync(this)
+        UpdatePoll.sync(this)
         MailWidget.update(this)
         applySwitchTo(intent)
         ensureAccount()
+        checkUpdatesOnOpen(intent?.getBooleanExtra(UpdateNotifications.EXTRA_CHECK_UPDATES, false) == true)
+    }
+
+    /** One check per process, at most every six hours; a notification tap forces it. */
+    private fun checkUpdatesOnOpen(force: Boolean) {
+        if (updateCheckStarted && !force) return
+        if (!force && !UpdateChecker.due(prefs)) return
+        updateCheckStarted = true
+        io.execute {
+            val outcome = UpdateChecker.check(this, prefs)
+            ui {
+                val info = outcome.info ?: return@ui
+                if (!outcome.newer) return@ui
+                if (!outcome.mandatory && prefs.updateSkippedVersion >= info.versionCode) {
+                    UpdateNotifications.show(this, info)
+                    return@ui
+                }
+                UpdateDialog(
+                    this,
+                    info,
+                    outcome.mandatory,
+                    onLater = { prefs.updateSkippedVersion = info.versionCode },
+                ).show()
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        checkUpdatesOnOpen(intent.getBooleanExtra(UpdateNotifications.EXTRA_CHECK_UPDATES, false))
     }
 
     override fun onResume() {
@@ -297,6 +330,8 @@ class MainActivity : AppCompatActivity() {
                     toggle = true,
                     checked = prefs.appLock,
                 ),
+                row(R.id.action_updates, R.drawable.ic_refresh, R.string.updates_title, group = 3),
+                row(R.id.action_support, R.drawable.ic_mail, R.string.support_title, group = 3),
                 row(R.id.action_backup, R.drawable.ic_menu_backup, R.string.backup, group = 3),
                 row(R.id.action_delete_account, R.drawable.ic_menu_delete, R.string.delete_account, group = 3, error = true),
                 row(R.id.action_about, R.drawable.ic_menu_info, R.string.about, group = 4),
@@ -314,6 +349,8 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_app_lock -> toggleAppLock()
                 R.id.action_auto_delete -> chooseAutoDelete()
                 R.id.action_categories -> toggleCategories()
+                R.id.action_updates -> UpdatesSheet.show(supportFragmentManager)
+                R.id.action_support -> UpdatesSheet.show(supportFragmentManager, linksOnly = true)
                 R.id.action_backup -> chooseBackup()
                 R.id.action_delete_account -> confirmDeleteAccount()
                 R.id.action_about -> showAbout()
@@ -446,6 +483,7 @@ class MainActivity : AppCompatActivity() {
         applySettings(payload.settings)
         MailPoll.sync(this)
         Cleanup.sync(this)
+        UpdatePoll.sync(this)
         MailWidget.update(this)
         snackbar(getString(R.string.backup_imported, payload.accounts.size))
         val active = SavedAccounts.find(prefs.accounts, prefs.address.orEmpty())
@@ -639,6 +677,7 @@ class MainActivity : AppCompatActivity() {
         prefs.notifyMail = true
         MailPoll.sync(this)
         Cleanup.sync(this)
+        UpdatePoll.sync(this)
         MailWidget.update(this)
         snackbar(getString(R.string.notifications_on))
     }

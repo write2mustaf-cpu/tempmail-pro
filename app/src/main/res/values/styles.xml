@@ -110,6 +110,10 @@
         <item name="android:textColor">?attr/colorOnSecondaryContainer</item>
     </style>
 
+    <style name="TextAppearance.TempMailPro.SupportIcon" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">20sp</item>
+    </style>
+
     <style name="TextAppearance.TempMailPro.Mono" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:fontFamily">monospace</item>
         <item name="android:textSize">16sp</item>

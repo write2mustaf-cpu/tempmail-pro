@@ -127,6 +127,8 @@ class HomeMenuContractTest {
                 "action_categories",
                 "action_auto_delete",
                 "action_app_lock",
+                "action_updates",
+                "action_support",
                 "action_backup",
                 "action_delete_account",
                 "action_about",
@@ -135,9 +137,13 @@ class HomeMenuContractTest {
         assertTrue("every row must be wired", positions.none { it < 0 })
         assertEquals("rows must stay in their order", positions.sorted(), positions)
 
-        // Four hairlines: [new, domain, addresses] [refresh, copy, alerts] [language, theme, sort, cleanup, lock] [backup, delete] [about].
+        // Four hairlines: [new, domain, addresses] [refresh, copy, alerts] [language, theme, sort, cleanup, lock]
+        // [updates, links, backup, delete] [about].
         val groups = Regex("group = (\\d)").findAll(source).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("0", "0", "0", "1", "1", "1", "2", "2", "2", "2", "2", "3", "3", "4"), groups)
+        assertEquals(
+            listOf("0", "0", "0", "1", "1", "1", "2", "2", "2", "2", "2", "3", "3", "3", "3", "4"),
+            groups,
+        )
         assertEquals(4, groups.zipWithNext().count { (a, b) -> a != b })
     }
 

@@ -112,6 +112,26 @@ class Prefs(
             sp.edit { putString(KEY_TRANSLATE_TARGET, value) }
         }
 
+    /** When the update check last ran, and what it found ("1.6.18", "up-to-date", "failed"). */
+    var updateCheckedAt: Long
+        get() = sp.getLong(KEY_UPDATE_CHECKED_AT, 0L)
+        set(value) {
+            sp.edit { putLong(KEY_UPDATE_CHECKED_AT, value) }
+        }
+
+    var updateResult: String?
+        get() = sp.getString(KEY_UPDATE_RESULT, null)
+        set(value) {
+            sp.edit { putString(KEY_UPDATE_RESULT, value) }
+        }
+
+    /** A version the user dismissed with "later"; the dialog stays quiet until a newer one shows up. */
+    var updateSkippedVersion: Int
+        get() = sp.getInt(KEY_UPDATE_SKIPPED, 0)
+        set(value) {
+            sp.edit { putInt(KEY_UPDATE_SKIPPED, value) }
+        }
+
     var nightMode: Int
         get() = sp.getInt(KEY_NIGHT_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         set(value) {
@@ -208,6 +228,9 @@ class Prefs(
         const val KEY_LANGUAGE = "language"
         const val KEY_NIGHT_MODE = "night_mode"
         const val KEY_TRANSLATE_TARGET = "translate_target"
+        const val KEY_UPDATE_CHECKED_AT = "update_checked_at"
+        const val KEY_UPDATE_RESULT = "update_result"
+        const val KEY_UPDATE_SKIPPED = "update_skipped_version"
         const val KEY_DOMAIN_CACHE = "domain_cache"
         const val KEY_DOMAIN_CACHE_AT = "domain_cache_at"
     }

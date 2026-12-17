@@ -6,3 +6,4 @@ local.properties
 keystore/
 *.jks
 packaging/html/
+TempMailPro-*.apk
