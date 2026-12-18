@@ -85,6 +85,9 @@ internal object UpdateDownloader {
     }
 
     /** What the dialog calls: a verified file that Android will also accept as an update of this package. */
+    // getAllocatableBytes counts cache the system may evict, our own download included, so it can promise room the
+    // write will not actually get; the conservative number is the one that prevents a half-written file.
+    @Suppress("UsableSpace")
     fun download(
         context: Context,
         info: UpdateInfo,
