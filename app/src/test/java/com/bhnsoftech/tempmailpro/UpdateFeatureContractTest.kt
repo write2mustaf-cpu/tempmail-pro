@@ -123,19 +123,26 @@ class UpdateFeatureContractTest {
     }
 
     @Test
-    fun theDialogStartsTheTransferWithoutBeingAsked() {
+    fun theDialogAsksUpdateOrLater() {
         val dialog = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDialog.kt")
-        assertTrue("it starts on its own after showing", dialog.contains("startOnItsOwn(status, progress, progressBox)"))
-        assertTrue("it does the transfer through the service", dialog.contains("UpdateDownloadService.start(context, info)"))
-        assertTrue("no button starts it", !dialog.contains("updateNow") && !dialog.contains("updateLater"))
+        assertTrue("the dialog offers the update", dialog.contains("setPositiveButton(R.string.update_now, null)"))
+        assertTrue("and a way to postpone it", dialog.contains("setNegativeButton(R.string.update_later, null)"))
+        assertTrue("a forced release must not offer a way out", dialog.contains("if (!mandatory) builder.setNegativeButton"))
+        assertTrue("the transfer runs inside the app", dialog.contains("UpdateDownloadService.start(context, info)"))
+        assertTrue("the press must not dismiss the dialog", dialog.contains("DialogInterface.BUTTON_POSITIVE"))
+        assertTrue("nothing starts before the press", !dialog.contains("startOnItsOwn"))
     }
 
     @Test
-    fun aMeteredConnectionWaitsForWifi() {
+    fun theUpdateNeverLeavesForTheBrowser() {
         val dialog = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDialog.kt")
-        assertTrue(dialog.contains("R.string.update_waiting_wifi"))
-        assertTrue("the wait ends by itself", dialog.contains("UpdateNetwork.whenUnmetered(context)"))
-        assertTrue("and is released with the dialog", dialog.contains("stopWatching?.invoke()"))
+        assertTrue("mobile data is named, not silently spent", dialog.contains("R.string.update_metered_start"))
+        val releasePage = dialog.indexOf("fun openReleasePage")
+        val failureState = dialog.indexOf("is UpdateDownloads.State.Failed")
+        assertTrue(
+            "the browser is reachable only from the failure branch",
+            releasePage > 0 && failureState > 0 && dialog.indexOf("manualButton?.visibility = View.VISIBLE") > failureState,
+        )
     }
 
     @Test
@@ -219,7 +226,7 @@ class UpdateFeatureContractTest {
     @Test
     fun theInstallerOnlySeesAFileThatJustPassedVerification() {
         val dialog = src("src/main/java/com/bhnsoftech/tempmailpro/UpdateDialog.kt")
-        assertTrue("ready triggers a re-check", dialog.contains("verifyThenInstall(state.file, status)"))
+        assertTrue("ready triggers a re-check", dialog.contains("verifyThenInstall(state.file)"))
         assertTrue("the digest is recomputed", dialog.contains("UpdateDownloader.digestMatches(file, info.sha256)"))
         assertTrue("the signer is recomputed", dialog.contains("UpdateDownloader.signatureMatches(context, file)"))
         assertTrue("a failed check blocks the installer", dialog.contains("if (!digest || !signature) {"))

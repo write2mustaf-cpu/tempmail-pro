@@ -80,10 +80,13 @@ class UpdateScrollContractTest {
     }
 
     @Test
-    fun theDialogHasNothingToPressEither() {
-        val ids = all(doc("dialog_update.xml").documentElement).map { it.getAttribute("android:id") }
-        assertTrue("no start button", "@+id/updateNow" !in ids)
-        assertTrue("no postpone button", "@+id/updateLater" !in ids)
+    fun theDialogKeepsItsActionsInTheDialogFrame() {
+        val root = doc("dialog_update.xml").documentElement
+        val ids = all(root).map { it.getAttribute("android:id") }
+        assertTrue("the two actions are dialog buttons, not part of the scrolling body", "@+id/updateNow" !in ids)
+        assertTrue("@+id/updateLater" !in ids)
+        val fallback = all(root).single { it.getAttribute("android:id") == "@+id/updateManual" }
+        assertEquals("the release page stays hidden until a failure needs it", "gone", fallback.getAttribute("android:visibility"))
     }
 
     @Test

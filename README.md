@@ -142,7 +142,7 @@ you turn mail alerts on.
 
 **شاشة الرسالة** — الموضوع بخط بارز، وبطاقة ترويسة (من / إلى / التاريخ) قابلة للطي، وبطاقة رمز التحقق مع عدّاد الصلاحية وزر نسخ، ثم نص الرسالة وزر الترجمة أسفلها.
 
-**نافذة التحديث** — العنوان «🚀 تحديث جديد متوفر، يرجى التحديث»، ثم النسخة والحجم، وقائمة «الجديد في هذا الإصدار»، وملاحظة التثبيت عبر الروابط الرسمية، ثم بطاقات الروابط. لا زر واحد فيها: بمجرد ظهورها يبدأ التنزيل من نفسه، وعلى بيانات الهاتف ينتظر شبكة Wi‑Fi ثم يبدأ وحده.
+**نافذة التحديث** — تظهر وحدها على الشاشة عند وجود إصدار أحدث: العنوان «🚀 تحديث جديد متوفر، يرجى التحديث»، ثم النسخة والحجم، وقائمة «الجديد في هذا الإصدار»، ثم بطاقات الروابط، وأسفلها زرّا **«تحديث الآن»** و**«لاحقًا»** مثبّتان في إطار النافذة. الضغط على «تحديث الآن» ينزّل داخل التطبيق نفسه ويعرض النسبة والتقدم، ثم يتحقق من البصمة والتوقيع ويفتح المثبّت — لا يفتح متصفحًا ولا صفحة ويب. وعلى بيانات الهاتف تكتب الحالة «جارٍ التنزيل على بيانات الهاتف…» بدل أن تستهلكها بصمت.
 
 **قسم التحديثات** — النسخة الحالية ورقمها، وتاريخ آخر فحص، ونتيجة الفحص، وآخر خمس محاولات، ثم قسم «روابطنا الرسمية والدعم» ببطاقات لكل قناة: اضغط للفتح أو استخدم زر «نسخ». القسم للقراءة فقط، بلا أي زر تحديث.
 
@@ -236,7 +236,7 @@ you turn mail alerts on.
 2. افتح الملف من إشعار التنزيل أو من تطبيق «الملفات».
 3. إن ظهر تحذير «التثبيت من مصادر غير معروفة»، اسمح للمتصفح أو مدير الملفات بالتثبيت مرة واحدة.
 4. اضغط «تثبيت»، ثم افتح التطبيق — سيُنشئ لك عنوانًا تلقائيًا في أول تشغيل.
-5. لا حاجة للعودة إلى هذه الصفحة بعد ذلك: التطبيق يفحص التحديثات بنفسه، ويظهر التحديث تلقائيًا بلا زر، وينزّله ويتحقق من بصمته وتوقيعه ثم يفتح المثبّت. التنزيل اليدوي هنا احتياطي فقط، والتثبيت فوق القديم **لا يحذف بياناتك** لأن التوقيع الرقمي واحد.
+5. لا حاجة للعودة إلى هذه الصفحة بعد ذلك: التطبيق يفحص التحديثات بنفسه، وتظهر نافذة «تحديث الآن / لاحقًا» وحدها، والتنزيل يجري داخل التطبيق ثم يُتحقق من البصمة والتوقيع ويُفتح المثبّت. التنزيل اليدوي هنا احتياطي فقط، والتثبيت فوق القديم **لا يحذف بياناتك** لأن التوقيع الرقمي واحد.
 
 > إن رفض النظام التثبيت بسبب «توقيع مختلف»، فذلك يعني أن نسخة قديمة ثُبّتت من مصدر آخر — احذفها أولًا ثم ثبّت.
 
@@ -245,9 +245,10 @@ you turn mail alerts on.
 <div dir="ltr">
 
 Download the APK from the [latest release](../../releases/latest), open it, allow install-from-unknown-sources
-once if asked, then tap Install. You only need this page once: the app checks for updates itself and offers the
-next one without a button. Every release is signed with the same key, so newer versions install over older ones
-without losing your saved address.
+once if asked, then tap Install. You only need this page once: the app checks for updates itself, shows an
+"update now / later" dialog, downloads inside the app, verifies the digest and the signature, then opens the
+installer. Every release is signed with the same key, so newer versions install over older ones without losing
+your saved address.
 
 </div>
 
@@ -276,18 +277,18 @@ without losing your saved address.
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.6.34**
+### ⬇️ أحدث إصدار: **1.6.35**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.6.34.apk`](../../releases/download/v1.6.34/TempMailPro-1.6.34.apk) |
+| **الملف** | [`TempMailPro-1.6.35.apk`](../../releases/download/v1.6.35/TempMailPro-1.6.35.apk) |
 | **الحجم** | 34.84 ميجابايت تقريبًا · القيمة الدقيقة في ملف `SHA256SUMS` المرفق |
-| **SHA-256** | في ملف [`SHA256SUMS`](../../releases/download/v1.6.34/SHA256SUMS) المرفق مع الإصدار — يُولَّد مع البناء نفسه، فلا ينفصل عن الملف أبدًا |
-| **بيانات التحديث** | [`version.json`](../../releases/download/v1.6.34/version.json) — يقرأه التطبيق ليعرف أن نسخة أحدث نُشرت |
+| **SHA-256** | في ملف [`SHA256SUMS`](../../releases/download/v1.6.35/SHA256SUMS) المرفق مع الإصدار — يُولَّد مع البناء نفسه، فلا ينفصل عن الملف أبدًا |
+| **بيانات التحديث** | [`version.json`](../../releases/download/v1.6.35/version.json) — يقرأه التطبيق ليعرف أن نسخة أحدث نُشرت |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.6.34/TempMailPro-1.6.34.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.34-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.34"></a>
+<a href="../../releases/download/v1.6.35/TempMailPro-1.6.35.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.6.35-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.6.35"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -309,17 +310,18 @@ without losing your saved address.
 | **قبل التثبيت** | إعادة تحقق من البصمة والتوقيع، وعرض النتيجتين مع أول ٨ أحرف من كل بصمة |
 | **التاريخ** | آخر ٥ محاولات (بدأ / استُؤنف / اكتمل / فشل بسبب… / أُلغي) بوقتها ونسختها |
 | **التمرير** | حاوية تمرير واحدة لكل القسم، والسحب للإغلاق من أعلى المحتوى فقط |
-| **بلا أزرار** | القسم والنافذة بلا أزرار تحديث: الفحص عند الفتح، النافذة تظهر وحدها، والتنزيل يبدأ تلقائيًا (بانتظار Wi‑Fi إن كانت الشبكة محدودة) |
+| **بلا أزرار في القسم** | قسم التحديثات للقراءة فقط: لا زر فحص ولا زر تنزيل، والفحص يجري عند الفتح والعودة وإلى جانب العمل اليومي |
+| **النافذة** | تظهر وحدها عند وجود تحديث، وفيها «تحديث الآن» و«لاحقًا»؛ والتنزيل داخل التطبيق لا في المتصفح |
 | **التحقق قبل التثبيت** | بصمة SHA-256، ثم شهادة التوقيع (يجب أن تطابق شهادة النسخة المثبّتة)، ثم يُسلَّم الملف لمثبّت أندرويد |
 | **الإشعار** | إشعار واحد عند توفّر نسخة أحدث، بعد إذن الإشعارات، يعرض التقدم ثم «التحديث جاهز»، ويبقى طريقًا احتياطيًا إن أُغلقت النافذة، ويختفي بعد التثبيت أو حين لا تبقى نسخة أحدث |
 
 ```json
 {
   "versionCode": 35,
-  "versionName": "1.6.34",
+  "versionName": "1.6.35",
   "sizeBytes": 36537113,
   "sha256": "19dd1d06013213eac6780d34474e3a7e72ea2f0289b6374f95d321ec951aca76",
-  "apkUrl": "https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.6.34/TempMailPro-1.6.34.apk",
+  "apkUrl": "https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.6.35/TempMailPro-1.6.35.apk",
   "mandatory": false,
   "minSupportedVersionCode": 0,
   "changelog": ["…"],
@@ -332,7 +334,7 @@ without losing your saved address.
 ```bash
 # ١. ارفع رقم الإصدار في app/build.gradle، ثم أضف قائمة الجديد في updates/<الإصدار>.json
 # ٢. ادفع الوسم — البناء والتوقيع والنشر كلها في CI
-git tag -a v1.6.34 -m "1.6.34" && git push origin v1.6.34
+git tag -a v1.6.35 -m "1.6.35" && git push origin v1.6.35
 ```
 
 سير العمل `.github/workflows/release.yml` يبني APK موقّعًا بمفتاح الإصدار المحفوظ في أسرار المستودع، ويتحقق من
@@ -348,14 +350,14 @@ APK إلى المستودع.
 sha256sum -c SHA256SUMS
 
 # Windows (PowerShell)
-(Get-FileHash .\TempMailPro-1.6.34.apk -Algorithm SHA256).Hash.ToLower()
+(Get-FileHash .\TempMailPro-1.6.35.apk -Algorithm SHA256).Hash.ToLower()
 Get-Content .\SHA256SUMS
 ```
 
 وللتأكد من أن الملف موقّع بالشهادة الرسمية:
 
 ```bash
-apksigner verify --print-certs TempMailPro-1.6.34.apk
+apksigner verify --print-certs TempMailPro-1.6.35.apk
 ```
 
 </div>
@@ -369,6 +371,7 @@ apksigner verify --print-certs TempMailPro-1.6.34.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
+| **1.6.35** | _يُملأ بعد البناء_ | — | [تحميل](../../releases/download/v1.6.35/TempMailPro-1.6.35.apk) |
 | **1.6.34** | 36,568,399 | `39e6ce627a80fa70` | [تحميل](../../releases/download/v1.6.34/TempMailPro-1.6.34.apk) |
 | **1.6.33** | 36,567,863 | `5a54ba6d8ab5207a` | [تحميل](../../releases/download/v1.6.33/TempMailPro-1.6.33.apk) |
 | **1.6.32** | 36,567,863 | `caf01f73b6b8747a` | [تحميل](../../releases/download/v1.6.32/TempMailPro-1.6.32.apk) |
@@ -435,18 +438,18 @@ apksigner verify --print-certs TempMailPro-1.6.34.apk
 
 ```bash
 # 1) التشغيل (amd64 أو arm64 — تُسحب النسخة المناسبة تلقائيًا)
-docker run --rm -p 8080:80 ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.34
+docker run --rm -p 8080:80 ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.35
 
 # 2) التحميل من الصورة نفسها
-curl -LO http://localhost:8080/TempMailPro-1.6.34.apk
-sha256sum TempMailPro-1.6.34.apk
+curl -LO http://localhost:8080/TempMailPro-1.6.35.apk
+sha256sum TempMailPro-1.6.35.apk
 # f8f654704f6d6440f8bd2deebad64f3afbf6ccef60e100106b63c5503a5ce0be
 ```
 
 | | |
 | :--- | :--- |
 | الصورة | `ghcr.io/write2mustaf-cpu/tempmail-pro` |
-| الوسوم | `1.6.34` (ثابت لا يتغيّر) · `latest` (يشير لأحدث إصدار) |
+| الوسوم | `1.6.35` (ثابت لا يتغيّر) · `latest` (يشير لأحدث إصدار) |
 | المنصّات | `linux/amd64` · `linux/arm64` |
 | صفحة الحزمة | [github.com/write2mustaf-cpu/tempmail-pro/pkgs/container/tempmail-pro](https://github.com/write2mustaf-cpu/tempmail-pro/pkgs/container/tempmail-pro) |
 
@@ -462,10 +465,10 @@ sha256sum TempMailPro-1.6.34.apk
 للتحقق من الصورة قبل استخدامها:
 
 ```bash
-docker pull ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.34
-docker inspect ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.34 \
+docker pull ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.35
+docker inspect ghcr.io/write2mustaf-cpu/tempmail-pro:1.6.35 \
   --format '{{index .Config.Labels "org.opencontainers.image.version"}}'
-# 1.6.34
+# 1.6.35
 ```
 
 الحزمة **عامة**: السحب يعمل بلا تسجيل دخول. إن جعلتها خاصة يومًا، سجّل الدخول مرة واحدة قبل السحب:

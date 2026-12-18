@@ -226,6 +226,9 @@
     <string name="update_whats_new">Что нового</string>
     <string name="update_bullet">• %1$s</string>
     <string name="update_links_hint">Установить можно по нашим ссылкам ниже, а также поддержать нас.</string>
+    <string name="update_now">Обновить</string>
+    <string name="update_later">Позже</string>
+    <string name="update_metered_start">Загрузка через мобильную сеть…</string>
     <string name="update_downloading_start">Начинаем загрузку…</string>
     <string name="update_downloading">Загрузка… %1$d%%</string>
     <string name="update_verified">Проверено — открываем установщик…</string>
@@ -268,7 +271,6 @@
     <string name="update_notification_text">Версия %1$s готова к загрузке. Нажмите, чтобы обновить.</string>
     <string name="update_channel_name">Обновления приложения</string>
     <string name="update_channel_desc">Сообщает о публикации новой версии приложения</string>
-    <string name="update_waiting_wifi">Ожидание Wi-Fi — загрузка начнётся сама при подключении</string>
     <string name="update_checking">Проверяем файл перед установкой…</string>
     <string name="update_check_ok">✓ SHA-256 совпадает (%1$s)\n✓ Подписан сертификатом приложения (%2$s)</string>
     <string name="update_check_failed">Файл не прошёл проверку и не был установлен</string>
