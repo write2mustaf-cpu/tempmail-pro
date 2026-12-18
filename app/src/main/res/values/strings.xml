@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">TempMail Pro</string>
+    <string name="welcome_title">Welcome to TempMail Pro</string>
+    <string name="welcome_subtitle">A disposable inbox, ready in one second — no sign-up, no real address.</string>
+    <string name="welcome_step_1">Your address is created on first launch; copy it into any sign-up form.</string>
+    <string name="welcome_step_2">The verification mail arrives in the app, and the code is picked out and copied in one tap.</string>
+    <string name="welcome_step_3">Delete the address when you are done and its messages go with it.</string>
+    <string name="welcome_privacy">No ads, no analytics, no account. Your address is stored encrypted on this device alone.</string>
+    <string name="welcome_start">Get started</string>
+    <string name="welcome_once">This screen appears only once</string>
     <string name="address_label">Your temporary address</string>
     <string name="copy_address">Copy address</string>
     <string name="share_address">Share</string>
@@ -23,7 +31,7 @@
     <string name="back">Back</string>
     <string name="about_tagline">An ad-free temporary inbox with no trackers</string>
     <string name="about_what_title">What is this app?</string>
-    <string name="about_step_number">%1$d</string>
+    <string name="step_number">%1$d</string>
     <string name="about_how_title">How it works</string>
     <string name="about_how_step_1">On first launch the app creates a random address on the public mail.tm service.</string>
     <string name="about_how_step_2">Use that address to sign up anywhere; the messages arrive in the app within seconds.</string>

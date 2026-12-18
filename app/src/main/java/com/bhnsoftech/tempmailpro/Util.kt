@@ -1,10 +1,29 @@
 package com.bhnsoftech.tempmailpro
 
+import android.app.Activity
 import android.content.Context
+import android.view.LayoutInflater
+import android.widget.LinearLayout
+import android.widget.TextView
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+
+/** Numbered step rows: the badge carries the index, the text carries the step. */
+fun fillNumberedSteps(
+    activity: Activity,
+    container: LinearLayout,
+    steps: List<Int>,
+) {
+    val inflater = LayoutInflater.from(activity)
+    steps.forEachIndexed { index, textRes ->
+        val row = inflater.inflate(R.layout.item_about_step, container, false)
+        row.findViewById<TextView>(R.id.number).text = activity.getString(R.string.step_number, index + 1)
+        row.findViewById<TextView>(R.id.text).setText(textRes)
+        container.addView(row)
+    }
+}
 
 fun formatTime(
     context: Context,

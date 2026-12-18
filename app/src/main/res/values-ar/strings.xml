@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">بريد مؤقت برو</string>
+    <string name="welcome_title">مرحبًا بك في بريد مؤقّت برو</string>
+    <string name="welcome_subtitle">صندوق بريد مؤقّت جاهز في ثانية واحدة — بلا تسجيل ولا بريد حقيقي.</string>
+    <string name="welcome_step_1">عنوانك يُنشأ تلقائيًا عند أول فتح؛ انسخه وألصقه في أي نموذج تسجيل.</string>
+    <string name="welcome_step_2">رسالة التحقق تصلك داخل التطبيق، والرمز يُستخرج ويُنسخ بضغطة واحدة.</string>
+    <string name="welcome_step_3">احذف العنوان حين تنتهي، فتُحذف رسائله معه ولا يبقى أثر.</string>
+    <string name="welcome_privacy">لا إعلانات ولا تحليلات ولا حساب. عنوانك محفوظ مشفّرًا على جهازك وحده.</string>
+    <string name="welcome_start">ابدأ الآن</string>
+    <string name="welcome_once">تظهر هذه الشاشة مرة واحدة فقط</string>
     <string name="address_label">عنوانك المؤقت</string>
     <string name="copy_address">نسخ العنوان</string>
     <string name="share_address">مشاركة</string>
@@ -23,7 +31,7 @@
     <string name="back">رجوع</string>
     <string name="about_tagline">صندوق بريد مؤقت بلا إعلانات ولا تتبّع</string>
     <string name="about_what_title">ما هو التطبيق؟</string>
-    <string name="about_step_number">%1$d</string>
+    <string name="step_number">%1$d</string>
     <string name="about_how_title">كيف يعمل؟</string>
     <string name="about_how_step_1">يُنشئ التطبيق عنوانًا عشوائيًا على خدمة mail.tm عند أول تشغيل.</string>
     <string name="about_how_step_2">استخدم العنوان في أي موقع أو تطبيق للتسجيل، وتصلك رسائله في التطبيق خلال ثوانٍ.</string>

@@ -185,6 +185,11 @@ class MainActivity : AppCompatActivity() {
             },
         )
 
+        if (!prefs.welcomeSeen) {
+            startActivity(Intent(this, WelcomeActivity::class.java))
+            finish()
+            return
+        }
         if (AppLock.isLocked(this)) {
             startActivity(Intent(this, LockActivity::class.java))
             finish()

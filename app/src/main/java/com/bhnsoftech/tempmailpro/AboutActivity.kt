@@ -35,22 +35,11 @@ class AboutActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.version).text =
             getString(R.string.version_format, BuildConfig.VERSION_NAME)
 
-        fillSteps(findViewById(R.id.steps))
+        fillNumberedSteps(this, findViewById(R.id.steps), STEPS)
         fillRows(findViewById(R.id.links), LINKS)
         fillRows(findViewById(R.id.support), SUPPORT)
 
         findViewById<View>(R.id.licenseButton).setOnClickListener { showLicense() }
-    }
-
-    private fun fillSteps(container: LinearLayout) {
-        val inflater = LayoutInflater.from(this)
-        STEPS.forEachIndexed { index, textRes ->
-            val row = inflater.inflate(R.layout.item_about_step, container, false)
-            row.findViewById<TextView>(R.id.number).text =
-                getString(R.string.about_step_number, index + 1)
-            row.findViewById<TextView>(R.id.text).setText(textRes)
-            container.addView(row)
-        }
     }
 
     private fun fillRows(

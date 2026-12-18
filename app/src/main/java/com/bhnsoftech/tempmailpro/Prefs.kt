@@ -88,6 +88,13 @@ class Prefs(
             sp.edit { putBoolean(KEY_APP_LOCK, value) }
         }
 
+    /** The welcome screen is an introduction, not a gate: it is offered once and then never again. */
+    var welcomeSeen: Boolean
+        get() = sp.getBoolean(KEY_WELCOME_SEEN, false)
+        set(value) {
+            sp.edit { putBoolean(KEY_WELCOME_SEEN, value) }
+        }
+
     var notifyMail: Boolean
         get() = sp.getBoolean(KEY_NOTIFY, false)
         set(value) {
@@ -236,6 +243,7 @@ class Prefs(
         const val KEY_AUTO_COPY = "auto_copy_code"
         const val KEY_NOTIFY = "notify_mail"
         const val KEY_APP_LOCK = "app_lock"
+        const val KEY_WELCOME_SEEN = "welcome_seen"
         const val KEY_AUTO_DELETE = "auto_delete_hours"
         const val KEY_CATEGORIES = "categories"
         const val KEY_LANGUAGE = "language"
