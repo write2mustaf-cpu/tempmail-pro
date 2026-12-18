@@ -13,6 +13,9 @@ import com.google.android.material.button.MaterialButton
  * and opens the inbox, and every later launch goes straight there. Backing out of it leaves the app, since the
  * inbox is not behind it yet.
  *
+ * It is for people who have never used the app, so an address already on the device counts as "seen": someone
+ * upgrading from a version without this screen keeps their inbox and is not lectured about what they know.
+ *
  * The menu can ask for it again with [EXTRA_REPLAY]: then it sits on top of the inbox, the "shown once" line is
  * dropped, and the button closes it instead of opening anything.
  */
@@ -24,7 +27,7 @@ class WelcomeActivity : AppCompatActivity() {
         AppCompatDelegate.setDefaultNightMode(prefs.nightMode)
         super.onCreate(savedInstanceState)
         replay = intent.getBooleanExtra(EXTRA_REPLAY, false)
-        if (!replay && prefs.welcomeSeen) {
+        if (!replay && (prefs.welcomeSeen || prefs.address != null)) {
             openInbox()
             return
         }

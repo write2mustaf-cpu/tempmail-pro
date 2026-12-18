@@ -110,7 +110,7 @@ no ads, no analytics and no tracking SDK.
 | 🏷️ **تصنيف تلقائي** | وسم ملوّن على كل رسالة: رمز، أمان، فواتير، تواصل، عروض، أخرى — بقواعد محلية، والبحث يجد الوسم أيضًا |
 | 💾 **نسخة احتياطية** | تصدير عناوينك وإعداداتك إلى ملف واحد **مشفّر بكلمة سر تختارها** (AES-GCM + PBKDF2)، واستعادته على جهاز آخر بلا أذونات تخزين — عبر منتقي ملفات النظام |
 | 🧹 **حذف تلقائي** | اختر مدة (ساعة، ٢٤ ساعة، ٧ أيام) فتُحذف الرسائل الأقدم منها من كل عناوينك المحفوظة، والمدة الحالية ظاهرة بجوار الخيار |
-| 🎬 **شاشة ترحيب** | عند أول فتح فقط: ثلاث خطوات تشرح كيف يعمل التطبيق، ثم وعد الخصوصية وزر «ابدأ الآن» — ولا تعود تلقائيًا بعدها، ويمكن استدعاؤها من «كيف يعمل التطبيق؟» في القائمة |
+| 🎬 **شاشة ترحيب** | عند أول تشغيل للتثبيت الجديد وحده: ثلاث خطوات تشرح كيف يعمل التطبيق، ثم وعد الخصوصية وزر «ابدأ الآن» — ومن عنده عنوان محفوظ لا يُقاطَع بها، ويمكن للجميع استدعاؤها من «كيف يعمل التطبيق؟» في القائمة |
 | 🔒 **قفل التطبيق** | بصمة أو قفل الشاشة قبل عرض الصندوق، مع مهلة دقيقة عند التنقل بين التطبيقات، وشاشة قفل مستقلة لا تظهر في «التطبيقات الأخيرة» |
 | 🔔 **إشعارات البريد** | تنبيه عند وصول رسالة إلى أي عنوان محفوظ، يفتح صندوق ذلك العنوان، مع فحص كل ١٥ دقيقة ومفتاح لإيقافه — اختياري ولا يُطلب إذنه إلا عند التشغيل |
 | 🪶 **شفاف** | بلا إعلانات ولا تحليلات ولا متتبّعات · ≈ ٣٤ ميجابايت أغلبها محرّك الترجمة |
@@ -139,7 +139,7 @@ you turn mail alerts on.
 
 <div dir="rtl">
 
-**شاشة الترحيب** — عند أول فتح فقط: أيقونة التطبيق، ثم «مرحبًا بك في بريد مؤقّت برو»، ثم ثلاث خطوات مرقّمة تشرح كيف يعمل التطبيق، ثم وعد الخصوصية في بطاقة واحدة، ثم زر **«ابدأ الآن»** وتحته سطر «تظهر هذه الشاشة مرة واحدة فقط». لا بوابة ولا خطوة ثانية: الضغط على الزر يفتح الصندوق، وكل فتح بعدها يذهب إليه مباشرة.
+**شاشة الترحيب** — عند أول تشغيل للتثبيت الجديد فقط (من عنده عنوان محفوظ يذهب إلى صندوقه مباشرة): أيقونة التطبيق، ثم «مرحبًا بك في بريد مؤقّت برو»، ثم ثلاث خطوات مرقّمة تشرح كيف يعمل التطبيق، ثم وعد الخصوصية في بطاقة واحدة، ثم زر **«ابدأ الآن»** وتحته سطر «تظهر هذه الشاشة مرة واحدة فقط». لا بوابة ولا خطوة ثانية: الضغط على الزر يفتح الصندوق، وكل فتح بعدها يذهب إليه مباشرة.
 
 **الشاشة الرئيسية** — بطاقة العنوان في الأعلى: العنوان في سطر واحد، وأزرار النسخ ورمز QR والتخصيص، وزرّا «عنوان جديد» و«مشاركة»، ثم صندوق الوارد أسفلها حيث تحمل كل رسالة أول حرف من اسم المرسل، ونقطة «غير مقروءة»، وشارة رمز التحقق مع زر نسخها.
 
@@ -285,18 +285,18 @@ the same key, so newer versions install over older ones without losing your save
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.8.1**
+### ⬇️ أحدث إصدار: **1.8.2**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.8.1.apk`](../../releases/download/v1.8.1/TempMailPro-1.8.1.apk) |
+| **الملف** | [`TempMailPro-1.8.2.apk`](../../releases/download/v1.8.2/TempMailPro-1.8.2.apk) |
 | **الحجم** | 36,515,139 بايت (34.82 ميجابايت) |
-| **SHA-256** | `c9c301a96b3be611c07ef21c2405ba445ed0e336fbe39441bb8b10dca4fc0050` — ونفسه في ملف [`SHA256SUMS`](../../releases/download/v1.8.1/SHA256SUMS) المرفق مع الإصدار |
+| **SHA-256** | `c9c301a96b3be611c07ef21c2405ba445ed0e336fbe39441bb8b10dca4fc0050` — ونفسه في ملف [`SHA256SUMS`](../../releases/download/v1.8.2/SHA256SUMS) المرفق مع الإصدار |
 | **بيانات التحديث** | يقرأ التطبيق [`الإصدارات`](https://api.github.com/repos/write2mustaf-cpu/tempmail-pro/releases/latest) مباشرة؛ وملف `version.json` مرفق للتحقق اليدوي والأدوات |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي (CN=TempMail Pro) |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.8.1/TempMailPro-1.8.1.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.8.1-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.8.1"></a>
+<a href="../../releases/download/v1.8.2/TempMailPro-1.8.2.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.8.2-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.8.2"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -322,10 +322,10 @@ the same key, so newer versions install over older ones without losing your save
 
 ```json
 {
-  "tag_name": "v1.8.1",
-  "name": "1.8.1 — إعادة عرض الترحيب",
+  "tag_name": "v1.8.2",
+  "name": "1.8.2 — ترحيب للتثبيت الجديد",
   "body": "• …",
-  "html_url": "https://github.com/write2mustaf-cpu/tempmail-pro/releases/tag/v1.8.1",
+  "html_url": "https://github.com/write2mustaf-cpu/tempmail-pro/releases/tag/v1.8.2",
   "draft": false,
   "prerelease": false
 }
@@ -339,7 +339,7 @@ the same key, so newer versions install over older ones without losing your save
 ```bash
 # ١. ارفع رقم الإصدار في app/build.gradle، ثم أضف قائمة الجديد في updates/<الإصدار>.json
 # ٢. ادفع الوسم — البناء والتوقيع والنشر كلها في CI
-git tag -a v1.8.1 -m "1.8.1" && git push origin v1.8.1
+git tag -a v1.8.2 -m "1.8.2" && git push origin v1.8.2
 ```
 
 سير العمل `.github/workflows/release.yml` يبني APK موقّعًا بمفتاح الإصدار المحفوظ في أسرار المستودع، ويتحقق من
@@ -355,20 +355,20 @@ APK إلى المستودع.
 sha256sum -c SHA256SUMS
 
 # Windows (PowerShell)
-(Get-FileHash .\TempMailPro-1.8.1.apk -Algorithm SHA256).Hash.ToLower()
+(Get-FileHash .\TempMailPro-1.8.2.apk -Algorithm SHA256).Hash.ToLower()
 Get-Content .\SHA256SUMS
 ```
 
 وللتأكد من أن الملف موقّع بالشهادة الرسمية:
 
 ```bash
-apksigner verify --print-certs TempMailPro-1.8.1.apk
+apksigner verify --print-certs TempMailPro-1.8.2.apk
 ```
 
 </div>
 
 <details>
-<summary><b>كل الإصدارات — الأحجام والبصمات (38 إصدارًا)</b></summary>
+<summary><b>كل الإصدارات — الأحجام والبصمات (39 إصدارًا)</b></summary>
 
 <br>
 
@@ -376,6 +376,7 @@ apksigner verify --print-certs TempMailPro-1.8.1.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
+| **1.8.2** | 36,515,139 | — | [تحميل](../../releases/download/v1.8.2/TempMailPro-1.8.2.apk) |
 | **1.8.1** | 36,515,139 | `c9c301a96b3be61` | [تحميل](../../releases/download/v1.8.1/TempMailPro-1.8.1.apk) |
 | **1.8.0** | 36,514,919 | `b508659d871d7847` | [تحميل](../../releases/download/v1.8.0/TempMailPro-1.8.0.apk) |
 | **1.7.1** | 36,511,954 | `beb541838e76f42e` | [تحميل](../../releases/download/v1.7.1/TempMailPro-1.7.1.apk) |
@@ -447,18 +448,18 @@ apksigner verify --print-certs TempMailPro-1.8.1.apk
 
 ```bash
 # 1) التشغيل (amd64 أو arm64 — تُسحب النسخة المناسبة تلقائيًا)
-docker run --rm -p 8080:80 ghcr.io/write2mustaf-cpu/tempmail-pro:1.8.1
+docker run --rm -p 8080:80 ghcr.io/write2mustaf-cpu/tempmail-pro:1.8.2
 
 # 2) التحميل من الصورة نفسها
-curl -LO http://localhost:8080/TempMailPro-1.8.1.apk
-sha256sum TempMailPro-1.8.1.apk
+curl -LO http://localhost:8080/TempMailPro-1.8.2.apk
+sha256sum TempMailPro-1.8.2.apk
 # c9c301a96b3be611c07ef21c2405ba445ed0e336fbe39441bb8b10dca4fc0050
 ```
 
 | | |
 | :--- | :--- |
 | الصورة | `ghcr.io/write2mustaf-cpu/tempmail-pro` |
-| الوسوم | `1.8.1` (ثابت لا يتغيّر) · `latest` (يشير لأحدث إصدار) |
+| الوسوم | `1.8.2` (ثابت لا يتغيّر) · `latest` (يشير لأحدث إصدار) |
 | المنصّات | `linux/amd64` · `linux/arm64` |
 | صفحة الحزمة | [github.com/write2mustaf-cpu/tempmail-pro/pkgs/container/tempmail-pro](https://github.com/write2mustaf-cpu/tempmail-pro/pkgs/container/tempmail-pro) |
 
@@ -474,10 +475,10 @@ sha256sum TempMailPro-1.8.1.apk
 للتحقق من الصورة قبل استخدامها:
 
 ```bash
-docker pull ghcr.io/write2mustaf-cpu/tempmail-pro:1.8.1
-docker inspect ghcr.io/write2mustaf-cpu/tempmail-pro:1.8.1 \
+docker pull ghcr.io/write2mustaf-cpu/tempmail-pro:1.8.2
+docker inspect ghcr.io/write2mustaf-cpu/tempmail-pro:1.8.2 \
   --format '{{index .Config.Labels "org.opencontainers.image.version"}}'
-# 1.8.1
+# 1.8.2
 ```
 
 الحزمة **عامة**: السحب يعمل بلا تسجيل دخول. إن جعلتها خاصة يومًا، سجّل الدخول مرة واحدة قبل السحب:
@@ -549,7 +550,7 @@ tempmail-pro/
 | compileSdk / targetSdk | 36 |
 | minSdk | 26 (Android 8.0) |
 | Material Components | 1.14.0 |
-| اختبارات الوحدة | JUnit 4.13.2 · 296 اختبارًا |
+| اختبارات الوحدة | JUnit 4.13.2 · 297 اختبارًا |
 
 </div>
 

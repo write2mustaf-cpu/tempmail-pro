@@ -185,7 +185,7 @@ class MainActivity : AppCompatActivity() {
             },
         )
 
-        if (!prefs.welcomeSeen) {
+        if (!prefs.welcomeSeen && prefs.address == null) {
             startActivity(Intent(this, WelcomeActivity::class.java))
             finish()
             return

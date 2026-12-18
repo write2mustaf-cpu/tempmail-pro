@@ -27,9 +27,23 @@ class WelcomeContractTest {
             .documentElement
 
     @Test
+    fun onlyAFreshInstallIsWelcomed() {
+        val main = src("MainActivity.kt")
+        assertTrue(
+            "an address on the device means the app is already known",
+            main.contains("if (!prefs.welcomeSeen && prefs.address == null)"),
+        )
+        val welcome = src("WelcomeActivity.kt")
+        assertTrue(
+            "and the screen agrees when it is opened by hand",
+            welcome.contains("if (!replay && (prefs.welcomeSeen || prefs.address != null))"),
+        )
+    }
+
+    @Test
     fun theInboxHandsTheFirstLaunchToTheWelcome() {
         val main = src("MainActivity.kt")
-        val welcome = main.indexOf("if (!prefs.welcomeSeen)")
+        val welcome = main.indexOf("if (!prefs.welcomeSeen && prefs.address == null)")
         assertTrue("the redirect exists", welcome > 0)
         assertTrue("it starts the welcome screen", main.contains("WelcomeActivity::class.java"))
         assertTrue("and leaves the inbox for it", main.contains("startActivity(Intent(this, WelcomeActivity::class.java))"))
@@ -46,7 +60,7 @@ class WelcomeContractTest {
     @Test
     fun theWelcomeIsShownOnceAndThenNeverAgain() {
         val welcome = src("WelcomeActivity.kt")
-        assertTrue("the flag is read on entry", welcome.contains("prefs.welcomeSeen)"))
+        assertTrue("the flag is read on entry", welcome.contains("prefs.welcomeSeen"))
         assertTrue("and written when the user starts", welcome.contains("prefs.welcomeSeen = true"))
         assertTrue("the inbox opens after it", welcome.contains("Intent(this, MainActivity::class.java)"))
         val prefs = src("Prefs.kt")
@@ -87,7 +101,10 @@ class WelcomeContractTest {
         assertTrue("and opens the screen in replay", main.contains("putExtra(WelcomeActivity.EXTRA_REPLAY, true)"))
         val welcome = src("WelcomeActivity.kt")
         assertTrue("the flag is honoured", welcome.contains("getBooleanExtra(EXTRA_REPLAY, false)"))
-        assertTrue("a replay never bounces to the inbox", welcome.contains("if (!replay && prefs.welcomeSeen)"))
+        assertTrue(
+            "a replay never bounces to the inbox",
+            welcome.contains("if (!replay && (prefs.welcomeSeen || prefs.address != null))"),
+        )
         assertTrue("the once-only line is dropped", welcome.contains("isVisible = !replay"))
         assertTrue("the button closes instead of opening", welcome.contains("if (replay) finish() else openInbox()"))
         assertTrue("and reads close, not start", welcome.contains("if (replay) setText(R.string.close)"))
