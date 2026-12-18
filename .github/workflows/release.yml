@@ -102,6 +102,43 @@ jobs:
             notes.md
           sha256sum "TempMailPro-${GITHUB_REF_NAME#v}.apk" > SHA256SUMS
 
+      # Most people reach the app through this page, not through the in-app updater, so the page has to answer
+      # "which file, how big, how do I install it, will I lose my data" without sending anyone to the README.
+      - name: Write the release page
+        run: |
+          set -euo pipefail
+          apk="TempMailPro-${GITHUB_REF_NAME#v}.apk"
+          version="${GITHUB_REF_NAME#v}"
+          size=$(stat -c%s "$apk")
+          digest=$(sha256sum "$apk" | cut -d' ' -f1)
+          human=$(awk -v b="$size" 'BEGIN { printf "%.1f MB", b / 1000000 }')
+          {
+            echo "## التنزيل"
+            echo ""
+            echo "| | |"
+            echo "| :--- | :--- |"
+            echo "| **الملف** | [\`$apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/$apk) |"
+            echo "| **الحجم** | $size بايت ($human) |"
+            echo "| **SHA-256** | \`$digest\` |"
+            echo ""
+            echo "## ما الجديد في $version"
+            echo ""
+            cat notes.md
+            echo ""
+            echo "## التثبيت"
+            echo ""
+            echo "1. نزّل ملف APK من الرابط أعلاه (أو من قسم **Assets** أسفل الصفحة)."
+            echo "2. افتحه؛ إن ظهر تحذير النظام، اسمح لـ«تثبيت تطبيقات غير معروفة» لمتصفحك أو لمدير الملفات."
+            echo "3. ثبّت فوق النسخة الحالية — **لا تُحذف بياناتك**، فالتوقيع الرقمي واحد في كل الإصدارات."
+            echo ""
+            echo "> بعد التثبيت مرة واحدة، لا تعود إلى هذه الصفحة: التطبيق يفحص التحديثات بنفسه، ويظهر التحديث"
+            echo "> تلقائيًا بلا زر، وينزّله ويتحقق من بصمته وتوقيعه ثم يفتح المثبّت."
+            echo ""
+            echo "**المتطلبات:** أندرويد 8.0 أو أحدث (API 26) · معماريات arm64-v8a و armeabi-v7a."
+            echo ""
+            echo "<sub>ملف \`version.json\` المرفق هو ما يقرأه التطبيق ليعرف أن هذا الإصدار موجود؛ و\`SHA256SUMS\` للتحقق اليدوي.</sub>"
+          } > body.md
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -110,11 +147,12 @@ jobs:
           apk="TempMailPro-${GITHUB_REF_NAME#v}.apk"
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$apk" version.json SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file body.md
           else
             gh release create "$GITHUB_REF_NAME" "$apk" version.json SHA256SUMS \
               --repo "$GITHUB_REPOSITORY" \
               --title "بريد مؤقت برو ${GITHUB_REF_NAME#v}" \
-              --notes-file notes.md
+              --notes-file body.md
           fi
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json url -q .url
 

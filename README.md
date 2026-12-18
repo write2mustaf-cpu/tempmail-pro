@@ -236,7 +236,7 @@ you turn mail alerts on.
 2. افتح الملف من إشعار التنزيل أو من تطبيق «الملفات».
 3. إن ظهر تحذير «التثبيت من مصادر غير معروفة»، اسمح للمتصفح أو مدير الملفات بالتثبيت مرة واحدة.
 4. اضغط «تثبيت»، ثم افتح التطبيق — سيُنشئ لك عنوانًا تلقائيًا في أول تشغيل.
-5. للتحديث لاحقًا: نزّل الإصدار الأحدث وثبّته فوق القديم؛ **لا تُحذف بياناتك** لأن التوقيع الرقمي واحد.
+5. لا حاجة للعودة إلى هذه الصفحة بعد ذلك: التطبيق يفحص التحديثات بنفسه، ويظهر التحديث تلقائيًا بلا زر، وينزّله ويتحقق من بصمته وتوقيعه ثم يفتح المثبّت. التنزيل اليدوي هنا احتياطي فقط، والتثبيت فوق القديم **لا يحذف بياناتك** لأن التوقيع الرقمي واحد.
 
 > إن رفض النظام التثبيت بسبب «توقيع مختلف»، فذلك يعني أن نسخة قديمة ثُبّتت من مصدر آخر — احذفها أولًا ثم ثبّت.
 
@@ -245,8 +245,9 @@ you turn mail alerts on.
 <div dir="ltr">
 
 Download the APK from the [latest release](../../releases/latest), open it, allow install-from-unknown-sources
-once if asked, then tap Install. Every release is signed with the same key, so newer versions install over
-older ones without losing your saved address.
+once if asked, then tap Install. You only need this page once: the app checks for updates itself and offers the
+next one without a button. Every release is signed with the same key, so newer versions install over older ones
+without losing your saved address.
 
 </div>
 
@@ -260,8 +261,8 @@ older ones without losing your saved address.
 | :--- | :--- |
 | نظام التشغيل | Android 8.0 Oreo وأحدث (API 26+) |
 | إصدار الاستهداف | Android 16 (API 36) |
-| المعمارية | APK واحد لكل الأجهزة (universal) — لا حاجة لاختيار arm64 أو x86 |
-| الحجم | 34.34 ميجابايت (36,002,932 بايت) — أغلبه محرّك الترجمة |
+| المعمارية | APK واحد يضم arm64-v8a وarmeabi-v7a — لا حاجة لاختيار، ولا نسخة لمحاكيات x86 |
+| الحجم | 36.57 ميجابايت (36,567,863 بايت) — أغلبه محرّك الترجمة |
 | الأذونات | `INTERNET` · `ACCESS_NETWORK_STATE` · `POST_NOTIFICATIONS` (اختياري) · `WAKE_LOCK` و`RECEIVE_BOOT_COMPLETED` للفحص الدوري · `USE_BIOMETRIC` و`USE_FINGERPRINT` لقفل التطبيق — كلها إما اختيارية أو بلا نوافذ طلب |
 | الذاكرة | يعمل على أجهزة بذاكرة 2 جيجابايت |
 | الاتصال | مطلوب لجلب الرسائل (HTTPS) |
