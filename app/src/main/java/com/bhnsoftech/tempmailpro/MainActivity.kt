@@ -117,8 +117,15 @@ class MainActivity : AppCompatActivity() {
         prefs = Prefs(this)
         AppCompatDelegate.setDefaultNightMode(prefs.nightMode)
         super.onCreate(savedInstanceState)
+        // Both hand-offs happen before the layout exists: neither the welcome nor the lock needs an inbox, and a
+        // screen nobody will see should not be built.
         if (!prefs.welcomeSeen && prefs.address == null) {
             startActivity(Intent(this, WelcomeActivity::class.java))
+            finish()
+            return
+        }
+        if (AppLock.isLocked(this)) {
+            startActivity(Intent(this, LockActivity::class.java))
             finish()
             return
         }
@@ -190,11 +197,6 @@ class MainActivity : AppCompatActivity() {
             },
         )
 
-        if (AppLock.isLocked(this)) {
-            startActivity(Intent(this, LockActivity::class.java))
-            finish()
-            return
-        }
         MailNotifications.ensureChannel(this)
         MailPoll.sync(this)
         Cleanup.sync(this)

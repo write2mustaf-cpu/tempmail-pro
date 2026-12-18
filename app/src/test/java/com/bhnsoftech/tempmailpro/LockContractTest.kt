@@ -85,6 +85,10 @@ class LockContractTest {
         assertTrue(main.contains("if (AppLock.isLocked(this))"))
         assertTrue(main.contains("startActivity(Intent(this, LockActivity::class.java))"))
         assertTrue("the inbox closes before it loads anything", main.contains("finish()\n            return"))
+        assertTrue(
+            "and it is not even built for a screen nobody sees",
+            main.indexOf("if (AppLock.isLocked(this))") < main.indexOf("setContentView(R.layout.activity_main)"),
+        )
 
         val message = text("MessageActivity.kt")
         assertTrue(message.contains("if (AppLock.isLocked(this))"))
