@@ -340,6 +340,7 @@ class MainActivity : AppCompatActivity() {
                 ),
                 row(R.id.action_backup, R.drawable.ic_menu_backup, R.string.backup, group = 3),
                 row(R.id.action_delete_account, R.drawable.ic_menu_delete, R.string.delete_account, group = 3, error = true),
+                row(R.id.action_welcome, R.drawable.ic_mail, R.string.welcome_replay, group = 4),
                 row(R.id.action_about, R.drawable.ic_menu_info, R.string.about, group = 4),
             )
         HomeMenu.show(this, menuAnchor ?: toolbar, rows) { id ->
@@ -357,6 +358,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.action_categories -> toggleCategories()
                 R.id.action_backup -> chooseBackup()
                 R.id.action_delete_account -> confirmDeleteAccount()
+                R.id.action_welcome -> showWelcome()
                 R.id.action_about -> showAbout()
             }
         }
@@ -1037,6 +1039,10 @@ class MainActivity : AppCompatActivity() {
                 AppCompatDelegate.setDefaultNightMode(modes[which])
             }.setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private fun showWelcome() {
+        startActivity(Intent(this, WelcomeActivity::class.java).putExtra(WelcomeActivity.EXTRA_REPLAY, true))
     }
 
     private fun showAbout() {

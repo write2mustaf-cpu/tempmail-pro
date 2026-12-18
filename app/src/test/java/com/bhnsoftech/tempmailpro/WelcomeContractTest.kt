@@ -46,7 +46,7 @@ class WelcomeContractTest {
     @Test
     fun theWelcomeIsShownOnceAndThenNeverAgain() {
         val welcome = src("WelcomeActivity.kt")
-        assertTrue("the flag is read on entry", welcome.contains("if (prefs.welcomeSeen)"))
+        assertTrue("the flag is read on entry", welcome.contains("prefs.welcomeSeen)"))
         assertTrue("and written when the user starts", welcome.contains("prefs.welcomeSeen = true"))
         assertTrue("the inbox opens after it", welcome.contains("Intent(this, MainActivity::class.java)"))
         val prefs = src("Prefs.kt")
@@ -78,6 +78,19 @@ class WelcomeContractTest {
             Regex("welcome_step_\\d").findAll(welcome).map { it.value }.toList(),
         )
         assertTrue("they are rendered by the shared helper", welcome.contains("fillNumberedSteps("))
+    }
+
+    @Test
+    fun theMenuCanAskForItAgainWithoutReplayingTheFirstRun() {
+        val main = src("MainActivity.kt")
+        assertTrue("the row exists", main.contains("R.id.action_welcome"))
+        assertTrue("and opens the screen in replay", main.contains("putExtra(WelcomeActivity.EXTRA_REPLAY, true)"))
+        val welcome = src("WelcomeActivity.kt")
+        assertTrue("the flag is honoured", welcome.contains("getBooleanExtra(EXTRA_REPLAY, false)"))
+        assertTrue("a replay never bounces to the inbox", welcome.contains("if (!replay && prefs.welcomeSeen)"))
+        assertTrue("the once-only line is dropped", welcome.contains("isVisible = !replay"))
+        assertTrue("the button closes instead of opening", welcome.contains("if (replay) finish() else openInbox()"))
+        assertTrue("and reads close, not start", welcome.contains("if (replay) setText(R.string.close)"))
     }
 
     @Test

@@ -8,6 +8,7 @@
     <string name="welcome_step_3">Удалите адрес, когда закончите, — письма исчезнут вместе с ним.</string>
     <string name="welcome_privacy">Без рекламы, аналитики и аккаунта. Адрес хранится в зашифрованном виде только на этом устройстве.</string>
     <string name="welcome_start">Начать</string>
+    <string name="welcome_replay">Как это работает</string>
     <string name="welcome_once">Этот экран показывается один раз</string>
     <string name="address_label">Ваш временный адрес</string>
     <string name="copy_address">Копировать адрес</string>

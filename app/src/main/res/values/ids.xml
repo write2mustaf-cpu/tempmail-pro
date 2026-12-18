@@ -15,4 +15,5 @@
     <item name="action_categories" type="id" />
     <item name="action_delete_account" type="id" />
     <item name="action_about" type="id" />
+    <item name="action_welcome" type="id" />
 </resources>

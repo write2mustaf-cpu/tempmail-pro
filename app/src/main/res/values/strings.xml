@@ -8,6 +8,7 @@
     <string name="welcome_step_3">Delete the address when you are done and its messages go with it.</string>
     <string name="welcome_privacy">No ads, no analytics, no account. Your address is stored encrypted on this device alone.</string>
     <string name="welcome_start">Get started</string>
+    <string name="welcome_replay">How it works</string>
     <string name="welcome_once">This screen appears only once</string>
     <string name="address_label">Your temporary address</string>
     <string name="copy_address">Copy address</string>

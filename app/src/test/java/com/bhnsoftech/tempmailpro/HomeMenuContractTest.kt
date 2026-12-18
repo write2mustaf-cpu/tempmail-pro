@@ -129,6 +129,7 @@ class HomeMenuContractTest {
                 "action_app_lock",
                 "action_backup",
                 "action_delete_account",
+                "action_welcome",
                 "action_about",
             )
         val positions = order.map { source.indexOf("R.id.$it") }
@@ -136,10 +137,10 @@ class HomeMenuContractTest {
         assertEquals("rows must stay in their order", positions.sorted(), positions)
 
         // Four hairlines: [new, domain, addresses] [refresh, copy, alerts] [language, theme, sort, cleanup, lock]
-        // [backup, delete] [about].
+        // [backup, delete] [how it works, about].
         val groups = Regex("group = (\\d)").findAll(source).map { it.groupValues[1] }.toList()
         assertEquals(
-            listOf("0", "0", "0", "1", "1", "1", "2", "2", "2", "2", "2", "3", "3", "4"),
+            listOf("0", "0", "0", "1", "1", "1", "2", "2", "2", "2", "2", "3", "3", "4", "4"),
             groups,
         )
         assertEquals(4, groups.zipWithNext().count { (a, b) -> a != b })
@@ -203,6 +204,7 @@ class HomeMenuContractTest {
             "action_app_lock",
             "action_backup",
             "action_delete_account",
+            "action_welcome",
             "action_about",
         ).forEach { assertTrue("$it must stay a declared id", it in ids) }
     }

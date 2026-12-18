@@ -8,6 +8,7 @@
     <string name="welcome_step_3">احذف العنوان حين تنتهي، فتُحذف رسائله معه ولا يبقى أثر.</string>
     <string name="welcome_privacy">لا إعلانات ولا تحليلات ولا حساب. عنوانك محفوظ مشفّرًا على جهازك وحده.</string>
     <string name="welcome_start">ابدأ الآن</string>
+    <string name="welcome_replay">كيف يعمل التطبيق؟</string>
     <string name="welcome_once">تظهر هذه الشاشة مرة واحدة فقط</string>
     <string name="address_label">عنوانك المؤقت</string>
     <string name="copy_address">نسخ العنوان</string>
