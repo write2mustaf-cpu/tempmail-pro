@@ -236,6 +236,7 @@
     <string name="update_failed_incomplete">Загрузка завершилась с неверным размером. Повторите попытку.</string>
     <string name="update_failed_corrupt">Файл повреждён и не прошёл проверку контрольной суммы. Повторите попытку.</string>
     <string name="update_failed_signature">Пакет подписан другим ключом, чем установленная копия, поэтому Android его не примет. Установите вручную со страницы релиза.</string>
+    <string name="update_failed_space">Недостаточно места для загрузки обновления (нужно %1$s). Освободите место и повторите попытку.</string>
     <string name="update_failed_http">Сервер отклонил загрузку (код %1$s)</string>
     <string name="update_failed_unknown">При загрузке произошла непредвиденная ошибка. Повторите попытку или скачайте со страницы релиза.</string>
     <string name="update_open_release_page">Открыть страницу релиза</string>

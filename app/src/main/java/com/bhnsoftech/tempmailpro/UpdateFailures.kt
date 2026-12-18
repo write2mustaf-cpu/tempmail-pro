@@ -1,7 +1,7 @@
 package com.bhnsoftech.tempmailpro
 
 /** The stable name of a failure, so it can be stored and read back in any language. */
-internal enum class UpdateReason { SIGNATURE, CORRUPT, INCOMPLETE, RATE_LIMIT, MISSING, HTTP, OFFLINE, UNKNOWN }
+internal enum class UpdateReason { SIGNATURE, CORRUPT, INCOMPLETE, RATE_LIMIT, MISSING, NO_SPACE, HTTP, OFFLINE, UNKNOWN }
 
 /** A message the update dialog can show as-is: a string resource, plus the one value it may need. */
 internal data class UpdateFailure(
@@ -28,6 +28,8 @@ internal object UpdateFailures {
                 UpdateFailure(R.string.update_failed_corrupt, reason = UpdateReason.CORRUPT)
             error is ApiException && error.status == INCOMPLETE ->
                 UpdateFailure(R.string.update_failed_incomplete, reason = UpdateReason.INCOMPLETE)
+            error is ApiException && error.status == UpdateSpace.INSUFFICIENT ->
+                UpdateFailure(R.string.update_failed_space, error.body, UpdateReason.NO_SPACE)
             RateLimit.isThrottled(error) ->
                 UpdateFailure(
                     R.string.error_rate_limited_seconds,

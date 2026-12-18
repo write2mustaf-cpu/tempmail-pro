@@ -195,6 +195,7 @@ class UpdatesSheet : BottomSheetDialogFragment() {
             UpdateReason.INCOMPLETE -> R.string.update_failed_incomplete
             UpdateReason.RATE_LIMIT -> R.string.error_rate_limited_seconds
             UpdateReason.MISSING -> R.string.update_failed_missing
+            UpdateReason.NO_SPACE -> R.string.update_failed_space
             UpdateReason.HTTP -> R.string.update_failed_http
             UpdateReason.OFFLINE -> R.string.error_network
             UpdateReason.UNKNOWN -> R.string.update_failed_unknown

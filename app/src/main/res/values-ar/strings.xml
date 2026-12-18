@@ -242,6 +242,7 @@
     <string name="update_failed_incomplete">اكتمل التنزيل بحجم غير مطابق، أعد المحاولة</string>
     <string name="update_failed_corrupt">وصل الملف تالفًا ولم يجتز التحقق من البصمة، أعد المحاولة</string>
     <string name="update_failed_signature">هذه الحزمة موقّعة بمفتاح مختلف عن نسختك المثبَّتة، فلن يقبلها أندرويد. نزّلها يدويًا من صفحة الإصدار.</string>
+    <string name="update_failed_space">لا توجد مساحة كافية لتنزيل التحديث (المطلوب %1$s). فرّغ بعض المساحة من الجهاز ثم أعد المحاولة.</string>
     <string name="update_failed_http">رفض الخادم التنزيل (الرمز %1$s)</string>
     <string name="update_failed_unknown">حدث خطأ غير متوقع أثناء التنزيل. أعد المحاولة، أو نزّل من صفحة الإصدار.</string>
     <string name="update_open_release_page">فتح صفحة الإصدار</string>

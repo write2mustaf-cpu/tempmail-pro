@@ -34,6 +34,8 @@ internal object UpdateDownloader {
         ) : Outcome
     }
 
+    private fun noSpace(info: UpdateInfo) = ApiException(UpdateSpace.INSUFFICIENT, ByteSize.format(info.sizeBytes))
+
     fun file(
         context: Context,
         info: UpdateInfo,
@@ -74,6 +76,8 @@ internal object UpdateDownloader {
             } catch (t: Throwable) {
                 last = t
                 if (isCancelled()) return Outcome.Failed(t)
+                // retrying cannot free a disk, so this one is reported instead of repeated three times
+                if (UpdateSpace.isOutOfSpace(t)) return Outcome.Failed(noSpace(info))
                 Thread.sleep(600L * (attempt + 1))
             }
         }
@@ -87,6 +91,8 @@ internal object UpdateDownloader {
         onProgress: (Progress) -> Unit,
         isCancelled: () -> Boolean = { false },
     ): Outcome {
+        val free = file(context, info).parentFile?.usableSpace ?: Long.MAX_VALUE
+        if (!UpdateSpace.enough(free, info.sizeBytes)) return Outcome.Failed(noSpace(info))
         val fetched = fetch(context, info, onProgress, isCancelled)
         if (fetched !is Outcome.Ready) return fetched
         if (signatureMatches(context, fetched.file)) return fetched

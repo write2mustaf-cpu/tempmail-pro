@@ -230,6 +230,7 @@
     <string name="update_failed_incomplete">The download finished at the wrong size. Try again.</string>
     <string name="update_failed_corrupt">The file arrived corrupted and failed its checksum. Try again.</string>
     <string name="update_failed_signature">This package is signed with a different key than your installed copy, so Android will not accept it. Install it manually from the release page.</string>
+    <string name="update_failed_space">Not enough free space to download the update (needs %1$s). Free some space and try again.</string>
     <string name="update_failed_http">The server refused the download (code %1$s)</string>
     <string name="update_failed_unknown">Something unexpected happened while downloading. Try again, or download from the release page.</string>
     <string name="update_open_release_page">Open the release page</string>
