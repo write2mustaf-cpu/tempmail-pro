@@ -233,6 +233,4 @@
     <string name="update_now">تحديث الآن</string>
     <string name="update_later">لاحقًا</string>
     <string name="update_failed_open_page">لا يوجد متصفح لفتح الصفحة</string>
-    <string name="copy_named">نسخ %1$s</string>
-    <string name="copied_to_clipboard">تم النسخ إلى الحافظة</string>
 </resources>

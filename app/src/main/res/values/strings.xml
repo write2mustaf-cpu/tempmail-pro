@@ -221,6 +221,4 @@
     <string name="update_now">Update now</string>
     <string name="update_later">Later</string>
     <string name="update_failed_open_page">No browser is available to open the page</string>
-    <string name="copy_named">Copy %1$s</string>
-    <string name="copied_to_clipboard">Copied to clipboard</string>
 </resources>
