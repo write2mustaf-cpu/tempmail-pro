@@ -89,6 +89,12 @@ class LockContractTest {
         val message = text("MessageActivity.kt")
         assertTrue(message.contains("if (AppLock.isLocked(this))"))
         assertTrue(message.contains("startActivity(Intent(this, MainActivity::class.java))"))
+        val messageResume = message.substring(message.indexOf("override fun onResume()"))
+        assertTrue(
+            "an open message asks again after the minute",
+            messageResume.contains("if (AppLock.isLocked(this))"),
+        )
+        assertTrue("but only when it is not already leaving", messageResume.contains("if (isFinishing) return"))
     }
 
     @Test

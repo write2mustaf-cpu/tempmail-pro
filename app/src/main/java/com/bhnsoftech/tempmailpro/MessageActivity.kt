@@ -144,6 +144,16 @@ class MessageActivity : AppCompatActivity() {
         load()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (isFinishing) return
+        // The same minute the inbox honours: a message left open in the recents list is still mail.
+        if (AppLock.isLocked(this)) {
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         main.removeCallbacksAndMessages(null)
