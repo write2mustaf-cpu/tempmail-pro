@@ -12,7 +12,15 @@ import com.google.android.material.button.MaterialButton
 class LockActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!Prefs(this).appLock) {
+        val prefs = Prefs(this)
+        if (!prefs.appLock) {
+            openInbox()
+            return
+        }
+        // The screen lock the app relied on can be removed later; asking for it then fails, and the user would be
+        // shut out of their own mail with no way back in.
+        if (!AppLock.available(this)) {
+            prefs.appLock = false
             openInbox()
             return
         }

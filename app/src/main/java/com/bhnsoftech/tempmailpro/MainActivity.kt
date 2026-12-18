@@ -237,6 +237,13 @@ class MainActivity : AppCompatActivity() {
         // A screen that already handed off to the welcome or the lock has no inbox to refresh, and its views were
         // never built.
         if (isFinishing) return
+        // The unlock lasts a minute. Coming back to the inbox after that asks again, exactly as opening a message
+        // does — otherwise leaving the app open in the recents list would keep the inbox readable forever.
+        if (AppLock.isLocked(this)) {
+            startActivity(Intent(this, LockActivity::class.java))
+            finish()
+            return
+        }
         if (prefs.hasAccount) loadMessages(silent = true)
         scheduleAutoRefresh()
         checkUpdates()

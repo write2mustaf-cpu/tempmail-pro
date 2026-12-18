@@ -25,6 +25,19 @@ class AppLockTest {
     }
 
     @Test
+    fun anExpiredUnlockIsLockedAgain() {
+        val unlocked = 5_000_000L
+        assertTrue(
+            "the inbox asks again when it comes back late",
+            AppLock.shouldLock(enabled = true, lastUnlockAt = unlocked, now = unlocked + AppLock.GRACE_MS + 1),
+        )
+        assertFalse(
+            "a quick hop out and back does not",
+            AppLock.shouldLock(enabled = true, lastUnlockAt = unlocked, now = unlocked + AppLock.GRACE_MS / 2),
+        )
+    }
+
+    @Test
     fun theGraceIsAMinute() {
         assertTrue(AppLock.GRACE_MS == 60_000L)
     }

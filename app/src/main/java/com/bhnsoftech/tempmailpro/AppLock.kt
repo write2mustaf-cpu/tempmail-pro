@@ -26,8 +26,8 @@ object AppLock {
 
     fun isLocked(context: Context): Boolean = shouldLock(Prefs(context).appLock, unlockedAt, System.currentTimeMillis())
 
-    fun markUnlocked() {
-        unlockedAt = System.currentTimeMillis()
+    fun markUnlocked(at: Long = System.currentTimeMillis()) {
+        unlockedAt = at
     }
 
     /** True when the device can actually gate the app: a screen lock exists and biometrics (if any) work. */

@@ -92,6 +92,27 @@ class LockContractTest {
     }
 
     @Test
+    fun comingBackAfterTheMinuteAsksAgain() {
+        val main = text("MainActivity.kt")
+        val resume = main.substring(main.indexOf("override fun onResume()"))
+        val check = resume.indexOf("if (AppLock.isLocked(this))")
+        assertTrue("the inbox re-checks the lock when it comes back", check >= 0)
+        assertTrue(
+            "and it closes before loading anything",
+            check < resume.indexOf("loadMessages(silent = true)"),
+        )
+        assertTrue(resume.contains("startActivity(Intent(this, LockActivity::class.java))"))
+    }
+
+    @Test
+    fun aDeviceWithoutAScreenLockDoesNotShutTheUserOut() {
+        val lock = text("LockActivity.kt")
+        assertTrue("no prompt that can never succeed", lock.contains("if (!AppLock.available(this))"))
+        assertTrue("the stale setting is dropped", lock.contains("prefs.appLock = false"))
+        assertTrue("and the inbox opens", lock.contains("openInbox()"))
+    }
+
+    @Test
     fun theToggleChecksTheDeviceAndRemembersTheChoice() {
         val main = text("MainActivity.kt")
         assertTrue(main.contains("R.id.action_app_lock -> toggleAppLock()"))
