@@ -1,7 +1,7 @@
 name: Release
 
-# Pushing a v* tag is the only way a build reaches users: CI signs it, publishes the APK, and writes the
-# version.json manifest the in-app updater reads.
+# Pushing a v* tag is the only way a build reaches users: CI signs it, publishes the APK, and writes the release
+# page the app's "update now" button opens.
 on:
   push:
     tags: ["v*"]
@@ -76,7 +76,7 @@ jobs:
       - name: Collect the changelog
         run: |
           set -euo pipefail
-          # updates/<version>.json is the human-written, translated changelog the app also reads; the commit
+          # updates/<version>.json is the human-written, translated changelog this page publishes; the commit
           # subjects are only a fallback for a version that ships without one.
           overrides="updates/${GITHUB_REF_NAME#v}.json"
           if [ -f "$overrides" ] && python3 -c "import json,sys; sys.exit(0 if json.load(open('$overrides')).get('changelog') else 1)"; then
@@ -102,8 +102,8 @@ jobs:
             notes.md
           sha256sum "TempMailPro-${GITHUB_REF_NAME#v}.apk" > SHA256SUMS
 
-      # Most people reach the app through this page, not through the in-app updater, so the page has to answer
-      # "which file, how big, how do I install it, will I lose my data" without sending anyone to the README.
+      # The app sends everyone here, so the page has to answer "which file, how big, how do I install it, will I
+      # lose my data" without sending anyone to the README.
       - name: Write the release page
         run: |
           set -euo pipefail
@@ -131,12 +131,12 @@ jobs:
             echo "2. افتحه؛ إن ظهر تحذير النظام، اسمح لـ«تثبيت تطبيقات غير معروفة» لمتصفحك أو لمدير الملفات."
             echo "3. ثبّت فوق النسخة الحالية — **لا تُحذف بياناتك**، فالتوقيع الرقمي واحد في كل الإصدارات."
             echo ""
-            echo "> بعد التثبيت مرة واحدة، لا تعود إلى هذه الصفحة: التطبيق يفحص التحديثات بنفسه، وتظهر نافذة"
-            echo "> «تحديث الآن / لاحقًا» وحدها، والتنزيل داخل التطبيق ثم يتحقق من البصمة والتوقيع ويفتح المثبّت."
+            echo "> بعد التثبيت مرة واحدة، لا تحتاج للعودة إلى هذه الصفحة بنفسك: التطبيق يفحص التحديثات في الخلفية،"
+            echo "> وعند صدور إصدار جديد تظهر نافذة «لديك تحديث جديد»، وزر «تحديث الآن» يفتح هذه الصفحة لتُنزّل منها."
             echo ""
             echo "**المتطلبات:** أندرويد 8.0 أو أحدث (API 26) · معماريات arm64-v8a و armeabi-v7a."
             echo ""
-            echo "<sub>ملف \`version.json\` المرفق هو ما يقرأه التطبيق ليعرف أن هذا الإصدار موجود؛ و\`SHA256SUMS\` للتحقق اليدوي.</sub>"
+            echo "<sub>التطبيق يقرأ إصدارات GitHub مباشرة، و\`version.json\` و\`SHA256SUMS\` مرفقان للتحقق اليدوي والأدوات.</sub>"
           } > body.md
 
       - name: Publish the release

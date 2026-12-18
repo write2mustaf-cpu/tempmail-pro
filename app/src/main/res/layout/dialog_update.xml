@@ -1,118 +1,127 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  One scroll for the whole dialog. The changelog used to sit inside a second, fixed-height ScrollView, so a long
-  release could only be read through a small window that fought the outer scroll.
+  The update prompt: an icon, the two versions, the release notes in a five-line window, and two actions. The buttons
+  sit in the content, not in a stock button bar, so the primary action can be full width and finger-sized.
 -->
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/updateContent"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:clipToPadding="false"
-    android:scrollbars="vertical">
+    android:orientation="vertical"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="24dp"
+    android:paddingBottom="20dp">
 
-    <LinearLayout
+    <FrameLayout
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="center_horizontal"
+        android:background="@drawable/bg_update_icon"
+        android:importantForAccessibility="no">
+
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_refresh"
+            app:tint="?attr/colorOnPrimaryContainer" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/updateTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="@dimen/space_card"
-        android:paddingTop="@dimen/space_card"
-        android:paddingBottom="8dp">
+        android:layout_marginTop="14dp"
+        android:accessibilityHeading="true"
+        android:gravity="center"
+        android:text="@string/update_available_title"
+        android:textAppearance="@style/TextAppearance.TempMailPro.Subject"
+        android:textDirection="locale" />
+
+    <TextView
+        android:id="@+id/updateVersionCaption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center"
+        android:text="@string/update_version_caption"
+        android:textAppearance="@style/TextAppearance.TempMailPro.Label"
+        android:textDirection="locale" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="2dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/updateTitle"
-            android:layout_width="match_parent"
+            android:id="@+id/updateCurrent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/update_title"
-            android:textAppearance="@style/TextAppearance.TempMailPro.Subject"
-            android:textDirection="locale" />
+            android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textDirection="ltr" />
+
+        <ImageView
+            android:id="@+id/updateArrow"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginHorizontal="8dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_chevron_right"
+            app:tint="?attr/colorOnSurfaceVariant" />
 
         <TextView
-            android:id="@+id/updateVersion"
-            android:layout_width="match_parent"
+            android:id="@+id/updateNew"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textAppearance="@style/TextAppearance.TempMailPro.Label" />
-
-        <TextView
-            android:id="@+id/updateChangelogTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_gap"
-            android:text="@string/update_whats_new"
-            android:textAppearance="@style/TextAppearance.TempMailPro.Label" />
-
-        <LinearLayout
-            android:id="@+id/updateChangelog"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:orientation="vertical" />
-
-        <TextView
-            android:id="@+id/updateLinksHint"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_gap"
-            android:text="@string/update_links_hint"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textDirection="locale" />
-
-        <LinearLayout
-            android:id="@+id/updateLinks"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical" />
-
-        <TextView
-            android:id="@+id/updateThanks"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/support_thanks"
-            android:textAppearance="@style/TextAppearance.TempMailPro.Label"
-            android:textDirection="locale" />
-
-        <LinearLayout
-            android:id="@+id/updateProgressBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_gap"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/updateProgress"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:max="100"
-                app:trackCornerRadius="4dp" />
-
-            <TextView
-                android:id="@+id/updateStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textAppearance="@style/TextAppearance.TempMailPro.Label" />
-
-            <TextView
-                android:id="@+id/updateChecks"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textAppearance="@style/TextAppearance.TempMailPro.Label"
-                android:textDirection="locale"
-                android:visibility="gone" />
-        </LinearLayout>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/updateManual"
-            style="@style/Widget.TempMailPro.Button.Outlined"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_gap"
-            android:text="@string/update_open_release_page"
-            android:visibility="gone" />
-
+            android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:textColor="?attr/colorPrimary"
+            android:textDirection="ltr"
+            android:textStyle="bold" />
     </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+
+    <TextView
+        android:id="@+id/updateNotesTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:text="@string/update_notes_title"
+        android:textAppearance="@style/TextAppearance.TempMailPro.Label"
+        android:textDirection="locale" />
+
+    <TextView
+        android:id="@+id/updateNotes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_update_notes"
+        android:maxLines="5"
+        android:padding="12dp"
+        android:scrollbars="vertical"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurface"
+        android:textDirection="locale" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/updateNow"
+        style="@style/Widget.TempMailPro.Button.Pill.Filled"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:minHeight="52dp"
+        android:text="@string/update_now" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/updateLater"
+        style="@style/Widget.TempMailPro.Button.Pill.Outlined"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:minHeight="52dp"
+        android:text="@string/update_later" />
+</LinearLayout>

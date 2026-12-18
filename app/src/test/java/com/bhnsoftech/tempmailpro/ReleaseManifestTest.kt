@@ -7,8 +7,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * `updates/<version>.json` feeds both the release page and the in-app changelog. A missing or malformed file makes
- * the release fall back to commit subjects, so the page and the dialog start telling different stories.
+ * `updates/<version>.json` feeds the release page. A missing or malformed file makes the page fall back to commit
+ * subjects, so the published story and the shipped one start to differ.
  */
 class ReleaseManifestTest {
     private val gradle = File("build.gradle").readText()

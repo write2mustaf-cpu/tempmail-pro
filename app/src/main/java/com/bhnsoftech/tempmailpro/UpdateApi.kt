@@ -3,27 +3,40 @@ package com.bhnsoftech.tempmailpro
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Reads the manifest attached to the newest GitHub release; the tag itself stays the single source of truth. */
+/**
+ * The only network call the update check makes: GitHub's `releases/latest`. The owner and repository live in
+ * BuildConfig, so a fork only edits build.gradle. ETag keeps the cost of a repeated check at one 304.
+ */
 internal object UpdateApi {
-    const val MANIFEST_URL =
-        "https://github.com/write2mustaf-cpu/tempmail-pro/releases/latest/download/version.json"
+    private const val TIMEOUT_MS = 12_000
 
-    /** Where a user goes when the in-app download cannot finish, so a failure never leaves them stuck. */
-    const val RELEASE_PAGE_URL = "https://github.com/write2mustaf-cpu/tempmail-pro/releases/latest"
+    val LATEST_RELEASE = "https://api.github.com/repos/${BuildConfig.UPDATE_OWNER}/${BuildConfig.UPDATE_REPO}/releases/latest"
+    val RELEASES_PAGE = "https://github.com/${BuildConfig.UPDATE_OWNER}/${BuildConfig.UPDATE_REPO}/releases"
 
-    fun manifest(url: String = MANIFEST_URL): UpdateInfo? {
-        val connection = URL(url).openConnection() as HttpURLConnection
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 20_000
+    /** A 304 carries no release but does carry the same ETag, so the caller keeps what it had. */
+    data class Answer(
+        val release: UpdateRelease?,
+        val etag: String?,
+    )
+
+    fun latest(etag: String?): Answer {
+        val connection = URL(LATEST_RELEASE).openConnection() as HttpURLConnection
+        connection.connectTimeout = TIMEOUT_MS
+        connection.readTimeout = TIMEOUT_MS
         connection.instanceFollowRedirects = true
-        connection.setRequestProperty("Accept", "application/json")
-        connection.setRequestProperty("Cache-Control", "no-cache")
+        connection.setRequestProperty("Accept", "application/vnd.github+json")
+        connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
         connection.setRequestProperty("User-Agent", "TempMailPro/" + BuildConfig.VERSION_NAME + " (Android)")
+        if (etag != null) connection.setRequestProperty("If-None-Match", etag)
         try {
-            val status = connection.responseCode
-            if (status !in 200..299) throw ApiException(status, "manifest")
-            val text = connection.inputStream.bufferedReader().use { it.readText() }
-            return UpdateJson.parse(text) ?: throw ApiException(422, "manifest rejected")
+            return when (val status = connection.responseCode) {
+                304 -> Answer(null, connection.getHeaderField("ETag") ?: etag)
+                in 200..299 -> {
+                    val text = connection.inputStream.bufferedReader().use { it.readText() }
+                    Answer(ReleaseJson.parse(text), connection.getHeaderField("ETag"))
+                }
+                else -> throw ApiException(status, "release feed")
+            }
         } finally {
             connection.disconnect()
         }

@@ -20,11 +20,14 @@ android {
         applicationId "com.bhnsoftech.tempmailpro"
         minSdk 26
         targetSdk 36
-        versionCode 52
-        versionName "1.6.35"
+        versionCode 53
+        versionName "1.7.0"
         resourceConfigurations += ["en", "ar", "ru"]
         // The on-device translation engine ships as native code; x86 images are not worth 37 MB.
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+        // The one place the release feed lives: change these two and every link follows.
+        buildConfigField "String", "UPDATE_OWNER", "\"write2mustaf-cpu\""
+        buildConfigField "String", "UPDATE_REPO", "\"tempmail-pro\""
     }
 
     signingConfigs {
@@ -79,6 +82,8 @@ dependencies {
     implementation 'com.google.zxing:core:3.5.3'
     implementation 'androidx.work:work-runtime:2.10.5'
     implementation 'androidx.biometric:biometric:1.1.0'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel:2.6.2'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'

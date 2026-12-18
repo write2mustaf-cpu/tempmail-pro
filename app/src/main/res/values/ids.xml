@@ -15,6 +15,4 @@
     <item name="action_categories" type="id" />
     <item name="action_delete_account" type="id" />
     <item name="action_about" type="id" />
-    <item name="action_updates" type="id" />
-    <item name="action_support" type="id" />
 </resources>

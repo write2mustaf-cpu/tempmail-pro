@@ -35,20 +35,17 @@ class NotificationsContractTest {
                 "android.permission.INTERNET",
                 "android.permission.ACCESS_NETWORK_STATE",
                 "android.permission.POST_NOTIFICATIONS",
-                "android.permission.REQUEST_INSTALL_PACKAGES",
-                "android.permission.FOREGROUND_SERVICE",
-                "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
                 "android.permission.USE_BIOMETRIC",
                 "android.permission.USE_FINGERPRINT",
             ),
             permissions,
         )
-        val service =
-            (0 until manifest().getElementsByTagName("service").length)
-                .map { manifest().getElementsByTagName("service").item(it) as Element }
-                .single { it.getAttribute("android:name") == ".UpdateDownloadService" }
-        assertEquals("the download is a data sync", "dataSync", service.getAttribute("android:foregroundServiceType"))
-        assertEquals("the service is not a door", "false", service.getAttribute("android:exported"))
+        assertEquals(
+            "nothing installs packages and nothing downloads in the background",
+            0,
+            manifest().getElementsByTagName("service").length,
+        )
+        assertEquals("no file provider is needed either", 0, manifest().getElementsByTagName("provider").length)
     }
 
     @Test

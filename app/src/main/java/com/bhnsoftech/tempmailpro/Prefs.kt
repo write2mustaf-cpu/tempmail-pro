@@ -112,38 +112,38 @@ class Prefs(
             sp.edit { putString(KEY_TRANSLATE_TARGET, value) }
         }
 
-    /** When the update check last ran, and what it found ("1.6.18", "up-to-date", "failed"). */
+    /** When the release feed was last read, and the ETag that makes the next read a cheap 304. */
     var updateCheckedAt: Long
         get() = sp.getLong(KEY_UPDATE_CHECKED_AT, 0L)
         set(value) {
             sp.edit { putLong(KEY_UPDATE_CHECKED_AT, value) }
         }
 
-    var updateResult: String?
-        get() = sp.getString(KEY_UPDATE_RESULT, null)
+    var updateEtag: String?
+        get() = sp.getString(KEY_UPDATE_ETAG, null)
         set(value) {
-            sp.edit { putString(KEY_UPDATE_RESULT, value) }
+            sp.edit { putString(KEY_UPDATE_ETAG, value) }
         }
 
-    /** The last few attempts, newest first, so the user can see what happened without guessing. */
-    var updateLog: List<UpdateAttempt>
-        get() =
-            sp
-                .getString(KEY_UPDATE_LOG, null)
-                ?.lineSequence()
-                ?.mapNotNull { UpdateAttempt.decode(it) }
-                ?.toList()
-                .orEmpty()
+    /** The version the user postponed, and when; the prompt stays away for a day. */
+    var updateSnoozedVersion: String?
+        get() = sp.getString(KEY_UPDATE_SNOOZED_VERSION, null)
         set(value) {
-            sp.edit { putString(KEY_UPDATE_LOG, value.joinToString("\n") { it.encode() }) }
+            sp.edit { putString(KEY_UPDATE_SNOOZED_VERSION, value) }
         }
 
-    /** The transfer that was started but not verified yet; null when nothing is pending. */
-    var updatePending: PendingDownload?
-        get() = PendingDownload.decode(sp.getString(KEY_UPDATE_DOWNLOAD, null))
+    var updateSnoozedAt: Long
+        get() = sp.getLong(KEY_UPDATE_SNOOZED_AT, 0L)
         set(value) {
-            sp.edit { putString(KEY_UPDATE_DOWNLOAD, value?.encode()) }
+            sp.edit { putLong(KEY_UPDATE_SNOOZED_AT, value) }
         }
+
+    fun snooze(version: String) {
+        sp.edit {
+            putString(KEY_UPDATE_SNOOZED_VERSION, version)
+            putLong(KEY_UPDATE_SNOOZED_AT, System.currentTimeMillis())
+        }
+    }
 
     var nightMode: Int
         get() = sp.getInt(KEY_NIGHT_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
@@ -242,9 +242,9 @@ class Prefs(
         const val KEY_NIGHT_MODE = "night_mode"
         const val KEY_TRANSLATE_TARGET = "translate_target"
         const val KEY_UPDATE_CHECKED_AT = "update_checked_at"
-        const val KEY_UPDATE_RESULT = "update_result"
-        const val KEY_UPDATE_DOWNLOAD = "update_download_version"
-        const val KEY_UPDATE_LOG = "update_attempts"
+        const val KEY_UPDATE_ETAG = "update_etag"
+        const val KEY_UPDATE_SNOOZED_VERSION = "update_snoozed_version"
+        const val KEY_UPDATE_SNOOZED_AT = "update_snoozed_at"
         const val KEY_DOMAIN_CACHE = "domain_cache"
         const val KEY_DOMAIN_CACHE_AT = "domain_cache_at"
     }

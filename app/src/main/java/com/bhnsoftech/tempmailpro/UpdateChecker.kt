@@ -1,56 +1,42 @@
 package com.bhnsoftech.tempmailpro
 
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
 /**
- * The one place that decides whether a newer build exists, remembering the answer so the settings screen can show
- * when it was last asked and what came back.
+ * Decides whether a newer release exists. Every failure — no network, 403, 404, unreadable JSON — ends as `null`
+ * without a message, because an update check is not worth a single error dialog.
  */
-internal object UpdateChecker {
-    /** How often an automatic check may run; a notification tap skips the wait. */
-    const val INTERVAL_MS = 6L * 60L * 60L * 1000L
-
-    class Outcome(
-        val info: UpdateInfo?,
-        val failure: Throwable?,
-        val installedVersionCode: Int,
-    ) {
-        val newer: Boolean get() = info != null && UpdateJson.isNewer(info, installedVersionCode)
-        val mandatory: Boolean get() = info != null && UpdateJson.isMandatory(info, installedVersionCode)
-    }
-
-    fun installedVersionCode(context: android.content.Context): Int =
-        runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).let { info ->
-                @Suppress("DEPRECATION")
-                info.versionCode
+internal class UpdateChecker(
+    private val context: Context,
+    private val prefs: Prefs,
+) {
+    suspend fun check(force: Boolean = false): UpdateRelease? =
+        withContext(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            if (!force && !UpdateGate.due(prefs.updateCheckedAt, now)) return@withContext null
+            val answer =
+                try {
+                    UpdateApi.latest(prefs.updateEtag)
+                } catch (t: Throwable) {
+                    // remember the attempt, but let a later resume try again before the six hours are up
+                    prefs.updateCheckedAt = now - UpdateGate.INTERVAL_MS + UpdateGate.RETRY_MS
+                    return@withContext null
+                }
+            prefs.updateCheckedAt = now
+            answer.etag?.let { prefs.updateEtag = it }
+            val release = answer.release ?: return@withContext null
+            if (!Version.isNewer(release.version, currentVersion())) return@withContext null
+            if (UpdateGate.snoozed(release.version, prefs.updateSnoozedVersion, prefs.updateSnoozedAt, now)) {
+                return@withContext null
             }
-        }.getOrDefault(BuildConfig.VERSION_CODE)
+            release
+        }
 
-    fun installedVersionName(context: android.content.Context): String =
+    /** The installed version name is the yardstick; BuildConfig is the fallback when the package manager balks. */
+    fun currentVersion(): String =
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
-            .getOrNull() ?: BuildConfig.VERSION_NAME
-
-    fun check(
-        context: android.content.Context,
-        prefs: Prefs,
-        url: String = UpdateApi.MANIFEST_URL,
-    ): Outcome {
-        val installed = installedVersionCode(context)
-        val outcome =
-            runCatching { UpdateApi.manifest(url) }.let { result ->
-                Outcome(result.getOrNull(), result.exceptionOrNull(), installed)
-            }
-        prefs.updateCheckedAt = System.currentTimeMillis()
-        prefs.updateResult =
-            when {
-                outcome.info == null -> RESULT_FAILED
-                outcome.newer -> outcome.info.versionName
-                else -> RESULT_CURRENT
-            }
-        // once nothing newer is published the notification for the old release would only mislead
-        if (!outcome.newer) UpdateNotifications.cancel(context)
-        return outcome
-    }
-
-    const val RESULT_CURRENT = "up-to-date"
-    const val RESULT_FAILED = "failed"
+            .getOrNull()
+            ?: BuildConfig.VERSION_NAME
 }
