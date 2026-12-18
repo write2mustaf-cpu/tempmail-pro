@@ -113,6 +113,10 @@ jobs:
           digest=$(sha256sum "$apk" | cut -d' ' -f1)
           human=$(awk -v b="$size" 'BEGIN { printf "%.1f MB", b / 1000000 }')
           {
+            echo "## ما الجديد في $version"
+            echo ""
+            cat notes.md
+            echo ""
             echo "## التنزيل"
             echo ""
             echo "| | |"
@@ -120,10 +124,6 @@ jobs:
             echo "| **الملف** | [\`$apk\`](https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/$apk) |"
             echo "| **الحجم** | $size بايت ($human) |"
             echo "| **SHA-256** | \`$digest\` |"
-            echo ""
-            echo "## ما الجديد في $version"
-            echo ""
-            cat notes.md
             echo ""
             echo "## التثبيت"
             echo ""

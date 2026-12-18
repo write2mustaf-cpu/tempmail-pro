@@ -266,18 +266,18 @@ the same key, so newer versions install over older ones without losing your save
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.7.0**
+### ⬇️ أحدث إصدار: **1.7.1**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.7.0.apk`](../../releases/download/v1.7.0/TempMailPro-1.7.0.apk) |
+| **الملف** | [`TempMailPro-1.7.1.apk`](../../releases/download/v1.7.1/TempMailPro-1.7.1.apk) |
 | **الحجم** | 36,511,954 بايت (34.82 ميجابايت) |
-| **SHA-256** | `f92cb3e9eeb2528e2607ca3adfe5e0832da600d01ea1b40002dda43412166a93` — ونفسه في ملف [`SHA256SUMS`](../../releases/download/v1.7.0/SHA256SUMS) المرفق مع الإصدار |
+| **SHA-256** | في ملف [`SHA256SUMS`](../../releases/download/v1.7.1/SHA256SUMS) المرفق مع الإصدار — يُولَّد مع البناء نفسه، فلا ينفصل عن الملف أبدًا |
 | **بيانات التحديث** | يقرأ التطبيق [`الإصدارات`](https://api.github.com/repos/write2mustaf-cpu/tempmail-pro/releases/latest) مباشرة؛ وملف `version.json` مرفق للتحقق اليدوي والأدوات |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي (CN=TempMail Pro) |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.7.0/TempMailPro-1.7.0.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.7.0-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.7.0"></a>
+<a href="../../releases/download/v1.7.1/TempMailPro-1.7.1.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.7.1-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.7.1"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -291,7 +291,7 @@ the same key, so newer versions install over older ones without losing your save
 | | |
 | :--- | :--- |
 | **الفحص** | في الخلفية كل ست ساعات، وعند العودة إلى التطبيق، وعند فتحه — بلا زر، وبلا انتظار على الشاشة، وبلا رسالة خطأ إن انقطعت الشبكة |
-| **المصدر** | [`/releases/latest`](https://api.github.com/repos/write2mustaf-cpu/tempmail-pro/releases/latest) من GitHub: الوسم، واسم الإصدار، وملاحظاته، ورابط صفحته |
+| **المصدر** | [`/releases/latest`](https://api.github.com/repos/write2mustaf-cpu/tempmail-pro/releases/latest) من GitHub: الوسم، واسم الإصدار، ورابط صفحته، وقسم «ما الجديد» وحده من ملاحظاته — لا جدول التنزيل ولا خطوات التثبيت |
 | **متى تظهر النافذة** | فقط حين يكون الوسم أحدث من النسخة المثبّتة، وألا تكون النافذة مفتوحة، ولا عملية جارية، ولا قفل تطبيق، ولا مسوّدة عنوان على الشاشة |
 | **النافذة** | «لديك تحديث جديد»: الإصدار الحالي والإصدار الجديد، ثم ملاحظات الإصدار في خمسة أسطر قابلة للتمرير، ثم زر **«تحديث الآن»** وزر **«لاحقًا»** |
 | **«تحديث الآن»** | يفتح صفحة الإصدار في المتصفح حيث ملف APK والبصمة وسجل التغييرات، ثم تُغلق النافذة |
@@ -303,10 +303,10 @@ the same key, so newer versions install over older ones without losing your save
 
 ```json
 {
-  "tag_name": "v1.7.0",
-  "name": "1.7.0 — نافذة تحديث واحدة",
+  "tag_name": "v1.7.1",
+  "name": "1.7.1 — ملاحظات نظيفة",
   "body": "• …",
-  "html_url": "https://github.com/write2mustaf-cpu/tempmail-pro/releases/tag/v1.7.0",
+  "html_url": "https://github.com/write2mustaf-cpu/tempmail-pro/releases/tag/v1.7.1",
   "draft": false,
   "prerelease": false
 }
@@ -320,7 +320,7 @@ the same key, so newer versions install over older ones without losing your save
 ```bash
 # ١. ارفع رقم الإصدار في app/build.gradle، ثم أضف قائمة الجديد في updates/<الإصدار>.json
 # ٢. ادفع الوسم — البناء والتوقيع والنشر كلها في CI
-git tag -a v1.7.0 -m "1.7.0" && git push origin v1.7.0
+git tag -a v1.7.1 -m "1.7.1" && git push origin v1.7.1
 ```
 
 سير العمل `.github/workflows/release.yml` يبني APK موقّعًا بمفتاح الإصدار المحفوظ في أسرار المستودع، ويتحقق من
@@ -336,20 +336,20 @@ APK إلى المستودع.
 sha256sum -c SHA256SUMS
 
 # Windows (PowerShell)
-(Get-FileHash .\TempMailPro-1.7.0.apk -Algorithm SHA256).Hash.ToLower()
+(Get-FileHash .\TempMailPro-1.7.1.apk -Algorithm SHA256).Hash.ToLower()
 Get-Content .\SHA256SUMS
 ```
 
 وللتأكد من أن الملف موقّع بالشهادة الرسمية:
 
 ```bash
-apksigner verify --print-certs TempMailPro-1.7.0.apk
+apksigner verify --print-certs TempMailPro-1.7.1.apk
 ```
 
 </div>
 
 <details>
-<summary><b>كل الإصدارات — الأحجام والبصمات (35 إصدارًا)</b></summary>
+<summary><b>كل الإصدارات — الأحجام والبصمات (36 إصدارًا)</b></summary>
 
 <br>
 
@@ -357,6 +357,7 @@ apksigner verify --print-certs TempMailPro-1.7.0.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
+| **1.7.1** | 36,511,954 | — | [تحميل](../../releases/download/v1.7.1/TempMailPro-1.7.1.apk) |
 | **1.7.0** | 36,511,954 | `f92cb3e9eeb2528e` | [تحميل](../../releases/download/v1.7.0/TempMailPro-1.7.0.apk) |
 | **1.6.35** | 36,568,539 | `e9e30e07eb365197` | [تحميل](../../releases/download/v1.6.35/TempMailPro-1.6.35.apk) |
 | **1.6.34** | 36,568,399 | `39e6ce627a80fa70` | [تحميل](../../releases/download/v1.6.34/TempMailPro-1.6.34.apk) |
@@ -425,18 +426,18 @@ apksigner verify --print-certs TempMailPro-1.7.0.apk
 
 ```bash
 # 1) التشغيل (amd64 أو arm64 — تُسحب النسخة المناسبة تلقائيًا)
-docker run --rm -p 8080:80 ghcr.io/write2mustaf-cpu/tempmail-pro:1.7.0
+docker run --rm -p 8080:80 ghcr.io/write2mustaf-cpu/tempmail-pro:1.7.1
 
 # 2) التحميل من الصورة نفسها
-curl -LO http://localhost:8080/TempMailPro-1.7.0.apk
-sha256sum TempMailPro-1.7.0.apk
-# f92cb3e9eeb2528e2607ca3adfe5e0832da600d01ea1b40002dda43412166a93
+curl -LO http://localhost:8080/TempMailPro-1.7.1.apk
+sha256sum TempMailPro-1.7.1.apk
+# القيمة نفسها المكتوبة في SHA256SUMS المرفق بالإصدار
 ```
 
 | | |
 | :--- | :--- |
 | الصورة | `ghcr.io/write2mustaf-cpu/tempmail-pro` |
-| الوسوم | `1.7.0` (ثابت لا يتغيّر) · `latest` (يشير لأحدث إصدار) |
+| الوسوم | `1.7.1` (ثابت لا يتغيّر) · `latest` (يشير لأحدث إصدار) |
 | المنصّات | `linux/amd64` · `linux/arm64` |
 | صفحة الحزمة | [github.com/write2mustaf-cpu/tempmail-pro/pkgs/container/tempmail-pro](https://github.com/write2mustaf-cpu/tempmail-pro/pkgs/container/tempmail-pro) |
 
@@ -452,10 +453,10 @@ sha256sum TempMailPro-1.7.0.apk
 للتحقق من الصورة قبل استخدامها:
 
 ```bash
-docker pull ghcr.io/write2mustaf-cpu/tempmail-pro:1.7.0
-docker inspect ghcr.io/write2mustaf-cpu/tempmail-pro:1.7.0 \
+docker pull ghcr.io/write2mustaf-cpu/tempmail-pro:1.7.1
+docker inspect ghcr.io/write2mustaf-cpu/tempmail-pro:1.7.1 \
   --format '{{index .Config.Labels "org.opencontainers.image.version"}}'
-# 1.7.0
+# 1.7.1
 ```
 
 الحزمة **عامة**: السحب يعمل بلا تسجيل دخول. إن جعلتها خاصة يومًا، سجّل الدخول مرة واحدة قبل السحب:
@@ -527,7 +528,7 @@ tempmail-pro/
 | compileSdk / targetSdk | 36 |
 | minSdk | 26 (Android 8.0) |
 | Material Components | 1.14.0 |
-| اختبارات الوحدة | JUnit 4.13.2 · 285 اختبارًا |
+| اختبارات الوحدة | JUnit 4.13.2 · 289 اختبارًا |
 
 </div>
 

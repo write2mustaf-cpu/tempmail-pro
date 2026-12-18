@@ -29,9 +29,41 @@ internal object ReleaseJson {
             version = Version.strip(tag),
             tag = tag,
             name = json.optString("name").trim().ifEmpty { tag },
-            notes = json.optString("body").trim(),
+            notes = ReleaseNotes.from(json.optString("body")),
             pageUrl = page,
         )
+    }
+}
+
+/**
+ * The release body is a whole page — download table, changelog, install steps — while the prompt has room for a
+ * handful of lines. The changelog is the one section that is nothing but a bullet list, which is what this finds,
+ * in any language. A body that is already a plain list comes through untouched.
+ */
+internal object ReleaseNotes {
+    fun from(body: String): String {
+        val sections = mutableListOf<MutableList<String>>()
+        var current: MutableList<String>? = null
+        body.lineSequence().forEach { raw ->
+            val line = raw.trim()
+            when {
+                line.startsWith("#") -> current = mutableListOf<String>().also { sections += it }
+                line.isEmpty() -> Unit
+                else -> current?.add(line)
+            }
+        }
+        val changelog =
+            sections.firstOrNull { section ->
+                section.isNotEmpty() && section.all { it.startsWith("- ") || it.startsWith("* ") }
+            }
+        if (changelog == null) {
+            return body
+                .lineSequence()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .joinToString("\n")
+        }
+        return changelog.joinToString("\n") { "• " + it.drop(2).trim() }
     }
 }
 

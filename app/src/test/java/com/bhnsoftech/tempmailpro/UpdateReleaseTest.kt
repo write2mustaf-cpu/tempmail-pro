@@ -1,7 +1,9 @@
 package com.bhnsoftech.tempmailpro
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpdateReleaseTest {
@@ -67,5 +69,69 @@ class UpdateReleaseTest {
         val release = ReleaseJson.parse("""{"tag_name":"v2.0.0","name":"","html_url":"https://github.com/x/y/releases/tag/v2.0.0"}""")!!
         assertEquals("v2.0.0", release.name)
         assertEquals("", release.notes)
+    }
+}
+
+/**
+ * The published body is a page, not a changelog: the app has to find the bullet list inside it, or the prompt shows
+ * a markdown table to the user.
+ */
+class ReleaseNotesTest {
+    private val page =
+        """
+        ## التنزيل
+
+        | | |
+        | :--- | :--- |
+        | **الملف** | [`TempMailPro-1.7.1.apk`](https://example.com/apk) |
+        | **الحجم** | 36,511,954 بايت |
+
+        ## ما الجديد في 1.7.1
+
+        - ملاحظات الإصدار تُقرأ كنقاط لا كجدول
+        - النافذة تعرض خمسة أسطر قابلة للتمرير
+
+        ## التثبيت
+
+        1. نزّل الملف.
+        2. افتحه وثبّته.
+        """.trimIndent()
+
+    @Test
+    fun theChangelogIsFoundInsideThePage() {
+        assertEquals(
+            "• ملاحظات الإصدار تُقرأ كنقاط لا كجدول\n• النافذة تعرض خمسة أسطر قابلة للتمرير",
+            ReleaseNotes.from(page),
+        )
+    }
+
+    @Test
+    fun aBodyThatIsAlreadyAListComesThroughWhole() {
+        assertEquals("• واحد\n• اثنان", ReleaseNotes.from("• واحد\n• اثنان"))
+        assertEquals("- واحد\n- اثنان", ReleaseNotes.from("- واحد\n- اثنان"))
+    }
+
+    @Test
+    fun aPageWithoutABulletSectionFallsBackToItsText() {
+        assertEquals("مرحبا\nثم", ReleaseNotes.from("مرحبا\n\nثم"))
+    }
+
+    @Test
+    fun theParsedReleaseCarriesTheChangelogNotThePage() {
+        val json =
+            """
+            {
+              "tag_name": "v1.7.1",
+              "name": "1.7.1",
+              "body": ${org.json.JSONObject.quote(page)},
+              "html_url": "https://github.com/write2mustaf-cpu/tempmail-pro/releases/tag/v1.7.1",
+              "draft": false,
+              "prerelease": false
+            }
+            """.trimIndent()
+        val notes = ReleaseJson.parse(json)!!.notes
+        assertTrue(notes.startsWith("• ملاحظات الإصدار"))
+        assertFalse(notes.contains("|"))
+        assertFalse(notes.contains("##"))
     }
 }
