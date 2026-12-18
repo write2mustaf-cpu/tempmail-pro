@@ -117,6 +117,11 @@ class MainActivity : AppCompatActivity() {
         prefs = Prefs(this)
         AppCompatDelegate.setDefaultNightMode(prefs.nightMode)
         super.onCreate(savedInstanceState)
+        if (!prefs.welcomeSeen && prefs.address == null) {
+            startActivity(Intent(this, WelcomeActivity::class.java))
+            finish()
+            return
+        }
         setContentView(R.layout.activity_main)
         EdgeToEdge.setup(this)
 
@@ -185,11 +190,6 @@ class MainActivity : AppCompatActivity() {
             },
         )
 
-        if (!prefs.welcomeSeen && prefs.address == null) {
-            startActivity(Intent(this, WelcomeActivity::class.java))
-            finish()
-            return
-        }
         if (AppLock.isLocked(this)) {
             startActivity(Intent(this, LockActivity::class.java))
             finish()
@@ -234,6 +234,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // A screen that already handed off to the welcome or the lock has no inbox to refresh, and its views were
+        // never built.
+        if (isFinishing) return
         if (prefs.hasAccount) loadMessages(silent = true)
         scheduleAutoRefresh()
         checkUpdates()

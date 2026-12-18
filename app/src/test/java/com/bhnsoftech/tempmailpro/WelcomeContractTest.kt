@@ -55,6 +55,14 @@ class WelcomeContractTest {
             "the lock still guards the inbox",
             welcome < main.indexOf("if (AppLock.isLocked(this))"),
         )
+        assertTrue(
+            "the inbox is not even inflated before the hand-off",
+            welcome < main.indexOf("setContentView(R.layout.activity_main)"),
+        )
+        assertTrue(
+            "and a handed-off screen does not resume the inbox",
+            main.contains("if (isFinishing) return"),
+        )
     }
 
     @Test
