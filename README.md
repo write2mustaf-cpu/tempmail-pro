@@ -272,7 +272,7 @@ the same key, so newer versions install over older ones without losing your save
 | :--- | :--- |
 | **الملف** | [`TempMailPro-1.7.1.apk`](../../releases/download/v1.7.1/TempMailPro-1.7.1.apk) |
 | **الحجم** | 36,511,954 بايت (34.82 ميجابايت) |
-| **SHA-256** | في ملف [`SHA256SUMS`](../../releases/download/v1.7.1/SHA256SUMS) المرفق مع الإصدار — يُولَّد مع البناء نفسه، فلا ينفصل عن الملف أبدًا |
+| **SHA-256** | `beb541838e76f42e17a602035dbfe69d048adfb7e8a8be331f5cd7447be7a7c8` — ونفسه في ملف [`SHA256SUMS`](../../releases/download/v1.7.1/SHA256SUMS) المرفق مع الإصدار |
 | **بيانات التحديث** | يقرأ التطبيق [`الإصدارات`](https://api.github.com/repos/write2mustaf-cpu/tempmail-pro/releases/latest) مباشرة؛ وملف `version.json` مرفق للتحقق اليدوي والأدوات |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي (CN=TempMail Pro) |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
@@ -357,7 +357,7 @@ apksigner verify --print-certs TempMailPro-1.7.1.apk
 
 | الإصدار | الحجم (بايت) | SHA-256 (أول 16 حرفًا) | التنزيل |
 | :--- | ---: | :--- | :---: |
-| **1.7.1** | 36,511,954 | — | [تحميل](../../releases/download/v1.7.1/TempMailPro-1.7.1.apk) |
+| **1.7.1** | 36,511,954 | `beb541838e76f42e` | [تحميل](../../releases/download/v1.7.1/TempMailPro-1.7.1.apk) |
 | **1.7.0** | 36,511,954 | `f92cb3e9eeb2528e` | [تحميل](../../releases/download/v1.7.0/TempMailPro-1.7.0.apk) |
 | **1.6.35** | 36,568,539 | `e9e30e07eb365197` | [تحميل](../../releases/download/v1.6.35/TempMailPro-1.6.35.apk) |
 | **1.6.34** | 36,568,399 | `39e6ce627a80fa70` | [تحميل](../../releases/download/v1.6.34/TempMailPro-1.6.34.apk) |
@@ -431,7 +431,7 @@ docker run --rm -p 8080:80 ghcr.io/write2mustaf-cpu/tempmail-pro:1.7.1
 # 2) التحميل من الصورة نفسها
 curl -LO http://localhost:8080/TempMailPro-1.7.1.apk
 sha256sum TempMailPro-1.7.1.apk
-# القيمة نفسها المكتوبة في SHA256SUMS المرفق بالإصدار
+# beb541838e76f42e17a602035dbfe69d048adfb7e8a8be331f5cd7447be7a7c8
 ```
 
 | | |
