@@ -84,9 +84,12 @@ internal object UpdateDownloader {
         return Outcome.Failed(last ?: IllegalStateException("download failed"))
     }
 
-    /** What the dialog calls: a verified file that Android will also accept as an update of this package. */
-    // getAllocatableBytes counts cache the system may evict, our own download included, so it can promise room the
-    // write will not actually get; the conservative number is the one that prevents a half-written file.
+    /**
+     * What the dialog calls: a verified file that Android will also accept as an update of this package.
+     *
+     * The space check reads usable bytes rather than allocatable ones: allocatable counts cache the system may
+     * evict, this download included, so it can promise room the write will never get.
+     */
     @Suppress("UsableSpace")
     fun download(
         context: Context,
