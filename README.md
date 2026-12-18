@@ -176,6 +176,7 @@ you turn mail alerts on.
 | نافذة التحديث | نافذة التحديث — داكنة |
 | :---: | :---: |
 | <img src="assets/screens/update-prompt.png" width="165" alt="نافذة لديك تحديث جديد"><br><sub>الإصدار الحالي والجديد، وملاحظات الإصدار في خمسة أسطر، وزرّا «تحديث الآن» و«لاحقًا»</sub> | <img src="assets/screens/update-prompt-dark.png" width="165" alt="نافذة التحديث داكنة"><br><sub>نفس النافذة على سطح داكن</sub> |
+| <img src="assets/screens/update-prompt-en.png" width="165" alt="نافذة التحديث بالإنجليزية"><br><sub>النصوص من `strings.xml` نفسها، لا نسخة ثانية</sub> | <img src="assets/screens/update-prompt-large.png" width="165" alt="نافذة التحديث بخط نظام ٢٠٠٪"><br><sub>العنوان والإصداران ينموان، والملاحظات تبقى في نافذة خمسة أسطر قابلة للتمرير</sub> |
 
 | الترجمة على الجهاز | المرفقات |
 | :---: | :---: |
@@ -205,6 +206,14 @@ you turn mail alerts on.
 | رمز QR بخط ٢٠٠٪ على 320dp | شاشة الرسالة بخط ٢٠٠٪ |
 | :---: | :---: |
 | <img src="assets/screens/qr-large-font.png" width="165" alt="حوار رمز QR بخط نظام 200% على شاشة 320dp"><br><sub>الأزرار تتسع للعنوان والأيقونة فوق النص بدل أن تُقتطع</sub> | <img src="assets/screens/message-large-font.png" width="165" alt="شاشة الرسالة بخط نظام 200%"><br><sub>بطاقة الرمز وزر النسخ يتكيّفان مع التكبير</sub> |
+
+| قائمة الخيارات بخط ٢٠٠٪ | الوسوم في الوضع الداكن |
+| :---: | :---: |
+| <img src="assets/screens/home-menu-large-font.png" width="165" alt="قائمة الخيارات بخط نظام 200%"><br><sub>كل صف ينمو بسطرين بدل أن يُقتطع، والمفاتيح تبقى في مكانها</sub> | <img src="assets/screens/filters-dark.png" width="165" alt="شريط الوسوم في الوضع الداكن"><br><sub>«الكل» ثم كل تصنيف بعدّاده على سطح داكن</sub> |
+
+| الودجت قبل إنشاء عنوان |
+| :---: |
+| <img src="assets/screens/widget-empty.png" width="300" alt="ودجت الشاشة الرئيسية بلا عنوان"><br><sub>حالته الأولى: «لا يوجد عنوان بعد»، والزرّان يفتحان التطبيق</sub> |
 
 | رمز QR في الوضع الداكن |
 | :---: |
