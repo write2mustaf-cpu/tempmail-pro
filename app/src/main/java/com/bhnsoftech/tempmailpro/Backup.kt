@@ -81,17 +81,18 @@ object Backup {
         payload: String,
         passphrase: CharArray,
         random: SecureRandom = SecureRandom(),
+        iterations: Int = ITERATIONS,
     ): String {
         val salt = ByteArray(SALT_BYTES).also { random.nextBytes(it) }
         val iv = ByteArray(IV_BYTES).also { random.nextBytes(it) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key(passphrase, salt), GCMParameterSpec(GCM_TAG_BITS, iv))
+        cipher.init(Cipher.ENCRYPT_MODE, key(passphrase, salt, iterations), GCMParameterSpec(GCM_TAG_BITS, iv))
         val sealed = cipher.doFinal(payload.toByteArray(Charsets.UTF_8))
         val encoder = Base64.getEncoder()
         return JSONObject()
             .put("app", APP)
             .put("version", VERSION)
-            .put("iterations", ITERATIONS)
+            .put("iterations", iterations)
             .put("salt", encoder.encodeToString(salt))
             .put("iv", encoder.encodeToString(iv))
             .put("data", encoder.encodeToString(sealed))
@@ -107,8 +108,11 @@ object Backup {
         val decoder = Base64.getDecoder()
         val salt = decoder.decode(json.getString("salt"))
         val iv = decoder.decode(json.getString("iv"))
+        // The cost comes from the file, never from this build: raising the default has to stay compatible with
+        // every backup already written.
+        val iterations = json.optInt("iterations", ITERATIONS)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key(passphrase, salt), GCMParameterSpec(GCM_TAG_BITS, iv))
+        cipher.init(Cipher.DECRYPT_MODE, key(passphrase, salt, iterations), GCMParameterSpec(GCM_TAG_BITS, iv))
         val plain = cipher.doFinal(decoder.decode(json.getString("data")))
         return parsePayload(String(plain, Charsets.UTF_8))
     }
@@ -143,8 +147,9 @@ object Backup {
     private fun key(
         passphrase: CharArray,
         salt: ByteArray,
+        iterations: Int,
     ): SecretKeySpec {
-        val spec = PBEKeySpec(passphrase, salt, ITERATIONS, KEY_BITS)
+        val spec = PBEKeySpec(passphrase, salt, iterations, KEY_BITS)
         val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
         return SecretKeySpec(bytes, "AES")
     }

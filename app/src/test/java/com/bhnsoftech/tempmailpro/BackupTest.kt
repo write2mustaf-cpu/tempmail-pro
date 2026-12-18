@@ -42,6 +42,20 @@ class BackupTest {
         assertEquals("", opened.accounts.single().token)
     }
 
+    @Test
+    fun aBackupWrittenWithAnOlderCostStillOpens() {
+        val sealed =
+            Backup.seal(payload(listOf(account("a@x.com"))), "passphrase".toCharArray(), iterations = 1_000)
+        val opened = Backup.open(sealed, "passphrase".toCharArray())
+        assertEquals(listOf("a@x.com"), opened.accounts.map { it.address })
+    }
+
+    @Test
+    fun theCostIsRecordedInTheFile() {
+        val sealed = Backup.seal(payload(listOf(account("a@x.com"))), "passphrase".toCharArray())
+        assertEquals(Backup.ITERATIONS, JSONObject(sealed).getInt("iterations"))
+    }
+
     @Test(expected = Exception::class)
     fun aWrongPassphraseCannotOpenTheFile() {
         val sealed = Backup.seal(payload(listOf(account("a@x.com"))), "passphrase".toCharArray())
