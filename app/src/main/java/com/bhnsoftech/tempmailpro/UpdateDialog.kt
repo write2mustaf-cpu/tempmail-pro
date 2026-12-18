@@ -26,6 +26,8 @@ internal class UpdateDialog(
     private val mandatory: Boolean,
 ) {
     private var dialog: android.app.Dialog? = null
+
+    val isShowing: Boolean get() = dialog?.isShowing == true
     private var manualButton: MaterialButton? = null
     private var detach: (() -> Unit)? = null
     private var installLaunched = false

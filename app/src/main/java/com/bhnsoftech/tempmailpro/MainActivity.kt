@@ -41,7 +41,8 @@ import kotlin.random.Random
 
 class MainActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
-    private var updateCheckStarted = false
+    private val updateCheckGate = UpdateCheckGate()
+    private var updatePrompt: UpdateDialog? = null
     private lateinit var adapter: MessageAdapter
     private lateinit var toolbar: MaterialToolbar
     private lateinit var addressView: TextView
@@ -201,18 +202,22 @@ class MainActivity : AppCompatActivity() {
         checkUpdatesOnOpen(intent?.getBooleanExtra(UpdateNotifications.EXTRA_CHECK_UPDATES, false) == true)
     }
 
-    /** One check per process, at most every six hours; a notification tap forces it. */
+    /** At most every six hours, and never twice at once; a notification tap forces it. */
     private fun checkUpdatesOnOpen(force: Boolean) {
-        if (updateCheckStarted && !force) return
-        if (!force && !UpdateChecker.due(prefs)) return
-        updateCheckStarted = true
+        if (!updateCheckGate.tryStart(prefs.updateCheckedAt, force = force)) return
         io.execute {
-            val outcome = UpdateChecker.check(this, prefs)
-            ui {
-                val info = outcome.info ?: return@ui
-                if (!outcome.newer) return@ui
-                UpdateNotifications.show(this, info)
-                UpdateDialog(this, info, outcome.mandatory).show()
+            try {
+                val outcome = UpdateChecker.check(this, prefs)
+                ui {
+                    val info = outcome.info ?: return@ui
+                    if (!outcome.newer) return@ui
+                    UpdateNotifications.show(this, info)
+                    if (updatePrompt?.isShowing != true) {
+                        updatePrompt = UpdateDialog(this, info, outcome.mandatory).also { it.show() }
+                    }
+                }
+            } finally {
+                updateCheckGate.finish()
             }
         }
     }
@@ -227,6 +232,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (prefs.hasAccount) loadMessages(silent = true)
         scheduleAutoRefresh()
+        checkUpdatesOnOpen(false)
     }
 
     override fun onPause() {

@@ -5,7 +5,7 @@ package com.bhnsoftech.tempmailpro
  * when it was last asked and what came back.
  */
 internal object UpdateChecker {
-    /** How often an automatic check may run; the manual button always runs. */
+    /** How often an automatic check may run; a notification tap skips the wait. */
     const val INTERVAL_MS = 6L * 60L * 60L * 1000L
 
     class Outcome(
@@ -28,11 +28,6 @@ internal object UpdateChecker {
     fun installedVersionName(context: android.content.Context): String =
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
             .getOrNull() ?: BuildConfig.VERSION_NAME
-
-    fun due(
-        prefs: Prefs,
-        now: Long = System.currentTimeMillis(),
-    ): Boolean = now - prefs.updateCheckedAt > INTERVAL_MS
 
     fun check(
         context: android.content.Context,
