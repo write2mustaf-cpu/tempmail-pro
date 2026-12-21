@@ -1460,10 +1460,12 @@
     setupPwa();
     setupNetwork();
 
-    if (!state.accounts.length) {
+    const domains = await loadDomains();
+    const account = activeAccount() || state.accounts[0];
+    const savedDomain = account ? (account.address.split('@').pop() || '').toLowerCase() : '';
+    if (!state.accounts.length || (domains.length && !domains.includes(savedDomain))) {
       await createAccount();
     } else {
-      const account = activeAccount() || state.accounts[0];
       state.activeId = account.id;
       state.token = account.token || null;
       renderAddress();
@@ -1471,7 +1473,6 @@
       await refreshInbox({ initial: true });
     }
 
-    loadDomains();
     scheduleRefresh();
   }
 
