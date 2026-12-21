@@ -1,0 +1,262 @@
+"""Mail providers behind one API surface.
+
+mail.tm is the provider the Android client talks to. When it publishes no active
+domains (it does happen), the platform transparently serves Guerrilla Mail in the
+same mail.tm JSON shape so the website, and any future app build pointed at this
+API, keep working.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+from datetime import datetime, timezone
+from typing import Any
+
+import httpx
+
+from . import config, db
+
+GUERRILLA_API = "https://api.guerrillamail.com/ajax.php"
+GUERRILLA_PREFIX = "guerrilla:"
+# the Guerrilla API issues only this domain, whatever the caller asks for
+GUERRILLA_DOMAINS = ["guerrillamailblock.com"]
+AGENT = "TempMailPro/1.9.3 (web)"
+
+_domain_cache: dict[str, Any] = {"at": 0.0, "domains": []}
+_CACHE_SECONDS = 300
+
+
+def _iso(timestamp: Any) -> str | None:
+    try:
+        value = int(timestamp)
+    except (TypeError, ValueError):
+        return None
+    if value <= 0:
+        return None
+    return datetime.fromtimestamp(value, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _strip_html(html: str) -> str:
+    text = re.sub(r"(?is)<(script|style).*?</\1>", " ", html or "")
+    text = re.sub(r"(?s)<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _sender(raw: str) -> dict[str, str]:
+    raw = (raw or "").strip()
+    match = re.match(r"^\s*(?:\"?([^\"<]+)\"?\s*)?<([^>]+)>\s*$", raw)
+    if match:
+        return {"name": (match.group(1) or "").strip(), "address": match.group(2).strip()}
+    return {"name": "", "address": raw}
+
+
+def token_for(sid: str) -> str:
+    return f"{GUERRILLA_PREFIX}{sid}"
+
+
+def token_secret(authorization: str | None) -> str | None:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        return None
+    token = authorization[7:].strip()
+    return token[len(GUERRILLA_PREFIX):] if token.startswith(GUERRILLA_PREFIX) else None
+
+
+async def guerrilla(params: dict[str, Any]) -> Any:
+    query = {"lang": "en", "agent": AGENT, **params}
+    async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
+        response = await client.get(GUERRILLA_API, params=query)
+    response.raise_for_status()
+    try:
+        return response.json()
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"guerrilla returned non-JSON: {response.text[:200]}") from exc
+
+
+async def mailtm_domains(force: bool = False) -> list[str]:
+    now = time.time()
+    if not force and _domain_cache["domains"] and now - _domain_cache["at"] < _CACHE_SECONDS:
+        return list(_domain_cache["domains"])
+    try:
+        async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
+            response = await client.get(
+                f"{config.MAIL_API_BASE}/domains",
+                params={"page": 1},
+                headers={"Accept": "application/json", "User-Agent": AGENT},
+            )
+        payload = response.json()
+        entries = payload if isinstance(payload, list) else payload.get("hydra:member", [])
+        domains = [
+            entry.get("domain")
+            for entry in entries
+            if isinstance(entry, dict) and entry.get("isActive", True) and entry.get("domain")
+        ]
+    except (httpx.HTTPError, ValueError):
+        domains = []
+    _domain_cache["at"] = now
+    _domain_cache["domains"] = domains
+    return domains
+
+
+async def available_domains() -> list[str]:
+    return await mailtm_domains() or GUERRILLA_DOMAINS
+
+
+async def _guerrilla_account(address: str) -> dict[str, str]:
+    created = await guerrilla({"f": "get_email_address"})
+    sid = created.get("sid_token")
+    if not sid:
+        raise RuntimeError("guerrilla did not return a session")
+    local = address.split("@")[0]
+    if re.fullmatch(r"[A-Za-z0-9._-]{3,24}", local):
+        try:
+            renamed = await guerrilla({"f": "set_email_user", "email_user": local, "sid_token": sid})
+            if renamed.get("email_addr"):
+                created = renamed
+        except (httpx.HTTPError, RuntimeError):
+            pass
+    final = created.get("email_addr") or address
+    db.save_mail_session(final, "guerrilla", sid)
+    if address.lower() != final.lower():
+        # the caller asked for one domain and the provider answered with another
+        db.save_mail_session(address, "guerrilla", sid)
+    return {"id": final, "address": final, "sid": sid}
+
+
+async def create_account(address: str, password: str) -> dict[str, Any]:
+    domain = address.split("@")[-1].lower()
+    domains = await mailtm_domains()
+    if domains and domain in domains:
+        async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
+            response = await client.post(
+                f"{config.MAIL_API_BASE}/accounts",
+                json={"address": address, "password": password},
+                headers={"Accept": "application/json", "User-Agent": AGENT},
+            )
+        if response.status_code < 300:
+            payload = response.json()
+            db.save_mail_session(payload.get("address", address), "mail.tm", password)
+            return payload
+    created = await _guerrilla_account(address)
+    return {"id": created["id"], "address": created["address"], "provider": "guerrilla"}
+
+
+async def issue_token(address: str, password: str) -> dict[str, Any]:
+    session = db.get_mail_session(address)
+    if session and session["provider"] == "guerrilla":
+        return {"id": address, "token": token_for(session["secret"])}
+    domains = await mailtm_domains()
+    if domains and address.split("@")[-1].lower() in domains:
+        async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
+            response = await client.post(
+                f"{config.MAIL_API_BASE}/token",
+                json={"address": address, "password": password},
+                headers={"Accept": "application/json", "User-Agent": AGENT},
+            )
+        if response.status_code < 300:
+            return response.json()
+    created = await _guerrilla_account(address)
+    return {"id": created["address"], "token": token_for(created["sid"])}
+
+
+def _flag(value: Any) -> bool:
+    try:
+        return int(value or 0) > 0
+    except (TypeError, ValueError):
+        return bool(value)
+
+
+def _summary(entry: dict[str, Any], address: str) -> dict[str, Any]:
+    excerpt = entry.get("mail_excerpt") or ""
+    return {
+        "id": str(entry.get("mail_id")),
+        "from": _sender(entry.get("mail_from", "")),
+        "to": [{"address": address}],
+        "subject": entry.get("mail_subject") or "(no subject)",
+        "intro": excerpt[:180],
+        "seen": _flag(entry.get("mail_read")),
+        "hasAttachments": _flag(entry.get("att")),
+        "size": len(excerpt),
+        "createdAt": _iso(entry.get("mail_timestamp")),
+    }
+
+
+async def list_messages(sid: str) -> list[dict[str, Any]]:
+    payload = await guerrilla({"f": "get_email_list", "offset": 0, "limit": 20, "sid_token": sid})
+    session = db.find_mail_session_by_secret(sid)
+    address = session["address"] if session else ""
+    entries = payload.get("list", []) if isinstance(payload, dict) else []
+    return [_summary(entry, address) for entry in entries]
+
+
+async def message_detail(sid: str, message_id: str) -> dict[str, Any]:
+    payload = await guerrilla({"f": "fetch_email", "email_id": message_id, "sid_token": sid})
+    session = db.find_mail_session_by_secret(sid)
+    address = session["address"] if session else ""
+    body = payload.get("mail_body") or ""
+    attachments = payload.get("attachments") or []
+    if not attachments and isinstance(payload.get("att_info"), list):
+        attachments = [
+            {
+                "attachment_id": f"{payload.get('mail_id', message_id)}:{item.get('p') or index}",
+                "filename": item.get("f") or "attachment",
+                "content_type": item.get("t"),
+            }
+            for index, item in enumerate(payload["att_info"], start=1)
+            if isinstance(item, dict)
+        ]
+    try:
+        await guerrilla({"f": "mark_email_read", "email_id": message_id, "read": 1, "sid_token": sid})
+    except (httpx.HTTPError, RuntimeError):
+        pass
+    return {
+        "id": str(payload.get("mail_id", message_id)),
+        "from": _sender(payload.get("mail_from", "")),
+        "to": [{"address": address}],
+        "subject": payload.get("mail_subject") or "(no subject)",
+        "createdAt": _iso(payload.get("mail_timestamp")),
+        "html": [body],
+        "text": _strip_html(body),
+        "hasAttachments": bool(attachments),
+        "attachments": [
+            {
+                "id": str(item.get("attachment_id") or item.get("id") or ""),
+                "filename": item.get("filename") or "attachment",
+                "size": item.get("size") or 0,
+                "contentType": item.get("content_type"),
+                "downloadUrl": f"{GUERRILLA_PREFIX}{item.get('attachment_id') or item.get('id')}",
+            }
+            for item in attachments
+            if isinstance(item, dict)
+        ],
+    }
+
+
+async def delete_message(sid: str, message_id: str) -> None:
+    await guerrilla({"f": "del_email", "sid_token": sid, "email_ids[]": message_id})
+
+
+async def forget(sid: str) -> None:
+    await guerrilla({"f": "forget_me", "sid_token": sid})
+    db.delete_mail_session_by_secret(sid)
+
+
+async def attachment(sid: str, attachment_id: str) -> tuple[bytes, str]:
+    mail_id, _, part = attachment_id.partition(":")
+    params = {"f": "attachment", "attachment_id": mail_id, "sid_token": sid, "agent": AGENT}
+    if part:
+        params["part"] = part
+    async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
+        response = await client.get(GUERRILLA_API, params=params)
+    response.raise_for_status()
+    if not response.content:
+        raise RuntimeError("the provider does not expose this attachment through its API")
+    return response.content, response.headers.get("content-type", "application/octet-stream")
+
+
+async def passthrough(method: str, path: str, query: str, headers: dict[str, str], body: bytes) -> httpx.Response:
+    url = f"{config.MAIL_API_BASE}/{path}"
+    if query:
+        url = f"{url}?{query}"
+    async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
+        return await client.request(method, url, headers=headers, content=body or None)

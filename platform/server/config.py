@@ -1,0 +1,69 @@
+"""Runtime configuration for the deployment platform.
+
+Every value can be overridden from the environment so the same code runs on a
+laptop, in CI, or behind a reverse proxy without edits.
+"""
+from __future__ import annotations
+
+import os
+import pathlib
+import re
+
+PLATFORM_DIR = pathlib.Path(__file__).resolve().parents[1]
+REPO_ROOT = PLATFORM_DIR.parent
+
+STATE_DIR = pathlib.Path(os.environ.get("PLATFORM_STATE_DIR", PLATFORM_DIR / "state"))
+ARTIFACTS_DIR = STATE_DIR / "artifacts"
+LOGS_DIR = STATE_DIR / "logs"
+DB_PATH = pathlib.Path(os.environ.get("PLATFORM_DB", STATE_DIR / "platform.db"))
+
+WEB_SOURCE_DIR = PLATFORM_DIR / "web"
+DASHBOARD_DIR = PLATFORM_DIR / "dashboard"
+DIST_DIR = REPO_ROOT / "dist"
+UPDATES_DIR = REPO_ROOT / "updates"
+
+HOST = os.environ.get("PLATFORM_HOST", "0.0.0.0")
+PORT = int(os.environ.get("PLATFORM_PORT", "12000"))
+
+# Public entry points. The runtime exposes HTTPS for both work hosts.
+PUBLIC_BASE_URL = os.environ.get(
+    "PUBLIC_BASE_URL", "https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev"
+).rstrip("/")
+BACKEND_PUBLIC_URL = os.environ.get(
+    "BACKEND_PUBLIC_URL", "https://work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev"
+).rstrip("/")
+
+# Backend service (the published download mirror image).
+BACKEND_IMAGE = os.environ.get("BACKEND_IMAGE", "ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3")
+BACKEND_CONTAINER = os.environ.get("BACKEND_CONTAINER", "tempmail-pro-backend")
+BACKEND_HOST_PORT = int(os.environ.get("BACKEND_HOST_PORT", "12001"))
+
+MAIL_API_BASE = os.environ.get("MAIL_API_BASE", "https://api.mail.tm").rstrip("/")
+MAIL_UPSTREAM_TIMEOUT = float(os.environ.get("MAIL_UPSTREAM_TIMEOUT", "25"))
+
+DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.3")
+DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.3")
+
+
+def apk_versions() -> list[str]:
+    """Released APKs present in dist/, newest first."""
+    versions = []
+    for path in DIST_DIR.glob("TempMailPro-*.apk"):
+        match = re.match(r"TempMailPro-(\d+\.\d+\.\d+)\.apk$", path.name)
+        if match:
+            versions.append(match.group(1))
+    return sorted(versions, key=lambda v: tuple(int(p) for p in v.split(".")), reverse=True)
+
+
+def latest_apk_version() -> str:
+    versions = apk_versions()
+    return versions[0] if versions else DEFAULT_ANDROID_VERSION
+
+
+def apk_path(version: str) -> pathlib.Path:
+    return DIST_DIR / f"TempMailPro-{version}.apk"
+
+
+def ensure_dirs() -> None:
+    for path in (STATE_DIR, ARTIFACTS_DIR, LOGS_DIR):
+        path.mkdir(parents=True, exist_ok=True)
