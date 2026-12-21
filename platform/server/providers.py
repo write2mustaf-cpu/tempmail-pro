@@ -202,12 +202,21 @@ def _flag(value: Any) -> bool:
 def extract_otp(text: str) -> str | None:
     """Return a verification code that sits next to a verification keyword."""
     cleaned = _strip_html(text)
+    keywords = r"(?:verification|verify|code|otp|passcode|pin|confirm|رمز|كود|تحقق|تأكيد|подтвержд\w*|код)"
     match = re.search(
-        r"(?is)(?:verification|verify|code|otp|passcode|pin|confirm|رمز|كود|تحقق|تأكيد|подтвержд\w*|код)"
-        r".{0,40}?(?=[0-9A-Za-z]{4,8}\b)(?=[0-9A-Za-z]*\d)([0-9A-Za-z]{4,8})",
+        rf"(?is){keywords}.{{0,40}}?(?=[0-9A-Za-z]{{4,8}}\b)(?=[0-9A-Za-z]*\d)([0-9A-Za-z]{{4,8}})",
         cleaned,
     )
-    return match.group(1) if match else None
+    if not match:
+        match = re.search(
+            rf"(?is)\b(?=[0-9A-Za-z]{{4,8}}\b)(?=[0-9A-Za-z]*\d)"
+            rf"([0-9A-Za-z]{{4,8}})(?=.{{0,20}}?{keywords})",
+            cleaned,
+        )
+    if not match:
+        return None
+    candidate = match.group(1)
+    return candidate if any(char.isdigit() for char in candidate) else None
 
 
 def _summary(entry: dict[str, Any], address: str) -> dict[str, Any]:
