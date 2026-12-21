@@ -34,6 +34,7 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `PLATFORM_PORT` | `12000` | dashboard / site / API port |
 | `PUBLIC_BASE_URL` | work host 1 | base used in every generated link |
 | `BACKEND_PUBLIC_URL` | work host 2 | public URL of the backend service |
+| `SITE_PUBLIC_URL` | `PUBLIC_BASE_URL` | optional custom website origin; set it after DNS + TLS are proxied to this service |
 | `BACKEND_IMAGE` | `ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3` | default image |
 | `BACKEND_HOST_PORT` | `12001` | host port mapped to container port 80 |
 | `MAIL_API_BASE` | `https://api.mail.tm` | primary mail provider |
@@ -59,6 +60,15 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `*` | `/api/v1/mail/{path}` | shared mail API (mail.tm shape) |
 
 Interactive schema: `/docs`.
+
+### Custom website domain
+
+`SITE_PUBLIC_URL` changes the website link, canonical URL, Open Graph URL and
+the URL written into `build.json` without touching the APK or the shared API.
+The API stays on `PUBLIC_BASE_URL`, so an app installed from the public APK
+keeps working. Point the custom domain's DNS at a TLS-terminating reverse proxy
+that forwards `/site/` and `/api/` to this service, then restart the platform;
+no certificate can be issued for a domain this environment does not control.
 
 ## Mail providers
 

@@ -88,8 +88,8 @@
     const platform = state.platform;
     if (!platform) return;
     const defaults = {
-      web: platform.site.activeVersion || (platform.site.versions[0] || '1.9.3'),
-      android: platform.android.activeVersion || platform.android.versions[0] || '1.9.3',
+      web: platform.site.activeVersion || (platform.site.versions[0] || '1.9.6'),
+      android: platform.android.activeVersion || platform.android.versions[0] || '1.9.6',
       backend: (platform.backend.image || 'ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3').split(':').pop()
     };
 

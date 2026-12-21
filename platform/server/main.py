@@ -83,7 +83,7 @@ def platform_info() -> dict[str, Any]:
         "publicBaseUrl": config.PUBLIC_BASE_URL,
         "backendPublicUrl": config.BACKEND_PUBLIC_URL,
         "site": {
-            "url": f"{config.PUBLIC_BASE_URL}/site/",
+            "url": config.SITE_URL,
             "activeVersion": active_web,
             "versions": sorted(
                 (p.name for p in (config.ARTIFACTS_DIR / "web").glob("*") if p.is_dir()),
@@ -117,7 +117,7 @@ def app_config() -> dict[str, Any]:
         "version": version,
         "apiBase": f"{config.PUBLIC_BASE_URL}/api/v1",
         "mailApi": f"{config.PUBLIC_BASE_URL}/api/v1/mail",
-        "siteUrl": f"{config.PUBLIC_BASE_URL}/site/",
+        "siteUrl": config.SITE_URL,
         "apkUrl": f"{config.PUBLIC_BASE_URL}/downloads/android/TempMailPro-{version}.apk",
         "backendUrl": config.BACKEND_PUBLIC_URL,
         "features": ["addresses", "inbox", "categories", "verification-codes", "attachments", "qr"],

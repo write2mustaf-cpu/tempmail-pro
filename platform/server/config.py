@@ -33,6 +33,11 @@ BACKEND_PUBLIC_URL = os.environ.get(
     "BACKEND_PUBLIC_URL", "https://work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev"
 ).rstrip("/")
 
+# Public address of the website. Point this at a custom host once DNS and TLS
+# terminate in front of the platform; the API keeps using PUBLIC_BASE_URL.
+SITE_PUBLIC_URL = os.environ.get("SITE_PUBLIC_URL", PUBLIC_BASE_URL).rstrip("/")
+SITE_URL = f"{SITE_PUBLIC_URL}/site/"
+
 # Backend service (the published download mirror image).
 BACKEND_IMAGE = os.environ.get("BACKEND_IMAGE", "ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3")
 BACKEND_CONTAINER = os.environ.get("BACKEND_CONTAINER", "tempmail-pro-backend")
