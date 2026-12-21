@@ -64,8 +64,23 @@ MAILTM_DOMAINS = [
     for item in os.environ.get("MAILTM_DOMAINS", "").split(",")
     if item.strip()
 ]
-# Receiving domain used when the primary provider publishes no active domain.
-MAIL_FALLBACK_DOMAIN = os.environ.get("MAIL_FALLBACK_DOMAIN", "guerrillamailblock.com").strip().lower()
+# Receiving domains used when the primary provider publishes no active domain.
+# Guerrilla accepts all of these aliases for one mailbox (verified by SMTP).
+_DEFAULT_FALLBACK_DOMAINS = (
+    "guerrillamailblock.com,guerrillamail.com,guerrillamail.net,guerrillamail.org,"
+    "guerrillamail.biz,guerrillamail.de,grr.la,spam4.me,pokemail.net,"
+    "sharklasers.com,guerrillamail.info"
+)
+_legacy_fallback = os.environ.get("MAIL_FALLBACK_DOMAIN", "").strip().lower()
+MAIL_FALLBACK_DOMAINS = [
+    item.strip().lower()
+    for item in (
+        os.environ.get("MAIL_FALLBACK_DOMAINS")
+        or (_legacy_fallback if _legacy_fallback else _DEFAULT_FALLBACK_DOMAINS)
+    ).split(",")
+    if item.strip()
+]
+MAIL_FALLBACK_DOMAIN = MAIL_FALLBACK_DOMAINS[0] if MAIL_FALLBACK_DOMAINS else "guerrillamailblock.com"
 
 DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.6")
 DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.6")

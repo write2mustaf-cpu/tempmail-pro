@@ -38,7 +38,8 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `BACKEND_IMAGE` | `ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3` | default image |
 | `BACKEND_HOST_PORT` | `12001` | host port mapped to container port 80 |
 | `MAIL_API_BASE` | `https://api.mail.tm` | primary mail provider |
-| `MAIL_FALLBACK_DOMAIN` | `guerrillamailblock.com` | receiving domain exposed when the primary provider has no active domain |
+| `MAIL_FALLBACK_DOMAINS` | 11 verified Guerrilla aliases | comma-separated receiving domains exposed when the primary provider has no active domain |
+| `MAIL_FALLBACK_DOMAIN` | first of `MAIL_FALLBACK_DOMAINS` | legacy single-domain override, still supported |
 | `MAILTM_DOMAINS` | empty | optional comma-separated Mail.tm domains for when `/domains` is temporarily empty but a known domain is still accepted |
 | `PLATFORM_STATE_DIR` | `platform/state` | artifacts, logs, SQLite file |
 
@@ -83,9 +84,10 @@ origin. No certificate can be issued for a domain this environment does not cont
 `DELETE`). `GET /api/v1/mail/status` reports the decision: Mail.tm is used
 whenever `/domains` publishes an active domain; otherwise Guerrilla Mail is
 normalised to the same fields. At the time of writing Mail.tm returns
-`hydra:totalItems: 0`, so the live provider is Guerrilla and the domain is
-`MAIL_FALLBACK_DOMAIN` (`guerrillamailblock.com`). The empty-domain result is
-cached for 60 seconds, so the platform switches back automatically when
+`hydra:totalItems: 0`, so the live provider is Guerrilla and `/domains`
+returns 11 verified aliases (starting with `guerrillamailblock.com`); they all
+deliver to the same Guerrilla mailbox. The empty-domain result is cached for
+60 seconds, so the platform switches back automatically when
 Mail.tm recovers. `MAILTM_DOMAINS` is an escape hatch for an operator who knows
 a domain Mail.tm still accepts while its public domain list is empty.
 

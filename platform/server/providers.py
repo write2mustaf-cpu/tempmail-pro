@@ -21,7 +21,7 @@ from . import config, db
 GUERRILLA_API = "https://api.guerrillamail.com/ajax.php"
 GUERRILLA_PREFIX = "guerrilla:"
 # the Guerrilla API issues only this domain, whatever the caller asks for
-GUERRILLA_DOMAINS = [config.MAIL_FALLBACK_DOMAIN or "guerrillamailblock.com"]
+GUERRILLA_DOMAINS = list(config.MAIL_FALLBACK_DOMAINS)
 AGENT = "TempMailPro/1.9.3 (web)"
 
 _domain_cache: dict[str, Any] = {"at": 0.0, "domains": [], "error": None}
@@ -137,19 +137,23 @@ async def _guerrilla_account(address: str) -> dict[str, str]:
     if not sid:
         raise RuntimeError("guerrilla did not return a session")
     local = address.split("@")[0]
+    renamed_ok = False
     if re.fullmatch(r"[A-Za-z0-9._-]{3,24}", local):
         try:
             renamed = await guerrilla({"f": "set_email_user", "email_user": local, "sid_token": sid})
             if renamed.get("email_addr"):
                 created = renamed
+                renamed_ok = True
         except (httpx.HTTPError, RuntimeError):
             pass
     final = created.get("email_addr") or address
-    db.save_mail_session(final, "guerrilla", sid)
-    if address.lower() != final.lower():
-        # the caller asked for one domain and the provider answered with another
-        db.save_mail_session(address, "guerrilla", sid)
-    return {"id": final, "address": final, "sid": sid}
+    requested_domain = address.split("@")[-1].lower()
+    visible = f"{local}@{requested_domain}" if renamed_ok and requested_domain in GUERRILLA_DOMAINS else final
+    # Save the requested alias first so message.to shows the address the user chose.
+    db.save_mail_session(visible, "guerrilla", sid)
+    if final.lower() != visible.lower():
+        db.save_mail_session(final, "guerrilla", sid)
+    return {"id": visible, "address": visible, "sid": sid}
 
 
 async def create_account(address: str, password: str) -> dict[str, Any]:
