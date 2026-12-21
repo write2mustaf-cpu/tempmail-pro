@@ -67,8 +67,9 @@ Interactive schema: `/docs`.
 the URL written into `build.json` without touching the APK or the shared API.
 The API stays on `PUBLIC_BASE_URL`, so an app installed from the public APK
 keeps working. Point the custom domain's DNS at a TLS-terminating reverse proxy
-that forwards `/site/` and `/api/` to this service, then restart the platform;
-no certificate can be issued for a domain this environment does not control.
+that forwards `/site/` and `/api/` to this service, then restart the platform
+and redeploy the web target so `index.html` and `build.json` pick up the new
+origin. No certificate can be issued for a domain this environment does not control.
 
 ## Mail providers
 
