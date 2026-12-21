@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عمليات النشر — TempMail Pro</title>
+<meta name="theme-color" content="#6750A4">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236750A4'/%3E%3Cpath d='M18 40V24h28v16z' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M18 25l14 10 14-10' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">⚙</span>
+    <div><strong>عمليات النشر</strong><small>TempMail Pro · منصة النشر الموحّدة</small></div>
+  </div>
+  <div class="top-actions">
+    <a class="ghost" href="/site/" target="_blank" rel="noopener">فتح الموقع ↗</a>
+    <a class="ghost" href="/docs" target="_blank" rel="noopener">واجهة API ↗</a>
+    <button class="icon" id="refresh" type="button" aria-label="تحديث">⟳</button>
+  </div>
+</header>
+
+<main class="page">
+  <section class="summary">
+    <div class="summary-head">
+      <div>
+        <h1>لوحة النشر الموحّدة</h1>
+        <p class="muted">بناء ونشر الموقع، حزمة Android، والخدمات الخلفية على Docker — مع روابط مباشرة وحالة لكل عملية.</p>
+      </div>
+      <button class="filled" id="deployAll" type="button">نشر الكل</button>
+    </div>
+    <div class="links" id="links">
+      <a class="link-card" id="siteLink" href="/site/" target="_blank" rel="noopener">
+        <span class="link-icon">🌐</span>
+        <span><small>الموقع الإلكتروني</small><strong dir="ltr" id="siteUrl">—</strong></span>
+      </a>
+      <a class="link-card" id="apkLink" href="/downloads/android/latest.apk">
+        <span class="link-icon">📱</span>
+        <span><small>ملف APK</small><strong dir="ltr" id="apkUrl">—</strong></span>
+      </a>
+      <a class="link-card" id="backendLink" href="#" target="_blank" rel="noopener">
+        <span class="link-icon">🐳</span>
+        <span><small>الخدمات الخلفية</small><strong dir="ltr" id="backendUrl">—</strong></span>
+      </a>
+      <a class="link-card" id="apiLink" href="/docs" target="_blank" rel="noopener">
+        <span class="link-icon">🔌</span>
+        <span><small>واجهة API المشتركة</small><strong dir="ltr" id="apiUrl">—</strong></span>
+      </a>
+    </div>
+  </section>
+
+  <section class="grid" id="targets">
+    <article class="target" data-target="web">
+      <header>
+        <span class="target-icon web">🌐</span>
+        <div class="target-title"><h2>الموقع الإلكتروني</h2><small>نسخة ويب متجاوبة من التطبيق</small></div>
+        <span class="status idle" data-role="status">لم يُنشر بعد</span>
+      </header>
+      <dl class="facts">
+        <div><dt>الإصدار</dt><dd data-role="version">—</dd></div>
+        <div><dt>الحجم</dt><dd data-role="size">—</dd></div>
+        <div><dt>آخر نشر</dt><dd data-role="time">—</dd></div>
+      </dl>
+      <p class="detail" data-role="detail"></p>
+      <div class="controls">
+        <input class="version" data-role="versionInput" value="1.9.3" aria-label="إصدار الموقع" dir="ltr">
+        <button class="filled" data-action="deploy" type="button">بناء ونشر</button>
+        <button class="ghost" data-action="logs" type="button">السجلات</button>
+        <a class="ghost" data-role="open" href="/site/" target="_blank" rel="noopener">فتح</a>
+      </div>
+    </article>
+
+    <article class="target" data-target="android">
+      <header>
+        <span class="target-icon android">📱</span>
+        <div class="target-title"><h2>تطبيق Android</h2><small>حزمة APK موقّعة ومُتحقَّق منها</small></div>
+        <span class="status idle" data-role="status">لم يُنشر بعد</span>
+      </header>
+      <dl class="facts">
+        <div><dt>الإصدار</dt><dd data-role="version">—</dd></div>
+        <div><dt>الحجم</dt><dd data-role="size">—</dd></div>
+        <div><dt>آخر نشر</dt><dd data-role="time">—</dd></div>
+      </dl>
+      <p class="detail" data-role="detail"></p>
+      <div class="controls">
+        <input class="version" data-role="versionInput" value="1.9.3" aria-label="إصدار التطبيق" dir="ltr">
+        <button class="filled" data-action="deploy" type="button">بناء ونشر</button>
+        <button class="ghost" data-action="logs" type="button">السجلات</button>
+        <a class="ghost" data-role="open" href="/downloads/android/latest.apk">تنزيل</a>
+      </div>
+    </article>
+
+    <article class="target" data-target="backend">
+      <header>
+        <span class="target-icon backend">🐳</span>
+        <div class="target-title"><h2>الخدمات الخلفية</h2><small>حاوية Docker مع فحص صحة حقيقي</small></div>
+        <span class="status idle" data-role="status">لم تُشغّل بعد</span>
+      </header>
+      <dl class="facts">
+        <div><dt>الصورة</dt><dd data-role="version" dir="ltr">—</dd></div>
+        <div><dt>المنفذ</dt><dd data-role="size" dir="ltr">—</dd></div>
+        <div><dt>الصحة</dt><dd data-role="time">—</dd></div>
+      </dl>
+      <p class="detail" data-role="detail"></p>
+      <div class="controls">
+        <input class="version" data-role="versionInput" value="1.9.3" aria-label="وسم الصورة" dir="ltr">
+        <button class="filled" data-action="deploy" type="button">تشغيل ونشر</button>
+        <button class="ghost" data-action="logs" type="button">السجلات</button>
+        <a class="ghost" data-role="open" href="#" target="_blank" rel="noopener">فتح</a>
+      </div>
+    </article>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>متغيّرات بيئة الخدمات الخلفية</h2>
+      <button class="ghost" id="saveEnv" type="button">حفظ وتطبيق</button>
+    </div>
+    <p class="muted">تُمرَّر إلى الحاوية عبر <code dir="ltr">docker run -e</code> عند كل نشر. صيغة JSON: <code dir="ltr">{"KEY": "value"}</code></p>
+    <textarea id="envEditor" spellcheck="false" dir="ltr" rows="4">{}</textarea>
+    <p class="fine" id="envStatus"></p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>سجل العمليات</h2>
+      <button class="ghost" id="clearFilter" type="button">إظهار الكل</button>
+    </div>
+    <div class="table-wrap">
+      <table id="history">
+        <thead><tr><th>#</th><th>الهدف</th><th>الإصدار</th><th>الحالة</th><th>المرحلة</th><th>البدء</th><th>الرابط</th><th>السجل</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<dialog id="logsDialog" class="logs">
+  <div class="logs-head">
+    <div><h2 id="logsTitle">السجلات</h2><small id="logsMeta" dir="ltr"></small></div>
+    <div class="logs-actions">
+      <button class="ghost" id="logsRefresh" type="button">تحديث</button>
+      <button class="icon" id="logsClose" type="button" aria-label="إغلاق">✕</button>
+    </div>
+  </div>
+  <pre id="logsBody">…</pre>
+</dialog>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script src="dashboard.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,445 @@
+"""TempMail Pro delivery platform: dashboard API, website hosting and mail proxy."""
+from __future__ import annotations
+
+import asyncio
+import json
+import mimetypes
+import pathlib
+import re
+import urllib.parse
+from contextlib import asynccontextmanager
+from typing import Any
+
+import httpx
+import qrcode
+import qrcode.image.svg
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import config, db, deployer, providers
+
+TARGETS = ("web", "android", "backend")
+_running: set[asyncio.Task] = set()
+_locks: dict[str, asyncio.Lock] = {target: asyncio.Lock() for target in TARGETS}
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    config.ensure_dirs()
+    db.connect()
+    interrupted = db.mark_interrupted()
+    if interrupted:
+        print(f"[platform] marked {interrupted} interrupted deployment(s) as failed")
+    yield
+
+
+app = FastAPI(title="TempMail Pro delivery platform", version="1.0.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["*"],
+)
+
+
+def _safe_join(root: pathlib.Path, relative: str) -> pathlib.Path:
+    candidate = (root / relative).resolve()
+    root = root.resolve()
+    if candidate != root and root not in candidate.parents:
+        raise HTTPException(status_code=404, detail="not found")
+    return candidate
+
+
+def _active_web_root() -> pathlib.Path:
+    version = db.get_setting("active_web_version")
+    if version:
+        artifact = config.ARTIFACTS_DIR / "web" / version
+        if (artifact / "index.html").exists():
+            return artifact
+    return config.WEB_SOURCE_DIR
+
+
+# ------------------------------------------------------------------ platform info
+
+
+def _deployment_view(record: dict[str, Any] | None) -> dict[str, Any] | None:
+    if record is None:
+        return None
+    view = dict(record)
+    view["logUrl"] = f"/api/v1/deployments/{record['id']}/logs"
+    return view
+
+
+@app.get("/api/v1/platform")
+def platform_info() -> dict[str, Any]:
+    backend = deployer.container_status()
+    active_web = db.get_setting("active_web_version")
+    active_android = db.get_setting("active_android_version")
+    apk = config.apk_path(active_android or config.latest_apk_version())
+    return {
+        "name": "TempMail Pro delivery platform",
+        "publicBaseUrl": config.PUBLIC_BASE_URL,
+        "backendPublicUrl": config.BACKEND_PUBLIC_URL,
+        "site": {
+            "url": f"{config.PUBLIC_BASE_URL}/site/",
+            "activeVersion": active_web,
+            "versions": sorted(
+                (p.name for p in (config.ARTIFACTS_DIR / "web").glob("*") if p.is_dir()),
+                reverse=True,
+            )
+            if (config.ARTIFACTS_DIR / "web").exists()
+            else [],
+        },
+        "android": {
+            "url": f"{config.PUBLIC_BASE_URL}/downloads/android/TempMailPro-{config.latest_apk_version()}.apk",
+            "activeVersion": active_android,
+            "versions": config.apk_versions(),
+            "sizeBytes": apk.stat().st_size if apk.exists() else None,
+        },
+        "backend": backend,
+        "mailProxy": f"{config.PUBLIC_BASE_URL}/api/v1/mail",
+        "apiBase": f"{config.PUBLIC_BASE_URL}/api/v1",
+        "docker": {
+            "image": backend.get("image"),
+            "hostPort": config.BACKEND_HOST_PORT,
+        },
+    }
+
+
+@app.get("/api/v1/app/config")
+def app_config() -> dict[str, Any]:
+    """Single source of truth handed to the website and to new app builds."""
+    version = db.get_setting("active_android_version") or config.latest_apk_version()
+    return {
+        "app": "TempMailPro",
+        "version": version,
+        "apiBase": f"{config.PUBLIC_BASE_URL}/api/v1",
+        "mailApi": f"{config.PUBLIC_BASE_URL}/api/v1/mail",
+        "siteUrl": f"{config.PUBLIC_BASE_URL}/site/",
+        "apkUrl": f"{config.PUBLIC_BASE_URL}/downloads/android/TempMailPro-{version}.apk",
+        "backendUrl": config.BACKEND_PUBLIC_URL,
+        "features": ["addresses", "inbox", "categories", "verification-codes", "attachments", "qr"],
+    }
+
+
+@app.get("/api/v1/releases/latest")
+def latest_release() -> dict[str, Any]:
+    version = db.get_setting("active_android_version") or config.latest_apk_version()
+    apk = config.apk_path(version)
+    if not apk.exists():
+        raise HTTPException(status_code=404, detail=f"APK {version} not published")
+    release: dict[str, Any] = {}
+    notes = config.UPDATES_DIR / f"{version}.json"
+    if notes.exists():
+        release = json.loads(notes.read_text(encoding="utf-8"))
+    deployment = db.latest_deployment("android")
+    return {
+        "versionName": version,
+        "versionCode": release.get("versionCode"),
+        "sizeBytes": apk.stat().st_size,
+        "sha256": deployment.get("checksum") if deployment and deployment.get("version") == version else None,
+        "apkUrl": f"{config.PUBLIC_BASE_URL}/downloads/android/{apk.name}",
+        "mandatory": bool(release.get("mandatory", False)),
+        "minSupportedVersionCode": release.get("minSupportedVersionCode", 0),
+        "changelog": release.get("changelog", []),
+        "publishedAt": release.get("publishedAt") or (deployment or {}).get("finished_at"),
+    }
+
+
+# --------------------------------------------------------------------- deployments
+
+
+@app.get("/api/v1/deployments")
+def list_deployments() -> dict[str, Any]:
+    latest = {target: _deployment_view(db.latest_deployment(target)) for target in TARGETS}
+    return {
+        "targets": latest,
+        "history": [_deployment_view(record) for record in db.history(40)],
+        "backendLive": deployer.container_status(),
+    }
+
+
+async def _start(target: str, version: str | None) -> dict[str, Any]:
+    if target not in TARGETS:
+        raise HTTPException(status_code=404, detail=f"unknown target {target}")
+    lock = _locks[target]
+    if lock.locked():
+        raise HTTPException(status_code=409, detail=f"a {target} deployment is already running")
+    deployment_id = db.create_deployment(target, version, "")
+    db.set_log_path(deployment_id, str(deployer._log_path(deployment_id)))
+
+    async def runner() -> None:
+        async with lock:
+            await asyncio.to_thread(deployer.deploy, deployment_id, target, version)
+
+    task = asyncio.create_task(runner())
+    _running.add(task)
+    task.add_done_callback(_running.discard)
+    return {"deployment": _deployment_view(db.get_deployment(deployment_id))}
+
+
+@app.post("/api/v1/deployments/{target}")
+async def deploy_target(target: str, request: Request) -> dict[str, Any]:
+    payload: dict[str, Any] = {}
+    if request.headers.get("content-length") not in (None, "0"):
+        try:
+            payload = await request.json()
+        except json.JSONDecodeError:
+            payload = {}
+    version = payload.get("version") if isinstance(payload, dict) else None
+    return await _start(target, version)
+
+
+@app.post("/api/v1/deployments")
+async def deploy_all(request: Request) -> dict[str, Any]:
+    payload: dict[str, Any] = {}
+    if request.headers.get("content-length") not in (None, "0"):
+        try:
+            payload = await request.json()
+        except json.JSONDecodeError:
+            payload = {}
+    version = payload.get("version") if isinstance(payload, dict) else None
+    started = []
+    for target in TARGETS:
+        if _locks[target].locked():
+            continue
+        started.append(await _start(target, version))
+    if not started:
+        raise HTTPException(status_code=409, detail="all deployments are already running")
+    return {"deployments": [item["deployment"] for item in started]}
+
+
+@app.get("/api/v1/deployments/{deployment_id}")
+def get_deployment(deployment_id: int) -> dict[str, Any]:
+    record = db.get_deployment(deployment_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="deployment not found")
+    return _deployment_view(record)
+
+
+@app.get("/api/v1/deployments/{deployment_id}/logs", response_class=PlainTextResponse)
+def deployment_logs(deployment_id: int) -> str:
+    if db.get_deployment(deployment_id) is None:
+        raise HTTPException(status_code=404, detail="deployment not found")
+    return deployer.read_log(deployment_id) or "no output yet\n"
+
+
+@app.get("/api/v1/backend", include_in_schema=True)
+def backend_status() -> dict[str, Any]:
+    return deployer.container_status()
+
+
+@app.get("/api/v1/backend/logs", response_class=PlainTextResponse)
+def backend_logs(tail: int = 200) -> str:
+    return deployer.container_logs(max(1, min(tail, 2000)))
+
+
+@app.get("/api/v1/backend/env")
+def backend_environment() -> dict[str, Any]:
+    return {"env": deployer.backend_env(), "image": db.get_setting("backend_image", config.BACKEND_IMAGE)}
+
+
+@app.post("/api/v1/backend/env")
+async def set_backend_environment(request: Request) -> dict[str, Any]:
+    payload = await request.json()
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="expected an object")
+    env = payload.get("env", {})
+    if not isinstance(env, dict):
+        raise HTTPException(status_code=400, detail="env must be an object")
+    clean = {str(k): str(v) for k, v in env.items() if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", str(k))}
+    db.set_setting("backend_env", json.dumps(clean))
+    if payload.get("image"):
+        db.set_setting("backend_image", str(payload["image"]))
+    return {"env": clean, "image": db.get_setting("backend_image", config.BACKEND_IMAGE)}
+
+
+# ----------------------------------------------------------------------- mail API
+
+
+HOP_BY_HOP = {
+    "host", "connection", "content-length", "accept-encoding", "transfer-encoding",
+    "upgrade", "keep-alive", "proxy-authorization", "te", "trailer",
+}
+ALLOWED_MAIL_METHODS = {"GET", "POST", "PATCH", "DELETE"}
+
+
+@app.api_route("/api/v1/mail/{path:path}", methods=sorted(ALLOWED_MAIL_METHODS))
+async def mail_proxy(path: str, request: Request) -> Response:
+    """One API for the website and for the Android client.
+
+    mail.tm keeps its native shape; when it has no active domain the platform
+    answers with Guerrilla Mail normalised to the same fields.
+    """
+    raw = await request.body()
+    try:
+        payload = json.loads(raw) if raw else {}
+    except json.JSONDecodeError:
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+    authorization = request.headers.get("authorization")
+    sid = providers.token_secret(authorization)
+    method = request.method
+
+    try:
+        if path == "domains" and method == "GET":
+            domains = await providers.available_domains()
+            return JSONResponse([{"domain": domain, "isActive": True} for domain in domains])
+
+        if path == "accounts" and method == "POST":
+            account = await providers.create_account(
+                str(payload.get("address", "")), str(payload.get("password", ""))
+            )
+            return JSONResponse(account, status_code=201)
+
+        if path == "token" and method == "POST":
+            return JSONResponse(await providers.issue_token(
+                str(payload.get("address", "")), str(payload.get("password", ""))
+            ))
+
+        if sid:
+            if path == "messages" and method == "GET":
+                return JSONResponse(await providers.list_messages(sid))
+            if path.startswith("messages/"):
+                message_id = path.split("/", 1)[1]
+                if method == "GET":
+                    return JSONResponse(await providers.message_detail(sid, message_id))
+                if method == "PATCH":
+                    return JSONResponse({"id": message_id, "seen": True})
+                if method == "DELETE":
+                    await providers.delete_message(sid, message_id)
+                    return Response(status_code=204)
+            if path.startswith("accounts/") and method == "DELETE":
+                await providers.forget(sid)
+                return Response(status_code=204)
+            if path == "me" and method == "GET":
+                session = db.find_mail_session_by_secret(sid)
+                return JSONResponse({"id": session["address"] if session else None,
+                                     "address": session["address"] if session else None})
+    except httpx.HTTPError as exc:
+        return JSONResponse(status_code=502, content={"detail": "mail provider unreachable", "error": str(exc)})
+    except RuntimeError as exc:
+        return JSONResponse(status_code=502, content={"detail": str(exc)})
+
+    headers = {
+        key: value
+        for key, value in request.headers.items()
+        if key.lower() not in HOP_BY_HOP and key.lower() not in {"origin", "referer"}
+    }
+    try:
+        upstream = await providers.passthrough(method, path, request.url.query, headers, raw)
+    except httpx.HTTPError as exc:
+        return JSONResponse(status_code=502, content={"detail": "mail upstream unreachable", "error": str(exc)})
+    passthrough_headers = {
+        key: value
+        for key, value in upstream.headers.items()
+        if key.lower() in {"content-type", "retry-after", "cache-control"}
+    }
+    passthrough_headers.setdefault("X-Mail-Upstream", config.MAIL_API_BASE)
+    return Response(content=upstream.content, status_code=upstream.status_code, headers=passthrough_headers)
+
+
+@app.get("/api/v1/attachment")
+async def attachment_proxy(url: str, request: Request) -> Response:
+    if url.startswith(providers.GUERRILLA_PREFIX):
+        sid = providers.token_secret(request.headers.get("authorization"))
+        if not sid:
+            raise HTTPException(status_code=401, detail="provider session required")
+        try:
+            content, media_type = await providers.attachment(sid, url[len(providers.GUERRILLA_PREFIX):])
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        return Response(content=content, media_type=media_type, headers={"Content-Disposition": "attachment"})
+
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname != urllib.parse.urlparse(config.MAIL_API_BASE).hostname:
+        raise HTTPException(status_code=400, detail="only known attachment URLs are proxied")
+    headers = {}
+    authorization = request.headers.get("authorization")
+    if authorization:
+        headers["Authorization"] = authorization
+    try:
+        async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT, follow_redirects=False) as client:
+            upstream = await client.get(url, headers=headers)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return Response(
+        content=upstream.content,
+        status_code=upstream.status_code,
+        media_type=upstream.headers.get("content-type", "application/octet-stream"),
+        headers={"Content-Disposition": upstream.headers.get("content-disposition", "attachment")},
+    )
+
+
+@app.get("/api/v1/qr")
+def qr_svg(data: str) -> Response:
+    if not data or len(data) > 512:
+        raise HTTPException(status_code=400, detail="data must be 1..512 characters")
+    image = qrcode.make(data, image_factory=qrcode.image.svg.SvgPathImage, box_size=12, border=2)
+    import io
+
+    buffer = io.BytesIO()
+    image.save(buffer)
+    return Response(content=buffer.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
+
+
+# ------------------------------------------------------------------------- hosting
+
+
+@app.get("/healthz", response_class=PlainTextResponse)
+def healthz() -> str:
+    return "ok\n"
+
+
+@app.get("/api/v1/health")
+def api_health() -> dict[str, Any]:
+    return {"status": "ok", "time": deployer._utc(), "targets": list(TARGETS)}
+
+
+@app.get("/site", include_in_schema=False)
+def site_root_redirect() -> RedirectResponse:
+    return RedirectResponse(url="/site/")
+
+
+@app.api_route("/site/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
+def serve_site(path: str) -> FileResponse:
+    root = _active_web_root()
+    relative = path or "index.html"
+    candidate = _safe_join(root, relative)
+    if candidate.is_dir():
+        candidate = candidate / "index.html"
+    if not candidate.exists():
+        candidate = _safe_join(root, "index.html")
+    media_type, _ = mimetypes.guess_type(candidate.name)
+    return FileResponse(candidate, media_type=media_type, headers={"Cache-Control": "no-cache"})
+
+
+@app.api_route("/downloads/android/{filename}", methods=["GET", "HEAD"], include_in_schema=False)
+def download_apk(filename: str) -> FileResponse:
+    active = db.get_setting("active_android_version") or config.latest_apk_version()
+    if filename == "latest.apk":
+        filename = f"TempMailPro-{active}.apk"
+    if not re.fullmatch(r"TempMailPro-\d+\.\d+\.\d+\.apk", filename):
+        raise HTTPException(status_code=404, detail="unknown artifact")
+    candidate = config.ARTIFACTS_DIR / "android" / active / filename
+    if not candidate.exists():
+        candidate = config.DIST_DIR / filename
+    if not candidate.exists():
+        raise HTTPException(status_code=404, detail="artifact not deployed yet")
+    return FileResponse(
+        candidate,
+        media_type="application/vnd.android.package-archive",
+        filename=filename,
+        headers={"X-Checksum-SHA256": deployer._sha256(candidate)},
+    )
+
+
+@app.get("/", include_in_schema=False)
+def root() -> RedirectResponse:
+    return RedirectResponse(url="/deploy/")
+
+
+app.mount("/deploy", StaticFiles(directory=config.DASHBOARD_DIR, html=True), name="dashboard")

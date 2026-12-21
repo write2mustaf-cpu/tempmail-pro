@@ -1,0 +1,74 @@
+# TempMail Pro — delivery platform
+
+The `platform/` service turns the repository into a one-click delivery console: it
+builds the website, verifies and publishes the signed Android package, runs the
+backend Docker image, and exposes one API that both clients can use.
+
+| Target | What actually happens | Public result |
+| :--- | :--- | :--- |
+| `web` | The sources in `platform/web/` are copied into a versioned artifact, `build.json` is injected, the file set is validated and hashed, then activated. | `/site/` |
+| `android` | `dist/TempMailPro-<version>.apk` is hashed, compared with `dist/SHA256SUMS`, its ZIP structure is checked (`AndroidManifest.xml`, `classes.dex`, `resources.arsc`), copied to the artifact store and published. | `/downloads/android/TempMailPro-<version>.apk` |
+| `backend` | `docker pull` of `ghcr.io/write2mustaf-cpu/tempmail-pro:<version>`, replacement of the container, `docker run` with the saved environment variables and port mapping, then a real `/healthz` probe. | backend host (port 12001) |
+
+Every run is recorded in SQLite with its stage, checksum, size, artifact path,
+public URL and full log; a run interrupted by a restart is reported as failed
+instead of staying "running" forever.
+
+## Run it
+
+```bash
+pip install -r platform/requirements.txt
+platform/run.sh                      # http://0.0.0.0:12000
+```
+
+Background form:
+
+```bash
+nohup platform/run.sh > platform/state/platform.log 2>&1 &
+```
+
+Configuration is environment-only (see `platform/server/config.py`):
+
+| Variable | Default | Meaning |
+| :--- | :--- | :--- |
+| `PLATFORM_PORT` | `12000` | dashboard / site / API port |
+| `PUBLIC_BASE_URL` | work host 1 | base used in every generated link |
+| `BACKEND_PUBLIC_URL` | work host 2 | public URL of the backend service |
+| `BACKEND_IMAGE` | `ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3` | default image |
+| `BACKEND_HOST_PORT` | `12001` | host port mapped to container port 80 |
+| `MAIL_API_BASE` | `https://api.mail.tm` | primary mail provider |
+| `PLATFORM_STATE_DIR` | `platform/state` | artifacts, logs, SQLite file |
+
+## API
+
+| Method | Path | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/platform` | versions, URLs, container state |
+| `GET` | `/api/v1/deployments` | latest per target + history |
+| `POST` | `/api/v1/deployments/{web\|android\|backend}` | start a deployment (`{"version": "1.9.3"}` optional) |
+| `POST` | `/api/v1/deployments` | deploy all three targets |
+| `GET` | `/api/v1/deployments/{id}` | one record |
+| `GET` | `/api/v1/deployments/{id}/logs` | plain-text build log |
+| `GET` | `/api/v1/backend` | container status / health |
+| `GET` | `/api/v1/backend/logs?tail=200` | `docker logs` |
+| `GET`/`POST` | `/api/v1/backend/env` | read / save `-e` variables |
+| `GET` | `/api/v1/app/config` | config handed to web and app builds |
+| `GET` | `/api/v1/releases/latest` | release manifest |
+| `GET` | `/api/v1/qr?data=...` | QR SVG generated locally |
+| `*` | `/api/v1/mail/{path}` | shared mail API (mail.tm shape) |
+
+Interactive schema: `/docs`.
+
+## Mail providers
+
+`/api/v1/mail/*` mirrors the mail.tm contract the Android client already uses
+(`/domains`, `/accounts`, `/token`, `/messages`, `/messages/{id}`, `PATCH seen`,
+`DELETE`). When mail.tm publishes no active domain, the platform answers with
+Guerrilla Mail normalised to the same fields, so the website keeps working and a
+future app build can point `Api.BASE` at this API without code changes.
+
+## Android builds
+
+The pipeline publishes the signed artifact that ships in `dist/`. Building from
+Kotlin sources needs a JDK and the Android SDK (`./gradlew assembleRelease`);
+the platform deliberately does not pretend to compile without them.

@@ -7,3 +7,7 @@ keystore/
 *.jks
 packaging/html/
 TempMailPro-*.apk
+
+platform/state/
+__pycache__/
+*.pyc

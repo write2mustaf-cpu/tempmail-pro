@@ -41,6 +41,7 @@
 | ٨ | [البناء من المصدر](#٨-البناء-من-المصدر--build-instructions) | أوامر Gradle ونظام الفحص التلقائي |
 | ٩ | [الأسئلة الشائعة](#٩-الأسئلة-الشائعة--faq) | أجوبة عن أكثر ما يُسأل |
 | ١٠ | [الدعم والتواصل](#١٠-الدعم-والتواصل--support--contact) | المساهمة، البلاغات، قنوات التواصل |
+| ١١ | [منصة النشر](#١١-منصة-النشر--delivery-platform) | الموقع الإلكتروني، APK، Docker، واجهة API الموحّدة |
 
 </div>
 
@@ -758,6 +759,49 @@ cd tempmail-pro
 
 التطبيق منشور تحت **TempMail Pro Free License 1.0** — راجع [LICENSE](LICENSE) للنص الكامل.
 الاستخدام الشخصي والتعليمي مجاني، مع الإبقاء على الإسناد واسم الحزمة.
+
+</div>
+
+
+---
+
+## ١١. منصة النشر · Delivery platform
+
+<div dir="rtl">
+
+قسم **عمليات النشر** صار منصة نشر كاملة داخل المشروع نفسه: يبني الموقع الإلكتروني،
+يتحقق من حزمة Android الموقّعة وينشرها، ويشغّل الخدمات الخلفية على Docker — من لوحة
+واحدة، مع سجل حقيقي لكل عملية وروابط مباشرة.
+
+| الهدف | الرابط العام | ما يحدث فعليًا |
+| :--- | :--- | :--- |
+| الموقع | [`/site/`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/site/) | تجميع `platform/web/` في نسخة مؤرَّخة، التحقق من الملفات، وحساب بصمة SHA-256 |
+| تطبيق Android | [`/downloads/android/TempMailPro-1.9.3.apk`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/downloads/android/TempMailPro-1.9.3.apk) | مطابقة البصمة مع `dist/SHA256SUMS` وفحص بنية الـ APK قبل النشر |
+| الخدمات الخلفية | [work-2](https://work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev) | `docker pull` ثم `docker run` مع متغيّرات البيئة والمنفذ 12001، ثم فحص `/healthz` |
+| لوحة النشر | [`/deploy/`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/deploy/) | حالة كل هدف، السجلات، إعادة البناء، وإدارة الإصدارات |
+| واجهة API | [`/api/v1/mail`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/api/v1/mail/domains) | واجهة بريد موحّدة بين الموقع والتطبيق بنفس عقد mail.tm |
+
+</div>
+
+<div dir="ltr">
+
+```bash
+pip install -r platform/requirements.txt
+platform/run.sh                                   # dashboard, site and API on :12000
+curl -X POST localhost:12000/api/v1/deployments/web      -d '{"version":"1.9.3"}' -H 'Content-Type: application/json'
+curl -X POST localhost:12000/api/v1/deployments/android  -d '{"version":"1.9.3"}' -H 'Content-Type: application/json'
+curl -X POST localhost:12000/api/v1/deployments/backend  -d '{"version":"1.9.3"}' -H 'Content-Type: application/json'
+```
+
+Full contract and configuration: [`platform/README.md`](platform/README.md) · interactive schema at `/docs`.
+
+</div>
+
+<div dir="rtl">
+
+**ملاحظة عن بناء APK:** المنصة تنشر الحزمة الموقّعة الموجودة في `dist/` بعد التحقق منها.
+إعادة البناء من شفرة Kotlin تحتاج JDK وAndroid SDK (`./gradlew assembleRelease`)، ولا تدّعي
+المنصة أنها تترجم الكود من دونهما.
 
 </div>
 
