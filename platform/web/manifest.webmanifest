@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "بريد مؤقت برو — TempMail Pro",
+  "short_name": "TempMail Pro",
+  "description": "صندوق بريد مؤقت يعمل في المتصفح: عنوان فوري، صندوق وارد، رموز تحقق، ومرفقات — بلا حساب ولا إعلانات.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#fdf7ff",
+  "theme_color": "#6750A4",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

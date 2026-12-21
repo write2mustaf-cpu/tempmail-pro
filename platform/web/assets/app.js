@@ -30,6 +30,12 @@
       customTitle: 'عنوان تخصيصي', customSub: 'اختر الاسم والنطاق قبل الإنشاء', username: 'اسم المستخدم',
       create: 'إنشاء', manageTitle: 'إدارة العناوين', manageSub: 'حتى خمسة عناوين محفوظة على هذا المتصفح',
       copied: 'تم النسخ', copyFailed: 'تعذّر النسخ', created: 'تم إنشاء عنوان جديد',
+      installApp: 'تثبيت كتطبيق', installed: 'تم تثبيت التطبيق', version: 'الإصدار',
+      offlineBanner: 'أنت غير متصل — سيعود التحديث تلقائيًا عند عودة الشبكة.',
+      offline: 'لا يوجد اتصال بالإنترنت.', backOnline: 'عاد الاتصال',
+      updateReady: 'تحديث جديد جاهز', reload: 'إعادة التحميل',
+      synced: 'تم التحديث — {count} رسالة',
+      imagesBlocked: 'الصور البعيدة محجوبة لحماية خصوصيتك.',
       createFailed: 'تعذّر إنشاء العنوان', deleted: 'تم حذف العنوان', delete: 'حذف',
       confirmDelete: 'حذف هذا العنوان وكل رسائله؟',
       maxAccounts: 'الحد خمسة عناوين — احذف عنوانًا أولًا',
@@ -64,6 +70,12 @@
       customTitle: 'Custom address', customSub: 'Pick the name and domain before creating', username: 'Username',
       create: 'Create', manageTitle: 'Manage addresses', manageSub: 'Up to five addresses saved in this browser',
       copied: 'Copied', copyFailed: 'Copy failed', created: 'New address created',
+      installApp: 'Install app', installed: 'App installed', version: 'Version',
+      offlineBanner: 'You are offline — refreshing resumes automatically when the connection returns.',
+      offline: 'You are offline.', backOnline: 'Back online',
+      updateReady: 'A new version is ready', reload: 'Reload',
+      synced: 'Updated — {count} messages',
+      imagesBlocked: 'Remote images are blocked to protect your privacy.',
       createFailed: 'Could not create the address', deleted: 'Address deleted', delete: 'Delete',
       confirmDelete: 'Delete this address and all its messages?',
       maxAccounts: 'Five addresses is the limit — remove one first',
@@ -98,6 +110,12 @@
       customTitle: 'Свой адрес', customSub: 'Выберите имя и домен перед созданием', username: 'Имя',
       create: 'Создать', manageTitle: 'Управление адресами', manageSub: 'До пяти адресов в этом браузере',
       copied: 'Скопировано', copyFailed: 'Не удалось скопировать', created: 'Адрес создан',
+      installApp: 'Установить приложение', installed: 'Приложение установлено', version: 'Версия',
+      offlineBanner: 'Нет подключения — обновление возобновится автоматически при восстановлении сети.',
+      offline: 'Нет подключения к интернету.', backOnline: 'Соединение восстановлено',
+      updateReady: 'Доступно обновление', reload: 'Перезагрузить',
+      synced: 'Обновлено — {count} писем',
+      imagesBlocked: 'Удалённые изображения заблокированы для защиты приватности.',
       createFailed: 'Не удалось создать адрес', deleted: 'Адрес удалён', delete: 'Удалить',
       confirmDelete: 'Удалить адрес и все его письма?',
       maxAccounts: 'Лимит — пять адресов, удалите один',
@@ -152,12 +170,50 @@
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  function toast(message, kind) {
+  function toast(message, kind, action) {
     const node = document.createElement('div');
     node.className = 'toast' + (kind === 'error' ? ' is-error' : '');
-    node.textContent = message;
+    const text = document.createElement('span');
+    text.textContent = message;
+    node.appendChild(text);
+    if (action && action.label) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'toast-action';
+      button.textContent = action.label;
+      button.addEventListener('click', () => {
+        node.remove();
+        action.run();
+      });
+      node.appendChild(button);
+    }
     $('toasts').appendChild(node);
-    setTimeout(() => node.remove(), 3200);
+    const timer = setTimeout(() => node.remove(), action ? 8000 : 3200);
+    node.addEventListener('click', (event) => {
+      if (event.target === node) {
+        clearTimeout(timer);
+        node.remove();
+      }
+    });
+  }
+
+  function announce(message) {
+    const node = $('liveStatus');
+    if (!node) return;
+    node.textContent = '';
+    setTimeout(() => { node.textContent = message; }, 40);
+  }
+
+  function openDialog(dialog, trigger) {
+    dialog._restoreFocus = trigger || document.activeElement;
+    dialog._restoreId = trigger && trigger.dataset ? trigger.dataset.id : null;
+    dialog.showModal();
+  }
+
+  function setBusy(on) {
+    const panel = document.querySelector('.inbox-panel');
+    if (panel) panel.setAttribute('aria-busy', String(on));
+    $('refreshButton').setAttribute('aria-busy', String(on));
   }
 
   async function copyText(text, okMessage) {
@@ -514,7 +570,10 @@
     }
 
     const seq = ++state.seq;
+    const previousCount = state.messages.length;
+    let synced = false;
     state.loading = true;
+    setBusy(true);
     $('refreshButton').classList.add('is-spinning');
     $('refreshButton').disabled = true;
     if (initial || !state.messages.length) showSkeleton(true);
@@ -547,6 +606,7 @@
 
       state.token = token;
       state.messages = next;
+      synced = next.length !== previousCount;
       account.unread = next.filter((message) => !message.seen).length;
       account.provider = providerFromToken(token, account.provider);
       state.lastSync = Date.now();
@@ -567,16 +627,20 @@
         showError(t('expired'));
       } else if (error.status === 429) {
         showError(t('rateLimited'));
+      } else if (!navigator.onLine) {
+        showError(t('offline'));
       } else {
         showError(t('networkError'));
       }
     } finally {
       if (seq === state.seq) {
         state.loading = false;
+        setBusy(false);
         showSkeleton(false);
         $('refreshButton').classList.remove('is-spinning');
         $('refreshButton').disabled = false;
         renderInbox();
+        if (synced) announce(t('synced').replace('{count}', state.messages.length));
         if (state.pending) {
           state.pending = false;
           refreshInbox();
@@ -609,7 +673,7 @@
   }
 
   /* --------------------------------------------------------------- messages */
-  async function openMessage(message) {
+  async function openMessage(message, trigger) {
     const token = state.token;
     if (!token) return;
     try {
@@ -646,7 +710,7 @@
         renderAccounts();
         renderAddress();
       }
-      showMessage(detail);
+      showMessage(detail, trigger);
     } catch (error) {
       if (error.status === 404) {
         toast(t('gone'), 'error');
@@ -673,10 +737,16 @@
           element.removeAttribute(attribute.name);
           return;
         }
-        if (name === 'style' && /(expression\s*\(|javascript:)/i.test(value)) {
+        if (name === 'style' && /(expression\s*\(|javascript:|url\s*\(\s*['"]?https?:)/i.test(value)) {
           element.removeAttribute(attribute.name);
         }
       });
+      if (element.tagName === 'IMG') {
+        const src = element.getAttribute('src') || '';
+        if (src && !/^(data:|cid:)/i.test(src)) element.removeAttribute('src');
+        element.removeAttribute('srcset');
+        element.removeAttribute('background');
+      }
       if (element.tagName === 'A') {
         element.setAttribute('target', '_blank');
         element.setAttribute('rel', 'noopener noreferrer');
@@ -685,7 +755,7 @@
     return doc.body ? doc.body.innerHTML : '';
   }
 
-  function showMessage(detail) {
+  function showMessage(detail, trigger) {
     const from = detail.from || {};
     const sender = from.name ? `${from.name} <${from.address || ''}>` : (from.address || '');
     const to = Array.isArray(detail.to)
@@ -703,11 +773,12 @@
     $('messageCodeCard').dataset.code = code;
 
     const html = Array.isArray(detail.html) ? detail.html.join('\n') : (detail.html || '');
+    $('imagesNote').hidden = !/<img[^>]+src\s*=\s*["'](?!data:|cid:)/i.test(html);
     const safe = html
       ? sanitizeHtml(html)
       : `<pre style="margin:0;font:14px/1.65 ${'ui-monospace, Menlo, monospace'};white-space:pre-wrap">${esc(detail.text || '')}</pre>`;
     $('messageFrame').srcdoc = `<!doctype html><html><head><meta charset="utf-8">
-      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data: cid:; style-src 'unsafe-inline'; font-src data:;">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: cid:; style-src 'unsafe-inline'; font-src data:;">
       <base target="_blank">
       <style>html,body{margin:0;padding:16px;font:14px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d1b20;word-break:break-word}img{max-width:100%;height:auto}a{color:#5B3FA0}table{max-width:100%}</style>
       </head><body>${safe}</body></html>`;
@@ -721,18 +792,22 @@
       </div>`;
     }).join('');
 
-    $('messageDialog').showModal();
+    openDialog($('messageDialog'), trigger);
     if (code && state.settings.autoCopy) copyText(code);
   }
 
   async function downloadAttachment(file) {
-    if (!file || !file.downloadUrl) return;
+    if (!file || !file.downloadUrl || !state.token) return;
     const url = file.downloadUrl;
-    const proxied = url.startsWith('guerrilla:') || url.startsWith('https://api.mail.tm')
-      ? `${state.build.apiBase}/attachment?url=${encodeURIComponent(url)}`
-      : url;
+    const isProxied = url.startsWith('guerrilla:') || url.startsWith('https://api.mail.tm');
+    if (!isProxied && !/^https:\/\//i.test(url)) {
+      toast(t('attachmentUnavailable'), 'error');
+      return;
+    }
+    const target = isProxied ? `${state.build.apiBase}/attachment?url=${encodeURIComponent(url)}` : url;
+    const headers = target.startsWith(state.build.apiBase) ? { Authorization: `Bearer ${state.token}` } : {};
     try {
-      const response = await fetch(proxied, { headers: { Authorization: `Bearer ${state.token}` } });
+      const response = await fetch(target, { headers, referrerPolicy: 'no-referrer' });
       if (response.status === 502) {
         toast(t('attachmentUnavailable'), 'error');
         return;
@@ -858,12 +933,12 @@
   function renderAccounts() {
     const rows = state.accounts.map((account) => `
       <li class="account-row ${account.id === state.activeId ? 'is-active' : ''}">
-        <button class="account-select" type="button" data-account="${esc(account.id)}">
+        <button class="account-select" type="button" data-account="${esc(account.id)}" ${account.id === state.activeId ? 'aria-current="true"' : ''}>
           <span class="account-address" dir="ltr">${esc(account.address)}</span>
           <span class="account-meta">${esc(account.id === state.activeId ? t('active') : providerName(account))}</span>
         </button>
         ${account.unread ? `<span class="unread-badge">${account.unread}</span>` : ''}
-        <button class="account-remove" type="button" data-remove="${esc(account.id)}" aria-label="${esc(t('delete'))}">
+        <button class="account-remove" type="button" data-remove="${esc(account.id)}" aria-label="${esc(t('delete'))} ${esc(account.address)}">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>
         </button>
       </li>`).join('');
@@ -929,6 +1004,17 @@
 
   /* ----------------------------------------------------------------- events */
   function bindEvents() {
+    document.querySelectorAll('dialog').forEach((dialog) => {
+      dialog.addEventListener('close', () => {
+        const stored = dialog._restoreFocus;
+        const fallback = dialog._restoreId
+          ? document.querySelector(`.mail-row[data-id="${CSS.escape(dialog._restoreId)}"]`)
+          : null;
+        const target = stored && stored.isConnected ? stored : fallback;
+        if (target) setTimeout(() => target.focus(), 0);
+      });
+    });
+
     $('themeToggle').addEventListener('click', () => {
       state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
       applyTheme();
@@ -957,7 +1043,7 @@
       if (!account) return;
       $('qrAddressText').textContent = account.address;
       $('qrBox').innerHTML = `<img alt="QR ${esc(account.address)}" src="${esc(state.build.apiBase)}/qr?data=${encodeURIComponent(account.address)}">`;
-      $('qrDialog').showModal();
+      openDialog($('qrDialog'));
     });
     $('closeQr').addEventListener('click', () => $('qrDialog').close());
     $('qrCopy').addEventListener('click', () => {
@@ -991,7 +1077,7 @@
         .join('');
       $('customName').value = '';
       updatePreview();
-      $('customDialog').showModal();
+      openDialog($('customDialog'));
       $('customName').focus();
     });
     $('closeCustom').addEventListener('click', () => $('customDialog').close());
@@ -1049,7 +1135,7 @@
       const row = event.target.closest('.mail-row');
       if (!row) return;
       const message = state.messages.find((entry) => entry.id === row.dataset.id);
-      if (message) openMessage(message);
+      if (message) openMessage(message, row);
     });
 
     $('categoryChips').addEventListener('click', (event) => {
@@ -1078,7 +1164,7 @@
     $('accountList').addEventListener('click', accountClick);
     $('manageList').addEventListener('click', accountClick);
 
-    $('manageAccounts').addEventListener('click', () => $('accountsDialog').showModal());
+    $('manageAccounts').addEventListener('click', () => openDialog($('accountsDialog')));
     $('closeAccounts').addEventListener('click', () => $('accountsDialog').close());
     $('addAccount').addEventListener('click', () => createAccount());
 
@@ -1198,6 +1284,88 @@
     $('customPreview').textContent = `${name}@${domain}`.toLowerCase();
   }
 
+  function preconnectApi() {
+    try {
+      const url = new URL(state.build.apiBase, location.href);
+      if (url.origin === location.origin) return;
+      ['preconnect', 'dns-prefetch'].forEach((rel) => {
+        const link = document.createElement('link');
+        link.rel = rel;
+        link.href = url.origin;
+        if (rel === 'preconnect') link.crossOrigin = 'anonymous';
+        document.head.appendChild(link);
+      });
+    } catch (error) {
+      // an invalid API base should not block the page
+    }
+  }
+
+  function setupNetwork() {
+    $('netBanner').hidden = navigator.onLine;
+    window.addEventListener('offline', () => {
+      $('netBanner').hidden = false;
+    });
+    window.addEventListener('online', () => {
+      $('netBanner').hidden = true;
+      toast(t('backOnline'));
+      refreshInbox();
+      scheduleRefresh();
+    });
+  }
+
+  function setupPwa() {
+    const button = $('installApp');
+    let promptEvent = null;
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      promptEvent = event;
+      button.hidden = false;
+    });
+    button.addEventListener('click', async () => {
+      if (!promptEvent) return;
+      promptEvent.prompt();
+      try {
+        await promptEvent.userChoice;
+      } catch (error) {
+        // the browser may reject a repeated prompt
+      }
+      promptEvent = null;
+      button.hidden = true;
+    });
+    window.addEventListener('appinstalled', () => {
+      promptEvent = null;
+      button.hidden = true;
+      toast(t('installed'));
+    });
+    if (window.matchMedia('(display-mode: standalone)').matches) button.hidden = true;
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloading) location.reload();
+    });
+    const offerUpdate = (worker) => {
+      if (!worker) return;
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+          toast(t('updateReady'), 'info', {
+            label: t('reload'),
+            run: () => {
+              reloading = true;
+              worker.postMessage({ type: 'SKIP_WAITING' });
+            }
+          });
+        }
+      });
+    };
+    navigator.serviceWorker.register('sw.js').then((registration) => {
+      if (registration.waiting) offerUpdate(registration.waiting);
+      registration.addEventListener('updatefound', () => offerUpdate(registration.installing));
+    }).catch(() => {
+      // offline support is optional; the app still works without it
+    });
+  }
+
   /* ------------------------------------------------------------------- boot */
   async function loadBuild() {
     try {
@@ -1215,6 +1383,10 @@
     renderSettings();
     bindEvents();
     await loadBuild();
+    $('buildVersion').textContent = state.build.version || '—';
+    preconnectApi();
+    setupPwa();
+    setupNetwork();
 
     if (!state.accounts.length) {
       await createAccount();

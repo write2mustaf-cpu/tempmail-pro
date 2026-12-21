@@ -782,6 +782,12 @@ cd tempmail-pro
 | لوحة النشر | [`/deploy/`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/deploy/) | حالة كل هدف، السجلات، إعادة البناء، وإدارة الإصدارات |
 | واجهة API | [`/api/v1/mail`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/api/v1/mail/domains) | واجهة بريد موحّدة بين الموقع والتطبيق بنفس عقد mail.tm |
 
+**نسخة الويب المحسّنة:** تطبيق ويب قابل للتثبيت (PWA) عبر `manifest.webmanifest` و`sw.js`؛
+هيكل الواجهة يعمل دون اتصال بينما لا تُخزَّن استجابات الـAPI أو الرسائل أبدًا. يظهر شريط
+حالة عند انقطاع الشبكة، ويُبلَّغ المستخدم عند توفّر تحديث. الصور البعيدة في الرسائل محجوبة
+افتراضيًا لحماية الخصوصية، ولا يُرسَل رمز الجلسة إلى نطاقات المرفقات الخارجية. تتضمّن
+الصفحة بيانات Open Graph وJSON-LD، ويولّد نشر Pages ملفّي `robots.txt` و`sitemap.xml`.
+
 </div>
 
 <div dir="ltr">
@@ -796,7 +802,7 @@ curl -X POST localhost:12000/api/v1/deployments/backend  -d '{"version":"1.9.3"}
 
 Full contract and configuration: [`platform/README.md`](platform/README.md) · interactive schema at `/docs`.
 
-The same `platform/web` folder is published to GitHub Pages by `.github/workflows/pages.yml`; set the repository variable `TEMPMAIL_API_BASE` to the public `/api/v1` URL the site should call.
+The same `platform/web` folder is published to GitHub Pages by `.github/workflows/pages.yml`; set the repository variable `TEMPMAIL_API_BASE` to the public `/api/v1` URL the site should call. The workflow also writes `sitemap.xml` and `robots.txt`, and the web build is an installable PWA whose service worker caches only the app shell — never API responses or mail.
 
 </div>
 

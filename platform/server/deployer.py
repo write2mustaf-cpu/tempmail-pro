@@ -144,11 +144,13 @@ def build_web(version: str, log: Callable[[str], None]) -> dict[str, Any]:
 
     index = (staging / "index.html").read_text(encoding="utf-8")
     (staging / "index.html").write_text(
-        index.replace("__BUILD_VERSION__", version).replace("__BUILD_ID__", build["buildId"]),
+        index.replace("__BUILD_VERSION__", version)
+        .replace("__BUILD_ID__", build["buildId"])
+        .replace("__SITE_URL__", build["siteUrl"]),
         encoding="utf-8",
     )
 
-    required = ["index.html", "assets/app.css", "assets/app.js"]
+    required = ["index.html", "assets/app.css", "assets/app.js", "manifest.webmanifest", "sw.js"]
     missing = [name for name in required if not (staging / name).exists()]
     if missing:
         shutil.rmtree(staging, ignore_errors=True)

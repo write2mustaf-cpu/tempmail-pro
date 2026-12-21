@@ -10,6 +10,45 @@
 <link rel="stylesheet" href="assets/app.css">
 <meta name="build-version" content="__BUILD_VERSION__">
 <meta name="build-id" content="__BUILD_ID__">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="__SITE_URL__">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="TempMail Pro">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TempMail Pro">
+<meta property="og:title" content="بريد مؤقّت برو — TempMail Pro">
+<meta property="og:description" content="صندوق بريد مؤقّت يعمل في المتصفح: عنوان فوري، صندوق وارد، رموز تحقق، ومرفقات — بلا حساب ولا إعلانات.">
+<meta property="og:url" content="__SITE_URL__">
+<meta property="og:image" content="__SITE_URL__assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="بريد مؤقّت برو — TempMail Pro">
+<meta name="twitter:description" content="صندوق بريد مؤقّت يعمل في المتصفح: عنوان فوري، رموز تحقق، ومرفقات — بلا حساب ولا إعلانات.">
+<meta name="twitter:image" content="__SITE_URL__assets/og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "TempMail Pro",
+  "alternateName": "بريد مؤقت برو",
+  "url": "__SITE_URL__",
+  "description": "A disposable inbox in the browser with instant addresses, verification codes, attachments, QR sharing and no account.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript",
+  "inLanguage": ["ar", "en", "ru"],
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
 </head>
 <body>
 <a class="skip-link" href="#inboxList" data-i18n="skip">تجاوز إلى الصندوق</a>
@@ -36,6 +75,11 @@
     </button>
   </div>
 </header>
+
+<div class="net-banner" id="netBanner" hidden role="status" aria-live="polite">
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18M8.5 8.5A5 5 0 0112 7c3 0 5.5 2 6.5 5M6 10a8 8 0 00-1.5 2M9.5 15a4 4 0 015 0"/></svg>
+  <span data-i18n="offlineBanner">أنت غير متصل — سيعود التحديث تلقائيًا عند عودة الشبكة.</span>
+</div>
 
 <div class="shell">
   <main class="main">
@@ -82,7 +126,7 @@
       </dl>
     </section>
 
-    <section class="inbox-panel" aria-label="صندوق الوارد" data-i18n-aria="inbox">
+    <section class="inbox-panel" aria-label="صندوق الوارد" data-i18n-aria="inbox" aria-busy="false">
       <div class="inbox-toolbar">
         <label class="search">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.2 4.2"/></svg>
@@ -156,6 +200,7 @@
           <option value="168" data-i18n="week1">٧ أيام</option>
         </select>
       </label>
+      <button class="btn btn-primary btn-block" id="installApp" type="button" hidden data-i18n="installApp">تثبيت كتطبيق</button>
       <div class="row-actions">
         <button class="btn btn-tonal" id="backupExport" type="button" data-i18n="export">تصدير نسخة</button>
         <label class="btn btn-tonal file-btn">
@@ -167,6 +212,7 @@
 
     <section class="card card-note">
       <p id="providerNote" data-i18n="privacy">بلا إعلانات، بلا تحليلات، بلا حساب.</p>
+      <p class="build-line"><span data-i18n="version">الإصدار</span> <span id="buildVersion" dir="ltr">—</span></p>
     </section>
   </aside>
 </div>
@@ -194,6 +240,7 @@
       <div><dt data-i18n="to">إلى</dt><dd id="messageTo" dir="ltr"></dd></div>
       <div><dt data-i18n="date">التاريخ</dt><dd id="messageDate"></dd></div>
     </dl>
+    <p class="images-note" id="imagesNote" hidden data-i18n="imagesBlocked">الصور البعيدة محجوبة لحماية خصوصيتك.</p>
     <div class="mail-frame-wrap">
       <iframe id="messageFrame" sandbox="" referrerpolicy="no-referrer" title="محتوى الرسالة" aria-label="محتوى الرسالة" data-i18n-aria="messageContent"></iframe>
     </div>
@@ -258,6 +305,7 @@
 </dialog>
 
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<p class="sr-only" id="liveStatus" aria-live="polite"></p>
 <noscript><p class="noscript">يحتاج هذا الموقع إلى JavaScript لعرض صندوق البريد.</p></noscript>
 <script src="assets/app.js" defer></script>
 </body>

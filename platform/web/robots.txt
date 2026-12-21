@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# No accounts, no tracking, no private routes to hide.
