@@ -737,7 +737,7 @@
           element.removeAttribute(attribute.name);
           return;
         }
-        if (name === 'style' && /(expression\s*\(|javascript:|url\s*\(\s*['"]?https?:)/i.test(value)) {
+        if (name === 'style' && /(expression\s*\(|javascript:|url\s*\(\s*['"]?(?:https?:)?\/\/)/i.test(value)) {
           element.removeAttribute(attribute.name);
         }
       });
@@ -799,13 +799,30 @@
   async function downloadAttachment(file) {
     if (!file || !file.downloadUrl || !state.token) return;
     const url = file.downloadUrl;
-    const isProxied = url.startsWith('guerrilla:') || url.startsWith('https://api.mail.tm');
+    let isMailTm = false;
+    try {
+      const parsed = new URL(url);
+      isMailTm = parsed.protocol === 'https:' && parsed.hostname === 'api.mail.tm';
+    } catch (error) {
+      // relative and custom provider URLs are handled below
+    }
+    const isProxied = url.startsWith('guerrilla:') || isMailTm;
     if (!isProxied && !/^https:\/\//i.test(url)) {
       toast(t('attachmentUnavailable'), 'error');
       return;
     }
     const target = isProxied ? `${state.build.apiBase}/attachment?url=${encodeURIComponent(url)}` : url;
-    const headers = target.startsWith(state.build.apiBase) ? { Authorization: `Bearer ${state.token}` } : {};
+    let isApiTarget = false;
+    try {
+      const apiUrl = new URL(state.build.apiBase, location.href);
+      const targetUrl = new URL(target, location.href);
+      const basePath = apiUrl.pathname.replace(/\/$/, '');
+      isApiTarget = targetUrl.origin === apiUrl.origin
+        && (targetUrl.pathname === basePath || targetUrl.pathname.startsWith(`${basePath}/`));
+    } catch (error) {
+      isApiTarget = false;
+    }
+    const headers = isApiTarget ? { Authorization: `Bearer ${state.token}` } : {};
     try {
       const response = await fetch(target, { headers, referrerPolicy: 'no-referrer' });
       if (response.status === 502) {
