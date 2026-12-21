@@ -776,6 +776,7 @@ cd tempmail-pro
 | الهدف | الرابط العام | ما يحدث فعليًا |
 | :--- | :--- | :--- |
 | الموقع | [`/site/`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/site/) | تجميع `platform/web/` في نسخة مؤرَّخة، التحقق من الملفات، وحساب بصمة SHA-256 |
+| الموقع عبر المستودع | [write2mustaf-cpu.github.io/tempmail-pro](https://write2mustaf-cpu.github.io/tempmail-pro/) | نشر تلقائي لمجلد `platform/web/` عبر GitHub Pages، ويقرأ عنوان الـAPI من متغيّر المستودع `TEMPMAIL_API_BASE` |
 | تطبيق Android | [`/downloads/android/TempMailPro-1.9.3.apk`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/downloads/android/TempMailPro-1.9.3.apk) | مطابقة البصمة مع `dist/SHA256SUMS` وفحص بنية الـ APK قبل النشر |
 | الخدمات الخلفية | [work-2](https://work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev) | `docker pull` ثم `docker run` مع متغيّرات البيئة والمنفذ 12001، ثم فحص `/healthz` |
 | لوحة النشر | [`/deploy/`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/deploy/) | حالة كل هدف، السجلات، إعادة البناء، وإدارة الإصدارات |
@@ -794,6 +795,8 @@ curl -X POST localhost:12000/api/v1/deployments/backend  -d '{"version":"1.9.3"}
 ```
 
 Full contract and configuration: [`platform/README.md`](platform/README.md) · interactive schema at `/docs`.
+
+The same `platform/web` folder is published to GitHub Pages by `.github/workflows/pages.yml`; set the repository variable `TEMPMAIL_API_BASE` to the public `/api/v1` URL the site should call.
 
 </div>
 
