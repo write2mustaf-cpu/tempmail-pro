@@ -40,6 +40,8 @@ BACKEND_HOST_PORT = int(os.environ.get("BACKEND_HOST_PORT", "12001"))
 
 MAIL_API_BASE = os.environ.get("MAIL_API_BASE", "https://api.mail.tm").rstrip("/")
 MAIL_UPSTREAM_TIMEOUT = float(os.environ.get("MAIL_UPSTREAM_TIMEOUT", "25"))
+# Receiving domain used when the primary provider publishes no active domain.
+MAIL_FALLBACK_DOMAIN = os.environ.get("MAIL_FALLBACK_DOMAIN", "guerrillamailblock.com").strip().lower()
 
 DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.3")
 DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.3")

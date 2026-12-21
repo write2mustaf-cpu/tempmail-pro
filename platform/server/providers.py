@@ -21,7 +21,7 @@ from . import config, db
 GUERRILLA_API = "https://api.guerrillamail.com/ajax.php"
 GUERRILLA_PREFIX = "guerrilla:"
 # the Guerrilla API issues only this domain, whatever the caller asks for
-GUERRILLA_DOMAINS = ["guerrillamailblock.com"]
+GUERRILLA_DOMAINS = [config.MAIL_FALLBACK_DOMAIN or "guerrillamailblock.com"]
 AGENT = "TempMailPro/1.9.3 (web)"
 
 _domain_cache: dict[str, Any] = {"at": 0.0, "domains": []}

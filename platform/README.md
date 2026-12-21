@@ -37,6 +37,7 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `BACKEND_IMAGE` | `ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3` | default image |
 | `BACKEND_HOST_PORT` | `12001` | host port mapped to container port 80 |
 | `MAIL_API_BASE` | `https://api.mail.tm` | primary mail provider |
+| `MAIL_FALLBACK_DOMAIN` | `guerrillamailblock.com` | receiving domain exposed when the primary provider has no active domain |
 | `PLATFORM_STATE_DIR` | `platform/state` | artifacts, logs, SQLite file |
 
 ## API
@@ -64,8 +65,9 @@ Interactive schema: `/docs`.
 `/api/v1/mail/*` mirrors the mail.tm contract the Android client already uses
 (`/domains`, `/accounts`, `/token`, `/messages`, `/messages/{id}`, `PATCH seen`,
 `DELETE`). When mail.tm publishes no active domain, the platform answers with
-Guerrilla Mail normalised to the same fields, so the website keeps working and a
-future app build can point `Api.BASE` at this API without code changes.
+Guerrilla Mail normalised to the same fields. The website, bot, and Android
+build all use this API; `MAIL_FALLBACK_DOMAIN` is the live receiving domain
+(for example `guerrillamailblock.com`) returned by `/api/v1/mail/domains`.
 
 ## Android builds
 
