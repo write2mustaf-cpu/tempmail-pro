@@ -2,100 +2,114 @@
   'use strict';
 
   const STORAGE_KEY = 'tempmailpro.web.v2';
+  const DOMAINS_KEY = 'tempmailpro.domains.v1';
   const MAX_ACCOUNTS = 5;
   const REFRESH_MS = 15000;
+  const REQUEST_TIMEOUT = 15000;
   const $ = (id) => document.getElementById(id);
 
   const I18N = {
     ar: {
       brand: 'بريد مؤقّت برو', brandSub: 'نسخة الويب', skip: 'تجاوز إلى الصندوق',
-      theme: 'المظهر', menu: 'القائمة', ready: 'جاهز', copy: 'نسخ', qr: 'رمز QR',
-      custom: 'تخصيص', newAddress: 'عنوان جديد', unread: 'غير مقروءة', total: 'الإجمالي',
-      domain: 'النطاق', search: 'بحث في الرسائل', refresh: 'تحديث',
-      emptyTitle: 'لا رسائل بعد', emptyBody: 'استخدم العنوان أعلاه في أي نموذج تسجيل، وستظهر رسالة التحقق هنا تلقائيًا.',
-      refreshNow: 'تحديث الآن', addresses: 'عناوينك', manage: 'إدارة', addAddress: 'إضافة عنوان',
+      theme: 'تبديل المظهر', menu: 'القائمة', language: 'اللغة', close: 'إغلاق',
+      currentAddress: 'العنوان الحالي', inbox: 'صندوق الوارد', sidePanel: 'لوحة جانبية', categories: 'التصنيفات', messageContent: 'محتوى الرسالة',
+      ready: 'جاهز', active: 'نشط', expired: 'منتهي',
+      copy: 'نسخ', qr: 'QR', qrTitle: 'رمز QR', custom: 'تخصيص', newAddress: 'عنوان جديد',
+      unread: 'غير مقروءة', total: 'الإجمالي', domain: 'النطاق', search: 'بحث في الرسائل',
+      refresh: 'تحديث', refreshNow: 'تحديث الآن', loading: 'جارٍ التحديث…',
+      emptyTitle: 'لا رسائل بعد',
+      emptyBody: 'استخدم العنوان أعلاه في أي نموذج تسجيل، وستظهر رسالة التحقق هنا تلقائيًا.',
+      noResults: 'لا نتائج مطابقة',
+      errorTitle: 'تعذّر التحديث', retry: 'إعادة المحاولة',
+      addresses: 'عناوينك', manage: 'إدارة', addAddress: 'إضافة عنوان', noAccounts: 'لا عناوين محفوظة بعد',
       settings: 'الإعدادات', autoRefresh: 'تحديث تلقائي كل ١٥ ثانية', autoCopy: 'نسخ رمز التحقق عند الفتح',
       showCategories: 'إظهار التصنيفات', autoDelete: 'حذف تلقائي', off: 'معطّل', hour1: 'ساعة',
       day1: '٢٤ ساعة', week1: '٧ أيام', export: 'تصدير نسخة', import: 'استيراد',
-      downloads: 'التنزيلات', androidApp: 'تطبيق Android', deployments: 'عمليات النشر',
-      deploymentsSub: 'لوحة البناء والنشر', backendChecking: 'جارٍ فحص الخدمات الخلفية…',
-      privacy: 'بلا إعلانات، بلا تحليلات، بلا حساب. الرسائل تُجلب من mail.tm مباشرة إلى متصفحك عبر واجهة الوسيط.',
+      privacy: 'الرسائل تُجلب من {provider} مباشرة إلى متصفحك عبر واجهة الوسيط — بلا إعلانات ولا تحليلات ولا حساب.',
       verificationCode: 'رمز التحقق', from: 'من', to: 'إلى', date: 'التاريخ', share: 'مشاركة',
       customTitle: 'عنوان تخصيصي', customSub: 'اختر الاسم والنطاق قبل الإنشاء', username: 'اسم المستخدم',
       create: 'إنشاء', manageTitle: 'إدارة العناوين', manageSub: 'حتى خمسة عناوين محفوظة على هذا المتصفح',
       copied: 'تم النسخ', copyFailed: 'تعذّر النسخ', created: 'تم إنشاء عنوان جديد',
-      createFailed: 'تعذّر إنشاء العنوان', loading: 'جارٍ التحميل…', all: 'الكل',
-      code: 'رمز', security: 'أمان', billing: 'فواتير', social: 'تواصل', promo: 'عروض', other: 'أخرى',
-      justNow: 'الآن', minutesAgo: 'د', hoursAgo: 'س', daysAgo: 'ي',
-      backendOnline: 'الخدمات الخلفية تعمل', backendOffline: 'الخدمات الخلفية متوقفة',
-      maxAccounts: 'الحد خمسة عناوين — احذف عنوانًا أولًا', invalidName: 'اسم غير صالح (٣–٢٤ حرفًا لاتينيًا)',
-      deleted: 'تم حذف العنوان', confirmDelete: 'حذف هذا العنوان وكل رسائله؟', delete: 'حذف',
-      rateLimited: 'الخادم يطلب التمهّل، سنعيد المحاولة لاحقًا', networkError: 'تعذّر الاتصال بالخدمة',
+      createFailed: 'تعذّر إنشاء العنوان', deleted: 'تم حذف العنوان', delete: 'حذف',
+      confirmDelete: 'حذف هذا العنوان وكل رسائله؟',
+      maxAccounts: 'الحد خمسة عناوين — احذف عنوانًا أولًا',
+      invalidName: 'اسم غير صالح: ٣ إلى ٢٤ حرفًا لاتينيًا أو رقمًا أو . _ -',
+      rateLimited: 'المزوّد يطلب التمهّل، سأعيد المحاولة تلقائيًا',
+      networkError: 'تعذّر الاتصال بالخدمة. تحقّق من الشبكة ثم أعد المحاولة.',
       gone: 'هذه الرسالة لم تعد موجودة', attachments: 'المرفقات', download: 'تنزيل',
-      addressLabel: 'العنوان', noAccounts: 'لا عناوين محفوظة بعد', importing: 'جارٍ الاستيراد…',
-      imported: 'تم استيراد النسخة', importFailed: 'ملف غير صالح', shareFailed: 'تعذّرت المشاركة',
-      expired: 'منتهي', active: 'نشط', buildInfo: 'النسخة', error: 'خطأ', retry: 'إعادة المحاولة',
-      noResults: 'لا نتائج مطابقة'
+      attachmentUnavailable: 'المزوّد الحالي لا يسمح بتنزيل هذا المرفق عبر واجهته.',
+      imported: 'تم استيراد النسخة', importFailed: 'ملف النسخة غير صالح', shareFailed: 'تعذّرت المشاركة',
+      all: 'الكل', code: 'رمز', security: 'أمان', billing: 'فواتير', social: 'تواصل', promo: 'عروض', other: 'أخرى',
+      justNow: 'الآن', minutesAgo: 'د', hoursAgo: 'س', daysAgo: 'ي',
+      providerGuerrilla: 'Guerrilla Mail', providerMailtm: 'mail.tm'
     },
     en: {
       brand: 'TempMail Pro', brandSub: 'Web edition', skip: 'Skip to inbox',
-      theme: 'Theme', menu: 'Menu', ready: 'Ready', copy: 'Copy', qr: 'QR code',
-      custom: 'Customize', newAddress: 'New address', unread: 'Unread', total: 'Total',
-      domain: 'Domain', search: 'Search messages', refresh: 'Refresh',
-      emptyTitle: 'No messages yet', emptyBody: 'Use the address above in any sign-up form and the verification mail will land here automatically.',
-      refreshNow: 'Refresh now', addresses: 'Your addresses', manage: 'Manage', addAddress: 'Add address',
+      theme: 'Toggle theme', menu: 'Menu', language: 'Language', close: 'Close',
+      currentAddress: 'Current address', inbox: 'Inbox', sidePanel: 'Side panel', categories: 'Categories', messageContent: 'Message content',
+      ready: 'Ready', active: 'Active', expired: 'Expired',
+      copy: 'Copy', qr: 'QR', qrTitle: 'QR code', custom: 'Customize', newAddress: 'New address',
+      unread: 'Unread', total: 'Total', domain: 'Domain', search: 'Search messages',
+      refresh: 'Refresh', refreshNow: 'Refresh now', loading: 'Refreshing…',
+      emptyTitle: 'No messages yet',
+      emptyBody: 'Use the address above in any sign-up form and the verification mail will land here automatically.',
+      noResults: 'No matching messages',
+      errorTitle: 'Could not refresh', retry: 'Retry',
+      addresses: 'Your addresses', manage: 'Manage', addAddress: 'Add address', noAccounts: 'No saved addresses yet',
       settings: 'Settings', autoRefresh: 'Auto-refresh every 15s', autoCopy: 'Copy verification code when opened',
       showCategories: 'Show categories', autoDelete: 'Auto-delete', off: 'Off', hour1: '1 hour',
       day1: '24 hours', week1: '7 days', export: 'Export backup', import: 'Import',
-      downloads: 'Downloads', androidApp: 'Android app', deployments: 'Deployments',
-      deploymentsSub: 'Build & publish console', backendChecking: 'Checking backend services…',
-      privacy: 'No ads, no analytics, no account. Messages come straight from mail.tm to your browser through the proxy API.',
+      privacy: 'Messages come from {provider} straight to your browser through the proxy API — no ads, no analytics, no account.',
       verificationCode: 'Verification code', from: 'From', to: 'To', date: 'Date', share: 'Share',
       customTitle: 'Custom address', customSub: 'Pick the name and domain before creating', username: 'Username',
       create: 'Create', manageTitle: 'Manage addresses', manageSub: 'Up to five addresses saved in this browser',
       copied: 'Copied', copyFailed: 'Copy failed', created: 'New address created',
-      createFailed: 'Could not create the address', loading: 'Loading…', all: 'All',
-      code: 'Code', security: 'Security', billing: 'Billing', social: 'Social', promo: 'Offers', other: 'Other',
-      justNow: 'now', minutesAgo: 'm', hoursAgo: 'h', daysAgo: 'd',
-      backendOnline: 'Backend services are up', backendOffline: 'Backend services are down',
-      maxAccounts: 'Five addresses is the limit — remove one first', invalidName: 'Invalid name (3–24 latin characters)',
-      deleted: 'Address deleted', confirmDelete: 'Delete this address and all its messages?', delete: 'Delete',
-      rateLimited: 'The server asked us to slow down; retrying later', networkError: 'Cannot reach the service',
+      createFailed: 'Could not create the address', deleted: 'Address deleted', delete: 'Delete',
+      confirmDelete: 'Delete this address and all its messages?',
+      maxAccounts: 'Five addresses is the limit — remove one first',
+      invalidName: 'Invalid name: 3–24 latin letters, digits or . _ -',
+      rateLimited: 'The provider asked us to slow down; retrying automatically',
+      networkError: 'Cannot reach the service. Check your connection and retry.',
       gone: 'This message is gone', attachments: 'Attachments', download: 'Download',
-      addressLabel: 'Address', noAccounts: 'No saved addresses yet', importing: 'Importing…',
-      imported: 'Backup imported', importFailed: 'Invalid file', shareFailed: 'Sharing failed',
-      expired: 'Expired', active: 'Active', buildInfo: 'Build', error: 'Error', retry: 'Retry',
-      noResults: 'No matching messages'
+      attachmentUnavailable: 'The current provider does not expose this attachment through its API.',
+      imported: 'Backup imported', importFailed: 'Invalid backup file', shareFailed: 'Sharing failed',
+      all: 'All', code: 'Code', security: 'Security', billing: 'Billing', social: 'Social', promo: 'Offers', other: 'Other',
+      justNow: 'now', minutesAgo: 'm', hoursAgo: 'h', daysAgo: 'd',
+      providerGuerrilla: 'Guerrilla Mail', providerMailtm: 'mail.tm'
     },
     ru: {
       brand: 'TempMail Pro', brandSub: 'Веб-версия', skip: 'Перейти к входящим',
-      theme: 'Тема', menu: 'Меню', ready: 'Готово', copy: 'Копировать', qr: 'QR-код',
-      custom: 'Настроить', newAddress: 'Новый адрес', unread: 'Непрочитанные', total: 'Всего',
-      domain: 'Домен', search: 'Поиск писем', refresh: 'Обновить',
-      emptyTitle: 'Писем пока нет', emptyBody: 'Укажите адрес выше в любой форме регистрации — письмо с кодом появится здесь автоматически.',
-      refreshNow: 'Обновить сейчас', addresses: 'Ваши адреса', manage: 'Управление', addAddress: 'Добавить адрес',
+      theme: 'Сменить тему', menu: 'Меню', language: 'Язык', close: 'Закрыть',
+      currentAddress: 'Текущий адрес', inbox: 'Входящие', sidePanel: 'Боковая панель', categories: 'Категории', messageContent: 'Содержимое письма',
+      ready: 'Готово', active: 'Активен', expired: 'Истёк',
+      copy: 'Копировать', qr: 'QR', qrTitle: 'QR-код', custom: 'Настроить', newAddress: 'Новый адрес',
+      unread: 'Непрочитанные', total: 'Всего', domain: 'Домен', search: 'Поиск писем',
+      refresh: 'Обновить', refreshNow: 'Обновить сейчас', loading: 'Обновление…',
+      emptyTitle: 'Писем пока нет',
+      emptyBody: 'Укажите адрес выше в любой форме регистрации — письмо с кодом появится здесь автоматически.',
+      noResults: 'Ничего не найдено',
+      errorTitle: 'Не удалось обновить', retry: 'Повторить',
+      addresses: 'Ваши адреса', manage: 'Управление', addAddress: 'Добавить адрес', noAccounts: 'Сохранённых адресов нет',
       settings: 'Настройки', autoRefresh: 'Автообновление каждые 15 с', autoCopy: 'Копировать код при открытии',
       showCategories: 'Показывать категории', autoDelete: 'Автоудаление', off: 'Выкл', hour1: '1 час',
       day1: '24 часа', week1: '7 дней', export: 'Экспорт копии', import: 'Импорт',
-      downloads: 'Загрузки', androidApp: 'Приложение Android', deployments: 'Развёртывания',
-      deploymentsSub: 'Панель сборки и публикации', backendChecking: 'Проверка серверных сервисов…',
-      privacy: 'Без рекламы, аналитики и аккаунта. Письма идут с mail.tm в браузер через прокси-API.',
+      privacy: 'Письма идут из {provider} прямо в браузер через прокси-API — без рекламы, аналитики и аккаунта.',
       verificationCode: 'Код подтверждения', from: 'От', to: 'Кому', date: 'Дата', share: 'Поделиться',
       customTitle: 'Свой адрес', customSub: 'Выберите имя и домен перед созданием', username: 'Имя',
       create: 'Создать', manageTitle: 'Управление адресами', manageSub: 'До пяти адресов в этом браузере',
       copied: 'Скопировано', copyFailed: 'Не удалось скопировать', created: 'Адрес создан',
-      createFailed: 'Не удалось создать адрес', loading: 'Загрузка…', all: 'Все',
-      code: 'Код', security: 'Безопасность', billing: 'Счета', social: 'Соцсети', promo: 'Предложения', other: 'Другое',
-      justNow: 'сейчас', minutesAgo: 'м', hoursAgo: 'ч', daysAgo: 'д',
-      backendOnline: 'Серверные сервисы работают', backendOffline: 'Серверные сервисы недоступны',
-      maxAccounts: 'Лимит — пять адресов, удалите один', invalidName: 'Недопустимое имя (3–24 латинских символа)',
-      deleted: 'Адрес удалён', confirmDelete: 'Удалить адрес и все его письма?', delete: 'Удалить',
-      rateLimited: 'Сервер просит подождать; повторим позже', networkError: 'Сервис недоступен',
+      createFailed: 'Не удалось создать адрес', deleted: 'Адрес удалён', delete: 'Удалить',
+      confirmDelete: 'Удалить адрес и все его письма?',
+      maxAccounts: 'Лимит — пять адресов, удалите один',
+      invalidName: 'Недопустимое имя: 3–24 латинских символа, цифры или . _ -',
+      rateLimited: 'Провайдер просит подождать; повторю автоматически',
+      networkError: 'Сервис недоступен. Проверьте сеть и повторите.',
       gone: 'Письмо больше не существует', attachments: 'Вложения', download: 'Скачать',
-      addressLabel: 'Адрес', noAccounts: 'Сохранённых адресов нет', importing: 'Импорт…',
-      imported: 'Копия импортирована', importFailed: 'Неверный файл', shareFailed: 'Не удалось поделиться',
-      expired: 'Истёк', active: 'Активен', buildInfo: 'Сборка', error: 'Ошибка', retry: 'Повторить',
-      noResults: 'Ничего не найдено'
+      attachmentUnavailable: 'Текущий провайдер не отдаёт это вложение через API.',
+      imported: 'Копия импортирована', importFailed: 'Неверный файл копии', shareFailed: 'Не удалось поделиться',
+      all: 'Все', code: 'Код', security: 'Безопасность', billing: 'Счета', social: 'Соцсети', promo: 'Предложения', other: 'Другое',
+      justNow: 'сейчас', minutesAgo: 'м', hoursAgo: 'ч', daysAgo: 'д',
+      providerGuerrilla: 'Guerrilla Mail', providerMailtm: 'mail.tm'
     }
   };
 
@@ -108,7 +122,7 @@
   ];
 
   const state = {
-    build: { apiBase: '/api/v1', version: '', buildId: '' },
+    build: { apiBase: '/api/v1' },
     accounts: [],
     activeId: null,
     messages: [],
@@ -117,22 +131,30 @@
     filter: 'all',
     search: '',
     loading: false,
-    lastSync: null,
-    retryAfter: 0,
+    pending: false,
+    lastSync: 0,
+    seq: 0,
     timer: null,
-    settings: { lang: 'ar', theme: 'auto', autoRefresh: true, autoCopy: true, categories: true, autoDelete: 0 }
+    currentAttachments: [],
+    settings: {
+      lang: 'ar',
+      theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+      autoRefresh: true, autoCopy: true, categories: true, autoDelete: 0
+    }
   };
 
-  /* --------------------------------------------------------------- helpers */
+  /* ------------------------------------------------------------------ utils */
   const t = (key) => (I18N[state.settings.lang] || I18N.ar)[key] || I18N.en[key] || key;
+
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[c]);
+
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   function toast(message, kind) {
     const node = document.createElement('div');
-    node.className = 'toast' + (kind === 'error' ? ' error' : '');
+    node.className = 'toast' + (kind === 'error' ? ' is-error' : '');
     node.textContent = message;
     $('toasts').appendChild(node);
     setTimeout(() => node.remove(), 3200);
@@ -164,8 +186,7 @@
   function relativeTime(iso) {
     const stamp = new Date(iso).getTime();
     if (!stamp) return '';
-    const diff = Math.max(0, Date.now() - stamp);
-    const minutes = Math.floor(diff / 60000);
+    const minutes = Math.floor(Math.max(0, Date.now() - stamp) / 60000);
     if (minutes < 1) return t('justNow');
     if (minutes < 60) return `${minutes}${t('minutesAgo')}`;
     const hours = Math.floor(minutes / 60);
@@ -183,7 +204,12 @@
 
   function extractCode(message) {
     const text = `${message.subject || ''} ${message.intro || ''}`;
-    const patterns = [/\b(\d{6})\b/, /\b(\d{4,8})\b/, /\b([A-Z0-9]{4,8}-[A-Z0-9]{4,8})\b/, /\b([A-Z]{2,6}\d{2,6})\b/];
+    const patterns = [
+      /\b(\d{6})\b/,
+      /\b(\d{4,8})\b/,
+      /\b([A-Z0-9]{4,8}-[A-Z0-9]{4,8})\b/,
+      /\b([A-Z]{2,6}\d{2,6})\b/
+    ];
     for (const pattern of patterns) {
       const match = text.match(pattern);
       if (match) return match[1];
@@ -191,26 +217,70 @@
     return '';
   }
 
+  function providerFromToken(token, fallback) {
+    if (token && token.startsWith('guerrilla:')) return 'guerrilla';
+    return fallback || 'guerrilla';
+  }
+
+  function providerName(account) {
+    const provider = account ? providerFromToken(account.token, account.provider) : 'guerrilla';
+    return provider === 'guerrilla' ? t('providerGuerrilla') : t('providerMailtm');
+  }
+
+  function addressSizeClass(length) {
+    if (length <= 26) return 'size-lg';
+    if (length <= 40) return 'size-md';
+    return 'size-sm';
+  }
+
+  /* -------------------------------------------------------------- persistence */
   function store() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      accounts: state.accounts.map(({ messages, ...rest }) => rest),
-      activeId: state.activeId,
-      settings: state.settings
-    }));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        accounts: state.accounts.map(({ unread, ...rest }) => rest),
+        activeId: state.activeId,
+        settings: state.settings
+      }));
+    } catch (error) {
+      // storage may be full or blocked; the session still works in memory
+    }
   }
 
   function restore() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      if (Array.isArray(saved.accounts)) state.accounts = saved.accounts;
+      if (Array.isArray(saved.accounts)) {
+        state.accounts = saved.accounts
+          .filter((entry) => entry && entry.address && entry.password)
+          .slice(0, MAX_ACCOUNTS)
+          .map((entry) => ({ ...entry, unread: 0, provider: providerFromToken(entry.token, entry.provider) }));
+      }
       if (saved.activeId) state.activeId = saved.activeId;
-      if (saved.settings) Object.assign(state.settings, saved.settings);
+      if (saved.settings && typeof saved.settings === 'object') {
+        Object.assign(state.settings, saved.settings);
+      }
     } catch (error) {
-      console.warn('saved state is unreadable', error);
+      // corrupt storage should never block the app
+    }
+    if (!['ar', 'en', 'ru'].includes(state.settings.lang)) state.settings.lang = 'ar';
+    if (!['light', 'dark'].includes(state.settings.theme)) {
+      state.settings.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    if (!state.accounts.some((entry) => entry.id === state.activeId)) {
+      state.activeId = state.accounts[0] ? state.accounts[0].id : null;
     }
   }
 
-  /* ------------------------------------------------------------------- api */
+  function readDomainCache() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(DOMAINS_KEY) || '[]');
+      return Array.isArray(cached) ? cached.filter((entry) => typeof entry === 'string' && entry) : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  /* -------------------------------------------------------------------- API */
   class ApiError extends Error {
     constructor(status, body) {
       super(`HTTP ${status}`);
@@ -219,27 +289,56 @@
     }
   }
 
+  function retryDelay(response, attempt) {
+    const header = response && response.headers.get('Retry-After');
+    const seconds = header ? Number(header) : NaN;
+    if (Number.isFinite(seconds) && seconds > 0) return Math.min(seconds * 1000, 10000);
+    return Math.min(600 * 2 ** attempt, 6000);
+  }
+
   async function api(path, options = {}) {
-    const { method = 'GET', token, body, raw = false } = options;
+    const { method = 'GET', token, body, retries = 2, contentType } = options;
+    const url = `${state.build.apiBase}/mail/${path}`;
     const headers = { Accept: 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
-    const response = await fetch(`${state.build.apiBase}/mail/${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body)
-    });
-    if (!response.ok) {
-      const text = await response.text().catch(() => '');
-      throw new ApiError(response.status, text);
-    }
-    if (raw) return response;
-    const text = await response.text();
-    if (!text) return null;
-    try {
-      return JSON.parse(text);
-    } catch (error) {
-      return null;
+    if (body !== undefined) headers['Content-Type'] = contentType || 'application/json';
+
+    for (let attempt = 0; ; attempt += 1) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+      try {
+        const response = await fetch(url, {
+          method,
+          headers,
+          signal: controller.signal,
+          body: body === undefined ? undefined : JSON.stringify(body)
+        });
+        clearTimeout(timer);
+        if (!response.ok) {
+          const text = await response.text().catch(() => '');
+          if ((response.status === 429 || response.status >= 500) && attempt < retries) {
+            await sleep(retryDelay(response, attempt));
+            continue;
+          }
+          throw new ApiError(response.status, text);
+        }
+        if (response.status === 204) return null;
+        const text = await response.text();
+        if (!text) return null;
+        try {
+          return JSON.parse(text);
+        } catch (error) {
+          throw new ApiError(response.status, text);
+        }
+      } catch (error) {
+        clearTimeout(timer);
+        if (error instanceof ApiError) throw error;
+        if (attempt < retries) {
+          await sleep(Math.min(600 * 2 ** attempt, 6000));
+          continue;
+        }
+        throw new ApiError(0, error && error.name === 'AbortError' ? 'timeout' : 'network');
+      }
     }
   }
 
@@ -250,28 +349,50 @@
     return [];
   };
 
-  /* ------------------------------------------------------------- accounts */
-  const activeAccount = () => state.accounts.find((account) => account.id === state.activeId) || null;
-
-  async function loadDomains() {
-    if (state.domains.length) return state.domains;
+  async function loadDomains(force = false) {
+    const cached = readDomainCache();
+    if (!force && state.domains.length) return state.domains;
+    if (cached.length) state.domains = cached;
     try {
-      const payload = await api('domains?page=1');
-      state.domains = members(payload)
-        .filter((entry) => entry.isActive !== false)
-        .map((entry) => entry.domain)
+      const payload = await api('domains?page=1', { retries: 1 });
+      const domains = members(payload)
+        .map((entry) => (typeof entry === 'string' ? entry : entry && entry.domain))
         .filter(Boolean);
+      if (domains.length) {
+        state.domains = domains;
+        try { localStorage.setItem(DOMAINS_KEY, JSON.stringify(domains)); } catch (error) { /* ignore */ }
+      }
     } catch (error) {
-      state.domains = [];
+      // the cached list (if any) keeps the custom-address form usable offline
     }
     return state.domains;
   }
 
+  /* ---------------------------------------------------------------- accounts */
+  const activeAccount = () => state.accounts.find((account) => account.id === state.activeId) || null;
+
   function randomName() {
     const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
     let out = '';
-    for (let i = 0; i < 10; i += 1) out += alphabet[Math.floor(Math.random() * alphabet.length)];
+    for (let index = 0; index < 10; index += 1) {
+      out += alphabet[Math.floor(Math.random() * alphabet.length)];
+    }
     return out;
+  }
+
+  async function ensureToken(account) {
+    if (!account) throw new ApiError(401, 'no account');
+    if (account.token) return account.token;
+    const session = await api('token', {
+      method: 'POST',
+      retries: 1,
+      body: { address: account.address, password: account.password }
+    });
+    if (!session || !session.token) throw new ApiError(401, 'no token');
+    account.token = session.token;
+    account.provider = providerFromToken(session.token, account.provider);
+    store();
+    return session.token;
   }
 
   async function createAccount(customName, customDomain) {
@@ -281,7 +402,7 @@
     }
     const domains = await loadDomains();
     if (!domains.length) {
-      toast(t('networkError'), 'error');
+      showError(t('networkError'));
       return null;
     }
     const name = customName || randomName();
@@ -292,17 +413,20 @@
     const domain = customDomain || domains[Math.floor(Math.random() * domains.length)];
     const address = `${name}@${domain}`.toLowerCase();
     const password = `${randomName()}${randomName()}`;
+
     try {
-      const created = await api('accounts', { method: 'POST', body: { address, password } });
+      const created = await api('accounts', { method: 'POST', retries: 0, body: { address, password } });
       const session = await api('token', {
         method: 'POST',
+        retries: 1,
         body: { address: created.address || address, password }
       });
       const account = {
-        id: created.id,
+        id: created.id || created.address || address,
         address: created.address || address,
         password,
         token: session.token,
+        provider: created.provider || providerFromToken(session.token),
         createdAt: Date.now(),
         unread: 0
       };
@@ -314,36 +438,33 @@
       toast(t('created'));
       return account;
     } catch (error) {
-      toast(`${t('createFailed')}: ${error.message}`, 'error');
+      showError(t('createFailed'));
+      toast(`${t('createFailed')} (${error.status || 'network'})`, 'error');
       return null;
     }
   }
 
-  async function ensureToken(account) {
-    if (!account) throw new ApiError(401, 'no account');
-    if (account.token) return account.token;
-    const session = await api('token', { method: 'POST', body: { address: account.address, password: account.password } });
-    account.token = session.token;
-    store();
-    return account.token;
-  }
-
   async function activateAccount(account) {
+    if (!account) return;
     state.activeId = account.id;
     state.token = account.token || null;
     state.messages = [];
     state.filter = 'all';
     state.search = '';
     $('searchInput').value = '';
+    store();
+    renderInbox();
     renderAddress();
     renderAccounts();
-    await refreshInbox(true);
+    renderProvider();
+    hideError();
+    await refreshInbox({ initial: true });
   }
 
   async function removeAccount(account) {
-    if (!window.confirm(t('confirmDelete'))) return;
+    if (!account || !window.confirm(t('confirmDelete'))) return;
     try {
-      await api(`accounts/${account.id}`, { method: 'DELETE', token: account.token });
+      await api(`accounts/${account.id}`, { method: 'DELETE', token: account.token, retries: 1 });
     } catch (error) {
       // the address may already be gone upstream; local removal still stands
     }
@@ -354,72 +475,113 @@
     }
     store();
     renderAccounts();
+    toast(t('deleted'));
     if (state.activeId) {
       const next = activeAccount();
-      state.token = next.token;
-      await refreshInbox(true);
+      state.token = next.token || null;
+      await activateAccount(next);
     } else {
       await createAccount();
     }
-    toast(t('deleted'));
   }
 
-  /* ---------------------------------------------------------------- inbox */
-  async function refreshInbox(showSkeleton) {
+  /* ------------------------------------------------------------------ inbox */
+  function showSkeleton(on) {
+    $('skeleton').hidden = !on;
+    if (on) $('emptyState').hidden = true;
+  }
+
+  function showError(message) {
+    $('errorText').textContent = message;
+    $('errorState').hidden = false;
+    $('emptyState').hidden = true;
+    $('skeleton').hidden = true;
+  }
+
+  function hideError() {
+    $('errorState').hidden = true;
+  }
+
+  async function refreshInbox({ initial = false } = {}) {
     const account = activeAccount();
     if (!account) {
       renderInbox();
       return;
     }
-    if (state.loading) return;
-    if (state.retryAfter > Date.now()) return;
+    if (state.loading) {
+      state.pending = true;
+      return;
+    }
+
+    const seq = ++state.seq;
     state.loading = true;
-    if (showSkeleton) $('skeleton').hidden = false;
+    $('refreshButton').classList.add('is-spinning');
+    $('refreshButton').disabled = true;
+    if (initial || !state.messages.length) showSkeleton(true);
+
     try {
-      const token = await ensureToken(account);
-      state.token = token;
+      let token = await ensureToken(account);
       let payload;
       try {
         payload = await api('messages?page=1', { token });
       } catch (error) {
         if (error.status === 401) {
           account.token = null;
-          const fresh = await ensureToken(account);
-          state.token = fresh;
-          payload = await api('messages?page=1', { token: fresh });
+          store();
+          token = await ensureToken(account);
+          payload = await api('messages?page=1', { token });
         } else {
           throw error;
         }
       }
-      state.messages = members(payload).map((message) => ({
-        ...message,
-        category: categoryOf(message),
-        code: extractCode(message)
-      }));
-      account.unread = state.messages.filter((message) => !message.seen).length;
+      if (seq !== state.seq) return;
+
+      const seen = new Set();
+      const next = [];
+      for (const item of members(payload)) {
+        if (!item || !item.id || seen.has(item.id)) continue;
+        seen.add(item.id);
+        next.push({ ...item, category: categoryOf(item), code: extractCode(item) });
+      }
+      next.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+      state.token = token;
+      state.messages = next;
+      account.unread = next.filter((message) => !message.seen).length;
+      account.provider = providerFromToken(token, account.provider);
       state.lastSync = Date.now();
-      state.retryAfter = 0;
+      hideError();
       store();
       renderAddress();
       renderInbox();
       renderAccounts();
+      renderProvider();
       await pruneOldMessages();
     } catch (error) {
+      if (seq !== state.seq) return;
       if (error.status === 401) {
         account.token = null;
         store();
         state.messages = [];
         renderInbox();
-        toast(t('expired'), 'error');
-      } else if (error.status === 429 || error.status === 503) {
-        state.retryAfter = Date.now() + 60000;
-        toast(t('rateLimited'), 'error');
+        showError(t('expired'));
+      } else if (error.status === 429) {
+        showError(t('rateLimited'));
       } else {
-        toast(t('networkError'), 'error');
+        showError(t('networkError'));
       }
     } finally {
-      state.loading = false;
-      $('skeleton').hidden = true;
+      if (seq === state.seq) {
+        state.loading = false;
+        showSkeleton(false);
+        $('refreshButton').classList.remove('is-spinning');
+        $('refreshButton').disabled = false;
+        renderInbox();
+        if (state.pending) {
+          state.pending = false;
+          refreshInbox();
+        }
+      }
     }
   }
 
@@ -427,53 +589,110 @@
     const hours = Number(state.settings.autoDelete) || 0;
     if (!hours) return;
     const cutoff = Date.now() - hours * 3600000;
-    const stale = state.messages.filter((message) => new Date(message.createdAt).getTime() < cutoff);
+    const stale = state.messages
+      .filter((message) => {
+        const stamp = new Date(message.createdAt || 0).getTime();
+        return stamp > 0 && stamp < cutoff;
+      })
+      .slice(0, 5);
     if (!stale.length) return;
     const token = state.token;
-    for (const message of stale.slice(0, 10)) {
+    for (const message of stale) {
       try {
-        await api(`messages/${message.id}`, { method: 'DELETE', token });
+        await api(`messages/${message.id}`, { method: 'DELETE', token, retries: 0 });
+        state.messages = state.messages.filter((entry) => entry.id !== message.id);
       } catch (error) {
         break;
       }
     }
-    state.messages = state.messages.filter((message) => !stale.some((entry) => entry.id === message.id));
     renderInbox();
   }
 
+  /* --------------------------------------------------------------- messages */
   async function openMessage(message) {
     const token = state.token;
+    if (!token) return;
     try {
-      const detail = await api(`messages/${message.id}`, { token });
+      let detail;
+      try {
+        detail = await api(`messages/${message.id}`, { token });
+      } catch (error) {
+        if (error.status === 401) {
+          const account = activeAccount();
+          account.token = null;
+          token = await ensureToken(account);
+          state.token = token;
+          detail = await api(`messages/${message.id}`, { token });
+        } else {
+          throw error;
+        }
+      }
+      if (!detail) throw new ApiError(404, 'empty');
+
       if (!message.seen) {
         message.seen = true;
         try {
-          await fetch(`${state.build.apiBase}/mail/messages/${message.id}`, {
+          await api(`messages/${message.id}`, {
             method: 'PATCH',
-            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/merge-patch+json' },
-            body: JSON.stringify({ seen: true })
+            token,
+            retries: 0,
+            contentType: 'application/merge-patch+json',
+            body: { seen: true }
           });
         } catch (error) {
           // read state is cosmetic; the message itself already loaded
         }
         renderInbox();
         renderAccounts();
+        renderAddress();
       }
-      showMessage(detail || message);
+      showMessage(detail);
     } catch (error) {
       if (error.status === 404) {
         toast(t('gone'), 'error');
+        state.messages = state.messages.filter((entry) => entry.id !== message.id);
+        renderInbox();
       } else {
-        toast(`${t('networkError')} (${error.status})`, 'error');
+        toast(`${t('networkError')} (${error.status || 'network'})`, 'error');
       }
     }
   }
 
+  function sanitizeHtml(html) {
+    const doc = new DOMParser().parseFromString(html || '', 'text/html');
+    doc.querySelectorAll('script,style,iframe,frame,frameset,object,embed,applet,form,input,button,textarea,select,link,meta,base,svg,math,template').forEach((node) => node.remove());
+    doc.querySelectorAll('*').forEach((element) => {
+      Array.from(element.attributes).forEach((attribute) => {
+        const name = attribute.name.toLowerCase();
+        const value = attribute.value || '';
+        if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction') {
+          element.removeAttribute(attribute.name);
+          return;
+        }
+        if ((name === 'href' || name === 'src' || name === 'action') && /^\s*(javascript|vbscript|data:text\/html)/i.test(value)) {
+          element.removeAttribute(attribute.name);
+          return;
+        }
+        if (name === 'style' && /(expression\s*\(|javascript:)/i.test(value)) {
+          element.removeAttribute(attribute.name);
+        }
+      });
+      if (element.tagName === 'A') {
+        element.setAttribute('target', '_blank');
+        element.setAttribute('rel', 'noopener noreferrer');
+      }
+    });
+    return doc.body ? doc.body.innerHTML : '';
+  }
+
   function showMessage(detail) {
     const from = detail.from || {};
-    const sender = from.name ? `${from.name} <${from.address}>` : (from.address || '');
-    const to = Array.isArray(detail.to) ? detail.to.map((entry) => entry.address).join(', ') : (detail.to || '');
+    const sender = from.name ? `${from.name} <${from.address || ''}>` : (from.address || '');
+    const to = Array.isArray(detail.to)
+      ? detail.to.map((entry) => entry.address).filter(Boolean).join(', ')
+      : (detail.to || '');
     const code = extractCode({ subject: detail.subject, intro: detail.text || '' });
+
     $('messageSubject').textContent = detail.subject || '(no subject)';
     $('messageFrom').textContent = sender;
     $('messageSender').textContent = sender;
@@ -484,85 +703,83 @@
     $('messageCodeCard').dataset.code = code;
 
     const html = Array.isArray(detail.html) ? detail.html.join('\n') : (detail.html || '');
-    const frame = $('messageFrame');
-    const body = html || `<pre style="font:14px/1.6 system-ui;white-space:pre-wrap;padding:16px">${esc(detail.text || '')}</pre>`;
-    frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8">
+    const safe = html
+      ? sanitizeHtml(html)
+      : `<pre style="margin:0;font:14px/1.65 ${'ui-monospace, Menlo, monospace'};white-space:pre-wrap">${esc(detail.text || '')}</pre>`;
+    $('messageFrame').srcdoc = `<!doctype html><html><head><meta charset="utf-8">
       <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data: cid:; style-src 'unsafe-inline'; font-src data:;">
-      <base target="_blank"><style>html,body{margin:0;padding:16px;font:14px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif;color:#1d1b20;word-break:break-word}img{max-width:100%;height:auto}a{color:#6750A4}</style>
-      </head><body>${body}</body></html>`;
+      <base target="_blank">
+      <style>html,body{margin:0;padding:16px;font:14px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d1b20;word-break:break-word}img{max-width:100%;height:auto}a{color:#5B3FA0}table{max-width:100%}</style>
+      </head><body>${safe}</body></html>`;
 
-    const attachments = Array.isArray(detail.attachments) ? detail.attachments : [];
-    $('messageAttachments').innerHTML = attachments.map((file) => `
-      <div class="attachment">
-        <span>${esc(file.filename || 'attachment')} · ${(Number(file.size || 0) / 1024).toFixed(0)} KB</span>
-        <a href="${esc(`${state.build.apiBase}/attachment?url=${encodeURIComponent(file.downloadUrl || '')}`)}"
-           data-token="${esc(state.token || '')}" download>${esc(t('download'))}</a>
-      </div>`).join('');
+    state.currentAttachments = Array.isArray(detail.attachments) ? detail.attachments : [];
+    $('messageAttachments').innerHTML = state.currentAttachments.map((file, index) => {
+      const size = Math.round(Number(file.size || 0) / 1024);
+      return `<div class="attachment">
+        <span dir="auto">${esc(file.filename || 'attachment')}${size > 0 ? ` · ${size} KB` : ''}</span>
+        <a href="#" data-attachment="${index}">${esc(t('download'))}</a>
+      </div>`;
+    }).join('');
 
     $('messageDialog').showModal();
-    if (code && state.settings.autoCopy) copyText(code, t('copied'));
+    if (code && state.settings.autoCopy) copyText(code);
   }
 
-  function downloadAttachment(link) {
-    // fetch keeps the bearer token out of the URL; the anchor stays as a fallback
-    const token = link.dataset.token;
-    if (!token || link.dataset.bound === '1') return;
-    link.dataset.bound = '1';
-    link.addEventListener('click', async (event) => {
-      event.preventDefault();
-      try {
-        const response = await fetch(link.href, { headers: { Authorization: `Bearer ${token}` } });
-        const blob = await response.blob();
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = link.getAttribute('download') || 'attachment';
-        anchor.click();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-      } catch (error) {
-        toast(t('networkError'), 'error');
+  async function downloadAttachment(file) {
+    if (!file || !file.downloadUrl) return;
+    const url = file.downloadUrl;
+    const proxied = url.startsWith('guerrilla:') || url.startsWith('https://api.mail.tm')
+      ? `${state.build.apiBase}/attachment?url=${encodeURIComponent(url)}`
+      : url;
+    try {
+      const response = await fetch(proxied, { headers: { Authorization: `Bearer ${state.token}` } });
+      if (response.status === 502) {
+        toast(t('attachmentUnavailable'), 'error');
+        return;
       }
-    });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = file.filename || 'attachment';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
+    } catch (error) {
+      toast(t('networkError'), 'error');
+    }
   }
 
-  /* -------------------------------------------------------------- rendering */
-  function applyLanguage() {
-    const lang = state.settings.lang;
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    $('langToggle').textContent = { ar: 'العربية', en: 'English', ru: 'Русский' }[lang];
-    document.querySelectorAll('[data-i18n]').forEach((node) => {
-      node.textContent = t(node.dataset.i18n);
-    });
-    document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => {
-      node.placeholder = t(node.dataset.i18nPlaceholder);
-    });
-    document.querySelectorAll('[data-i18n-title]').forEach((node) => {
-      node.title = t(node.dataset.i18nTitle);
-      node.setAttribute('aria-label', t(node.dataset.i18nTitle));
-    });
-    document.title = `${t('brand')} — ${t('brandSub')}`;
-    renderChips();
-    renderInbox();
-    renderAccounts();
-    renderAddress();
-  }
-
-  function applyTheme() {
-    const preference = state.settings.theme;
-    const dark = preference === 'dark' || (preference === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  }
-
+  /* --------------------------------------------------------------- rendering */
   function renderAddress() {
     const account = activeAccount();
-    $('addressText').textContent = account ? account.address : '—';
-    $('statDomain').textContent = account ? account.address.split('@')[1] : '—';
-    $('statUnread').textContent = state.messages.filter((message) => !message.seen).length;
+    const address = account ? account.address : '';
+    const node = $('addressText');
+
+    node.classList.remove('size-lg', 'size-md', 'size-sm', 'is-empty');
+    if (!address) {
+      node.textContent = '—';
+      node.classList.add('is-empty');
+    } else {
+      const at = address.lastIndexOf('@');
+      const local = at > 0 ? address.slice(0, at) : address;
+      const domain = at > 0 ? address.slice(at + 1) : '';
+      node.innerHTML = `${esc(local)}<wbr><span class="address-at">@</span><wbr>${esc(domain)}`;
+      node.classList.add(addressSizeClass(address.length));
+    }
+
+    $('statDomain').textContent = address ? address.split('@').pop() : '—';
     $('statTotal').textContent = state.messages.length;
+    $('statUnread').textContent = state.messages.filter((message) => !message.seen).length;
     $('addressState').textContent = account ? t('active') : t('expired');
-    $('addressState').classList.toggle('warn', !account);
+    $('addressState').classList.toggle('is-warn', !account);
     $('lastSync').textContent = state.lastSync ? new Date(state.lastSync).toLocaleTimeString() : '';
+  }
+
+  function renderProvider() {
+    $('providerNote').textContent = t('privacy').replace('{provider}', providerName(activeAccount()));
   }
 
   function renderChips() {
@@ -586,68 +803,74 @@
     return state.messages.filter((message) => {
       if (state.filter !== 'all' && message.category !== state.filter) return false;
       if (!needle) return true;
-      const haystack = `${message.subject || ''} ${message.intro || ''} ${(message.from && message.from.name) || ''} ${(message.from && message.from.address) || ''} ${message.category}`.toLowerCase();
+      const from = message.from || {};
+      const haystack = `${message.subject || ''} ${message.intro || ''} ${from.name || ''} ${from.address || ''} ${message.category}`.toLowerCase();
       return haystack.includes(needle);
     });
   }
 
   function renderInbox() {
     const list = $('inboxList');
-    const rows = visibleMessages();
     const empty = $('emptyState');
+    const emptyTitle = empty.querySelector('h2');
+    const rows = visibleMessages();
+    const hasError = !$('errorState').hidden;
+
     if (!state.messages.length) {
       list.innerHTML = '';
-      empty.hidden = false;
+      empty.hidden = hasError || state.loading;
+      emptyTitle.textContent = t('emptyTitle');
     } else if (!rows.length) {
       list.innerHTML = '';
       empty.hidden = false;
-      empty.querySelector('h2').textContent = t('noResults');
+      emptyTitle.textContent = t('noResults');
     } else {
       empty.hidden = true;
-      empty.querySelector('h2').textContent = t('emptyTitle');
       list.innerHTML = rows.map((message) => {
         const from = message.from || {};
         const name = from.name || from.address || '';
         const initial = (name || '?').trim().charAt(0).toUpperCase();
         return `<li>
-          <button class="mail-row ${message.seen ? '' : 'unread'}" type="button" data-id="${esc(message.id)}">
+          <button class="mail-row ${message.seen ? '' : 'is-unread'}" type="button" data-id="${esc(message.id)}">
             <span class="avatar" aria-hidden="true">${esc(initial)}</span>
             <span class="mail-main">
               <span class="mail-top">
-                <span class="mail-sender">${esc(name)}</span>
-                ${state.settings.categories ? `<span class="code-chip" style="font-family:inherit;font-weight:600;font-size:.7rem">${esc(t(message.category))}</span>` : ''}
+                <span class="mail-sender" dir="auto">${esc(name)}</span>
+                ${state.settings.categories ? `<span class="tag">${esc(t(message.category))}</span>` : ''}
               </span>
-              <span class="mail-subject">${esc(message.subject || '(no subject)')}</span>
-              <span class="mail-intro">${esc(message.intro || '')}</span>
+              <span class="mail-subject" dir="auto">${esc(message.subject || '(no subject)')}</span>
+              <span class="mail-intro" dir="auto">${esc(message.intro || '')}</span>
             </span>
             <span class="mail-side">
               <span class="mail-time">${esc(relativeTime(message.createdAt))}</span>
-              ${message.code ? `<span class="code-chip">${esc(message.code)}<button type="button" data-copy="${esc(message.code)}" aria-label="${esc(t('copy'))}">⧉</button></span>` : ''}
-              ${message.hasAttachments ? `<span class="badge-attach">📎</span>` : ''}
+              ${message.code ? `<span class="code-chip" data-copy="${esc(message.code)}" title="${esc(t('copy'))}">${esc(message.code)}<span aria-hidden="true">⧉</span></span>` : ''}
               ${message.seen ? '' : '<span class="unread-dot" aria-hidden="true"></span>'}
             </span>
           </button>
         </li>`;
       }).join('');
     }
+
     renderAddress();
     renderChips();
   }
 
   function renderAccounts() {
-    const account = activeAccount();
-    const rows = state.accounts.map((entry) => `
-      <li class="account-row ${entry.id === state.activeId ? 'active' : ''}">
-        <button class="select" type="button" data-account="${esc(entry.id)}">
-          <div class="addr">${esc(entry.address)}</div>
-          <div class="meta">${entry.id === state.activeId ? t('active') : ''}</div>
+    const rows = state.accounts.map((account) => `
+      <li class="account-row ${account.id === state.activeId ? 'is-active' : ''}">
+        <button class="account-select" type="button" data-account="${esc(account.id)}">
+          <span class="account-address" dir="ltr">${esc(account.address)}</span>
+          <span class="account-meta">${esc(account.id === state.activeId ? t('active') : providerName(account))}</span>
         </button>
-        ${entry.unread ? `<span class="unread-badge">${entry.unread}</span>` : ''}
-        <button class="remove" type="button" data-remove="${esc(entry.id)}" aria-label="${esc(t('delete'))}">🗑</button>
+        ${account.unread ? `<span class="unread-badge">${account.unread}</span>` : ''}
+        <button class="account-remove" type="button" data-remove="${esc(account.id)}" aria-label="${esc(t('delete'))}">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>
+        </button>
       </li>`).join('');
-    $('accountList').innerHTML = rows || `<li class="fine">${esc(t('noAccounts'))}</li>`;
-    $('manageList').innerHTML = rows || `<li class="fine">${esc(t('noAccounts'))}</li>`;
-    if (!account) $('addressText').textContent = '—';
+
+    $('accountList').innerHTML = rows || `<li class="account-meta">${esc(t('noAccounts'))}</li>`;
+    $('manageList').innerHTML = rows || `<li class="account-meta">${esc(t('noAccounts'))}</li>`;
+    renderProvider();
   }
 
   function renderSettings() {
@@ -657,47 +880,59 @@
     $('autoDelete').value = String(state.settings.autoDelete || 0);
   }
 
-  /* ------------------------------------------------------------------- boot */
-  async function loadBuild() {
-    try {
-      const response = await fetch('build.json', { cache: 'no-store' });
-      if (response.ok) state.build = { ...state.build, ...(await response.json()) };
-    } catch (error) {
-      // running from the source tree without a build manifest is fine
-    }
-    const version = document.querySelector('meta[name="build-version"]');
-    if (version && version.content && !version.content.includes('__')) state.build.version = version.content;
-    $('apkLink').href = state.build.apkUrl || '/downloads/android/latest.apk';
-    $('apkMeta').textContent = state.build.version ? `APK ${state.build.version}` : 'APK';
+  /* --------------------------------------------------------------- i18n/theme */
+  function applyLanguage() {
+    const lang = state.settings.lang;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    $('langToggle').textContent = { ar: 'العربية', en: 'English', ru: 'Русский' }[lang];
+
+    document.querySelectorAll('[data-i18n]').forEach((node) => {
+      node.textContent = t(node.dataset.i18n);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => {
+      node.placeholder = t(node.dataset.i18nPlaceholder);
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach((node) => {
+      node.title = t(node.dataset.i18nTitle);
+      node.setAttribute('aria-label', t(node.dataset.i18nTitle));
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach((node) => {
+      node.setAttribute('aria-label', t(node.dataset.i18nAria));
+    });
+
+    document.title = `${t('brand')} — ${t('brandSub')}`;
+    renderAddress();
+    renderChips();
+    renderInbox();
+    renderAccounts();
+    renderSettings();
   }
 
-  async function checkBackend() {
-    try {
-      const response = await fetch(`${state.build.apiBase}/backend`, { cache: 'no-store' });
-      const data = await response.json();
-      $('backendState').textContent = data.running ? t('backendOnline') : t('backendOffline');
-    } catch (error) {
-      $('backendState').textContent = t('backendOffline');
-    }
+  function applyTheme() {
+    document.documentElement.dataset.theme = state.settings.theme === 'dark' ? 'dark' : 'light';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', state.settings.theme === 'dark' ? '#100D16' : '#6750A4');
   }
 
-  function scheduleRefresh() {
-    if (state.timer) clearInterval(state.timer);
-    if (!state.settings.autoRefresh) return;
-    state.timer = setInterval(() => {
+  /* ---------------------------------------------------------------- refresh */
+  function scheduleRefresh(delay = REFRESH_MS) {
+    clearTimeout(state.timer);
+    state.timer = null;
+    if (!state.settings.autoRefresh || document.hidden) return;
+    state.timer = setTimeout(async () => {
       if (document.hidden) return;
-      refreshInbox(false);
-    }, REFRESH_MS);
+      await refreshInbox();
+      scheduleRefresh();
+    }, delay);
   }
 
+  /* ----------------------------------------------------------------- events */
   function bindEvents() {
     $('themeToggle').addEventListener('click', () => {
-      const order = ['auto', 'light', 'dark'];
-      const next = order[(order.indexOf(state.settings.theme) + 1) % order.length];
-      state.settings.theme = next;
+      state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
       applyTheme();
       store();
-      toast(`${t('theme')}: ${next}`);
     });
 
     $('langToggle').addEventListener('click', () => {
@@ -708,7 +943,7 @@
     });
 
     $('menuToggle').addEventListener('click', () => {
-      const open = $('sidePanel').classList.toggle('open');
+      const open = $('sidePanel').classList.toggle('is-open');
       $('menuToggle').setAttribute('aria-expanded', String(open));
     });
 
@@ -747,12 +982,19 @@
 
     $('customAddress').addEventListener('click', async () => {
       const domains = await loadDomains();
-      $('customDomain').innerHTML = domains.map((domain) => `<option value="${esc(domain)}">${esc(domain)}</option>`).join('');
+      if (!domains.length) {
+        toast(t('networkError'), 'error');
+        return;
+      }
+      $('customDomain').innerHTML = domains
+        .map((domain) => `<option value="${esc(domain)}">${esc(domain)}</option>`)
+        .join('');
       $('customName').value = '';
       updatePreview();
       $('customDialog').showModal();
       $('customName').focus();
     });
+    $('closeCustom').addEventListener('click', () => $('customDialog').close());
     $('customName').addEventListener('input', updatePreview);
     $('customDomain').addEventListener('change', updatePreview);
     $('customForm').addEventListener('submit', async (event) => {
@@ -761,22 +1003,45 @@
       const domain = $('customDomain').value;
       if (!/^[a-zA-Z0-9._-]{3,24}$/.test(name)) {
         toast(t('invalidName'), 'error');
+        $('customName').focus();
         return;
       }
       $('customDialog').close();
       await createAccount(name, domain);
     });
 
-    $('refreshButton').addEventListener('click', () => refreshInbox(true));
-    $('emptyRefresh').addEventListener('click', () => refreshInbox(true));
+    $('refreshButton').addEventListener('click', async () => {
+      await refreshInbox();
+      scheduleRefresh();
+    });
+    $('emptyRefresh').addEventListener('click', async () => {
+      await refreshInbox({ initial: true });
+      scheduleRefresh();
+    });
+    $('errorRetry').addEventListener('click', async () => {
+      hideError();
+      if (activeAccount()) {
+        await refreshInbox({ initial: true });
+        scheduleRefresh();
+      } else {
+        await createAccount();
+      }
+    });
+
+    let searchTimer = null;
     $('searchInput').addEventListener('input', (event) => {
-      state.search = event.target.value;
-      renderInbox();
+      clearTimeout(searchTimer);
+      const value = event.target.value;
+      searchTimer = setTimeout(() => {
+        state.search = value;
+        renderInbox();
+      }, 120);
     });
 
     $('inboxList').addEventListener('click', (event) => {
       const copyButton = event.target.closest('[data-copy]');
       if (copyButton) {
+        event.preventDefault();
         event.stopPropagation();
         copyText(copyButton.dataset.copy);
         return;
@@ -798,9 +1063,10 @@
       const select = event.target.closest('[data-account]');
       if (select) {
         const account = state.accounts.find((entry) => entry.id === select.dataset.account);
-        if (account) activateAccount(account);
         $('accountsDialog').close();
-        $('sidePanel').classList.remove('open');
+        $('sidePanel').classList.remove('is-open');
+        $('menuToggle').setAttribute('aria-expanded', 'false');
+        if (account && account.id !== state.activeId) activateAccount(account);
         return;
       }
       const remove = event.target.closest('[data-remove]');
@@ -821,12 +1087,27 @@
       const code = $('messageCodeCard').dataset.code;
       if (code) copyText(code);
     });
+    $('messageAttachments').addEventListener('click', (event) => {
+      const link = event.target.closest('[data-attachment]');
+      if (!link) return;
+      event.preventDefault();
+      const file = state.currentAttachments[Number(link.dataset.attachment)];
+      if (file) downloadAttachment(file);
+    });
 
-    ['autoRefresh', 'autoCopy', 'showCategories'].forEach((key) => {
-      $(key).addEventListener('change', (event) => {
+    const settingKeys = { autoRefresh: 'autoRefresh', autoCopy: 'autoCopy', showCategories: 'categories' };
+    Object.keys(settingKeys).forEach((id) => {
+      $(id).addEventListener('change', (event) => {
+        const key = settingKeys[id];
         state.settings[key] = event.target.checked;
         store();
-        if (key === 'autoRefresh') scheduleRefresh();
+        if (id === 'autoRefresh') {
+          if (event.target.checked) scheduleRefresh();
+          else {
+            clearTimeout(state.timer);
+            state.timer = null;
+          }
+        }
         renderInbox();
       });
     });
@@ -842,7 +1123,7 @@
         kind: 'web-backup',
         version: 1,
         exportedAt: new Date().toISOString(),
-        accounts: state.accounts.map(({ token, ...rest }) => rest),
+        accounts: state.accounts.map(({ token, unread, ...rest }) => rest),
         settings: state.settings
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -850,7 +1131,9 @@
       const anchor = document.createElement('a');
       anchor.href = url;
       anchor.download = `tempmailpro-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(anchor);
       anchor.click();
+      anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     });
 
@@ -859,19 +1142,30 @@
       if (!file) return;
       try {
         const payload = JSON.parse(await file.text());
-        if (!Array.isArray(payload.accounts)) throw new Error('invalid');
+        if (!payload || !Array.isArray(payload.accounts)) throw new Error('invalid');
         const known = new Set(state.accounts.map((entry) => entry.address));
         payload.accounts
-          .filter((entry) => entry.address && entry.password && !known.has(entry.address))
-          .slice(0, MAX_ACCOUNTS - state.accounts.length)
-          .forEach((entry) => state.accounts.push({ ...entry, token: null, unread: 0 }));
-        if (payload.settings) Object.assign(state.settings, payload.settings);
+          .filter((entry) => entry && entry.address && entry.password && !known.has(entry.address))
+          .slice(0, Math.max(0, MAX_ACCOUNTS - state.accounts.length))
+          .forEach((entry) => {
+            state.accounts.push({
+              ...entry,
+              token: null,
+              unread: 0,
+              provider: providerFromToken(null, entry.provider)
+            });
+          });
+        if (payload.settings && typeof payload.settings === 'object') {
+          Object.assign(state.settings, payload.settings);
+        }
         store();
-        renderSettings();
-        applyLanguage();
         applyTheme();
-        renderAccounts();
-        if (!state.activeId && state.accounts[0]) await activateAccount(state.accounts[0]);
+        applyLanguage();
+        renderSettings();
+        if (!state.activeId && state.accounts[0]) {
+          state.activeId = state.accounts[0].id;
+          await activateAccount(state.accounts[0]);
+        }
         toast(t('imported'));
       } catch (error) {
         toast(t('importFailed'), 'error');
@@ -881,15 +1175,37 @@
     });
 
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && state.settings.autoRefresh) refreshInbox(false);
+      if (document.hidden) {
+        clearTimeout(state.timer);
+        state.timer = null;
+      } else {
+        refreshInbox();
+        scheduleRefresh();
+      }
     });
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
+      if (!localStorage.getItem(STORAGE_KEY)) {
+        state.settings.theme = event.matches ? 'dark' : 'light';
+        applyTheme();
+      }
+    });
   }
 
   function updatePreview() {
     const name = $('customName').value.trim() || 'your-name';
     const domain = $('customDomain').value || 'domain';
     $('customPreview').textContent = `${name}@${domain}`.toLowerCase();
+  }
+
+  /* ------------------------------------------------------------------- boot */
+  async function loadBuild() {
+    try {
+      const response = await fetch('build.json', { cache: 'no-store' });
+      if (response.ok) state.build = { ...state.build, ...(await response.json()) };
+    } catch (error) {
+      // running from the source tree without a manifest is fine
+    }
   }
 
   async function boot() {
@@ -899,8 +1215,6 @@
     renderSettings();
     bindEvents();
     await loadBuild();
-    await checkBackend();
-    setInterval(checkBackend, 60000);
 
     if (!state.accounts.length) {
       await createAccount();
@@ -910,18 +1224,15 @@
       state.token = account.token || null;
       renderAddress();
       renderAccounts();
-      await refreshInbox(true);
+      await refreshInbox({ initial: true });
     }
+
+    loadDomains();
     scheduleRefresh();
-    // attach token-aware download handling to any attachment rendered later
-    const observer = new MutationObserver(() => {
-      document.querySelectorAll('.attachment a').forEach(downloadAttachment);
-    });
-    observer.observe($('messageAttachments'), { childList: true });
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
   } else {
     boot();
   }

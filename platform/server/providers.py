@@ -27,13 +27,13 @@ _domain_cache: dict[str, Any] = {"at": 0.0, "domains": []}
 _CACHE_SECONDS = 300
 
 
-def _iso(timestamp: Any) -> str:
+def _iso(timestamp: Any) -> str | None:
     try:
         value = int(timestamp)
     except (TypeError, ValueError):
-        value = 0
+        return None
     if value <= 0:
-        value = int(time.time())
+        return None
     return datetime.fromtimestamp(value, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
@@ -174,7 +174,7 @@ def _summary(entry: dict[str, Any], address: str) -> dict[str, Any]:
         "to": [{"address": address}],
         "subject": entry.get("mail_subject") or "(no subject)",
         "intro": excerpt[:180],
-        "seen": bool(entry.get("mail_read")),
+        "seen": _flag(entry.get("mail_read")),
         "hasAttachments": _flag(entry.get("att")),
         "size": len(excerpt),
         "createdAt": _iso(entry.get("mail_timestamp")),
@@ -195,6 +195,16 @@ async def message_detail(sid: str, message_id: str) -> dict[str, Any]:
     address = session["address"] if session else ""
     body = payload.get("mail_body") or ""
     attachments = payload.get("attachments") or []
+    if not attachments and isinstance(payload.get("att_info"), list):
+        attachments = [
+            {
+                "attachment_id": f"{payload.get('mail_id', message_id)}:{item.get('p') or index}",
+                "filename": item.get("f") or "attachment",
+                "content_type": item.get("t"),
+            }
+            for index, item in enumerate(payload["att_info"], start=1)
+            if isinstance(item, dict)
+        ]
     try:
         await guerrilla({"f": "mark_email_read", "email_id": message_id, "read": 1, "sid_token": sid})
     except (httpx.HTTPError, RuntimeError):
@@ -213,6 +223,7 @@ async def message_detail(sid: str, message_id: str) -> dict[str, Any]:
                 "id": str(item.get("attachment_id") or item.get("id") or ""),
                 "filename": item.get("filename") or "attachment",
                 "size": item.get("size") or 0,
+                "contentType": item.get("content_type"),
                 "downloadUrl": f"{GUERRILLA_PREFIX}{item.get('attachment_id') or item.get('id')}",
             }
             for item in attachments
@@ -231,12 +242,15 @@ async def forget(sid: str) -> None:
 
 
 async def attachment(sid: str, attachment_id: str) -> tuple[bytes, str]:
+    mail_id, _, part = attachment_id.partition(":")
+    params = {"f": "attachment", "attachment_id": mail_id, "sid_token": sid, "agent": AGENT}
+    if part:
+        params["part"] = part
     async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
-        response = await client.get(
-            GUERRILLA_API,
-            params={"f": "attachment", "attachment_id": attachment_id, "sid_token": sid, "agent": AGENT},
-        )
+        response = await client.get(GUERRILLA_API, params=params)
     response.raise_for_status()
+    if not response.content:
+        raise RuntimeError("the provider does not expose this attachment through its API")
     return response.content, response.headers.get("content-type", "application/octet-stream")
 
 

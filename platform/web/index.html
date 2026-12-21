@@ -17,81 +17,138 @@
 <header class="topbar">
   <a class="brand" href="./" aria-label="TempMail Pro">
     <span class="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 32 32" width="26" height="26"><rect x="3" y="7" width="26" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4 9l12 9 12-9" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
+      <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><rect x="3" y="7" width="26" height="18" rx="4"/><path d="M4 10l12 8 12-8"/></svg>
     </span>
-    <span class="brand-text"><strong data-i18n="brand">بريد مؤقّت برو</strong><small data-i18n="brandSub">نسخة الويب</small></span>
+    <span class="brand-text">
+      <strong data-i18n="brand">بريد مؤقّت برو</strong>
+      <small data-i18n="brandSub">نسخة الويب</small>
+    </span>
   </a>
+
   <div class="topbar-actions">
-    <button class="icon-button" id="themeToggle" type="button" aria-label="المظهر" data-i18n-title="theme">
-      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3a9 9 0 109 9 7 7 0 01-9-9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    <button class="icon-btn" id="themeToggle" type="button" aria-label="المظهر" data-i18n-title="theme">
+      <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3a9 9 0 109 9 7 7 0 01-9-9z"/></svg>
     </button>
-    <button class="text-button" id="langToggle" type="button" aria-label="اللغة">العربية</button>
-    <button class="icon-button" id="menuToggle" type="button" aria-label="القائمة" data-i18n-title="menu" aria-expanded="false">
-      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    <button class="lang-btn" id="langToggle" type="button" aria-label="اللغة" data-i18n-aria="language">العربية</button>
+    <button class="icon-btn" id="menuToggle" type="button" aria-label="القائمة" data-i18n-title="menu" aria-expanded="false" aria-controls="sidePanel">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </div>
 </header>
 
 <div class="shell">
-  <main class="main" id="main">
-    <section class="address-card" id="addressCard" aria-live="polite">
+  <main class="main">
+    <section class="address-card" aria-label="العنوان الحالي" data-i18n-aria="currentAddress">
       <div class="address-head">
         <span class="pill" id="addressState" data-i18n="ready">جاهز</span>
-        <span class="muted" id="lastSync"></span>
+        <span class="sync" id="lastSync"></span>
       </div>
-      <p class="address" id="addressText" dir="ltr">—</p>
-      <div class="address-actions">
-        <button class="filled" id="copyAddress" type="button" data-i18n="copy">نسخ العنوان</button>
-        <button class="tonal" id="qrAddress" type="button" data-i18n="qr">رمز QR</button>
-        <button class="tonal" id="customAddress" type="button" data-i18n="custom">تخصيص</button>
-        <button class="outlined" id="newAddress" type="button" data-i18n="newAddress">عنوان جديد</button>
-      </div>
-      <dl class="address-stats">
-        <div><dt data-i18n="unread">غير مقروءة</dt><dd id="statUnread">0</dd></div>
-        <div><dt data-i18n="total">الإجمالي</dt><dd id="statTotal">0</dd></div>
-        <div><dt data-i18n="domain">النطاق</dt><dd id="statDomain" dir="ltr">—</dd></div>
-      </dl>
-    </section>
 
-    <section class="inbox-panel">
-      <div class="inbox-toolbar">
-        <label class="search">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <input id="searchInput" type="search" data-i18n-placeholder="search" placeholder="بحث في الرسائل" autocomplete="off">
-        </label>
-        <button class="icon-button" id="refreshButton" type="button" aria-label="تحديث" data-i18n-title="refresh">
-          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M20 12a8 8 0 10-2.4 5.7M20 5v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p class="address size-md" id="addressText" dir="ltr">—</p>
+
+      <div class="address-actions">
+        <button class="btn btn-surface" id="copyAddress" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0012.5 3h-6A3.5 3.5 0 003 6.5v6A2.5 2.5 0 005.5 15"/></svg>
+          <span data-i18n="copy">نسخ</span>
+        </button>
+        <button class="btn btn-surface" id="qrAddress" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.4"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.4"/><path d="M14 14h3v3h-3zM20 14v6h-6"/></svg>
+          <span data-i18n="qr">QR</span>
+        </button>
+        <button class="btn btn-surface" id="customAddress" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 00-3-3L5 17v3z"/><path d="M14 7l3 3"/></svg>
+          <span data-i18n="custom">تخصيص</span>
+        </button>
+        <button class="btn btn-surface" id="newAddress" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-i18n="newAddress">عنوان جديد</span>
         </button>
       </div>
 
-      <div class="chips" id="categoryChips" role="tablist" aria-label="التصنيفات"></div>
+      <dl class="address-stats">
+        <div class="stat stat-domain">
+          <dt data-i18n="domain">النطاق</dt>
+          <dd id="statDomain" dir="ltr">—</dd>
+        </div>
+        <div class="stat">
+          <dt data-i18n="total">الإجمالي</dt>
+          <dd id="statTotal">0</dd>
+        </div>
+        <div class="stat">
+          <dt data-i18n="unread">غير مقروءة</dt>
+          <dd id="statUnread">0</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="inbox-panel" aria-label="صندوق الوارد" data-i18n-aria="inbox">
+      <div class="inbox-toolbar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.2 4.2"/></svg>
+          <input id="searchInput" type="search" data-i18n-placeholder="search" placeholder="بحث في الرسائل" autocomplete="off" enterkeyhint="search">
+        </label>
+        <button class="icon-btn icon-btn-solid" id="refreshButton" type="button" aria-label="تحديث" data-i18n-title="refresh">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 10-2.4 5.7"/><path d="M20 5v5h-5"/></svg>
+        </button>
+      </div>
+
+      <div class="chips" id="categoryChips" role="tablist" aria-label="التصنيفات" data-i18n-aria="categories"></div>
 
       <div class="inbox-scroll">
-        <ul class="inbox" id="inboxList"></ul>
-        <div class="empty" id="emptyState" hidden>
-          <div class="empty-art" aria-hidden="true">✉</div>
+        <div class="state state-error" id="errorState" hidden role="alert">
+          <div class="state-art" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M16 5l11 20H5L16 5z"/><path d="M16 13v5M16 22v.6"/></svg>
+          </div>
+          <h2 data-i18n="errorTitle">تعذّر التحديث</h2>
+          <p id="errorText"></p>
+          <button class="btn btn-tonal" id="errorRetry" type="button" data-i18n="retry">إعادة المحاولة</button>
+        </div>
+
+        <ul class="inbox" id="inboxList" tabindex="-1"></ul>
+
+        <div class="skeleton" id="skeleton" hidden aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+
+        <div class="state" id="emptyState" hidden>
+          <div class="state-art" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4" y="7" width="24" height="18" rx="4"/><path d="M5 10l11 8 11-8"/></svg>
+          </div>
           <h2 data-i18n="emptyTitle">لا رسائل بعد</h2>
           <p data-i18n="emptyBody">استخدم العنوان أعلاه في أي نموذج تسجيل، وستظهر رسالة التحقق هنا تلقائيًا.</p>
-          <button class="tonal" id="emptyRefresh" type="button" data-i18n="refreshNow">تحديث الآن</button>
+          <button class="btn btn-tonal" id="emptyRefresh" type="button" data-i18n="refreshNow">تحديث الآن</button>
         </div>
-        <div class="skeleton" id="skeleton" hidden><span></span><span></span><span></span></div>
       </div>
     </section>
   </main>
 
-  <aside class="side" id="sidePanel" aria-label="لوحة جانبية">
+  <aside class="side" id="sidePanel" aria-label="لوحة جانبية" data-i18n-aria="sidePanel">
     <section class="card">
-      <div class="card-head"><h2 data-i18n="addresses">عناوينك</h2><button class="link" id="manageAccounts" type="button" data-i18n="manage">إدارة</button></div>
+      <div class="card-head">
+        <h2 data-i18n="addresses">عناوينك</h2>
+        <button class="link-btn" id="manageAccounts" type="button" data-i18n="manage">إدارة</button>
+      </div>
       <ul class="account-list" id="accountList"></ul>
-      <button class="outlined full" id="addAccount" type="button" data-i18n="addAddress">إضافة عنوان</button>
+      <button class="btn btn-outline btn-block" id="addAccount" type="button" data-i18n="addAddress">إضافة عنوان</button>
     </section>
 
     <section class="card">
       <div class="card-head"><h2 data-i18n="settings">الإعدادات</h2></div>
-      <label class="switch-row"><span data-i18n="autoRefresh">تحديث تلقائي كل ١٥ ثانية</span><input type="checkbox" id="autoRefresh" role="switch"></label>
-      <label class="switch-row"><span data-i18n="autoCopy">نسخ رمز التحقق عند الفتح</span><input type="checkbox" id="autoCopy" role="switch"></label>
-      <label class="switch-row"><span data-i18n="showCategories">إظهار التصنيفات</span><input type="checkbox" id="showCategories" role="switch"></label>
-      <label class="field-row"><span data-i18n="autoDelete">حذف تلقائي</span>
+      <label class="switch-row">
+        <span data-i18n="autoRefresh">تحديث تلقائي كل ١٥ ثانية</span>
+        <input type="checkbox" id="autoRefresh" role="switch">
+      </label>
+      <label class="switch-row">
+        <span data-i18n="autoCopy">نسخ رمز التحقق عند الفتح</span>
+        <input type="checkbox" id="autoCopy" role="switch">
+      </label>
+      <label class="switch-row">
+        <span data-i18n="showCategories">إظهار التصنيفات</span>
+        <input type="checkbox" id="showCategories" role="switch">
+      </label>
+      <label class="field-row">
+        <span data-i18n="autoDelete">حذف تلقائي</span>
         <select id="autoDelete">
           <option value="0" data-i18n="off">معطّل</option>
           <option value="1" data-i18n="hour1">ساعة</option>
@@ -100,73 +157,108 @@
         </select>
       </label>
       <div class="row-actions">
-        <button class="tonal" id="backupExport" type="button" data-i18n="export">تصدير نسخة</button>
-        <label class="tonal file-label"><span data-i18n="import">استيراد</span><input type="file" id="backupImport" accept="application/json" hidden></label>
+        <button class="btn btn-tonal" id="backupExport" type="button" data-i18n="export">تصدير نسخة</button>
+        <label class="btn btn-tonal file-btn">
+          <span data-i18n="import">استيراد</span>
+          <input type="file" id="backupImport" accept="application/json" hidden>
+        </label>
       </div>
     </section>
 
-    <section class="card">
-      <div class="card-head"><h2 data-i18n="downloads">التنزيلات</h2></div>
-      <a class="app-link" id="apkLink" href="/downloads/android/latest.apk" download>
-        <span class="app-icon" aria-hidden="true">⬇</span>
-        <span><strong data-i18n="androidApp">تطبيق Android</strong><small id="apkMeta" dir="ltr">APK</small></span>
-      </a>
-      <a class="app-link" href="/deploy/">
-        <span class="app-icon" aria-hidden="true">⚙</span>
-        <span><strong data-i18n="deployments">عمليات النشر</strong><small data-i18n="deploymentsSub">لوحة البناء والنشر</small></span>
-      </a>
-      <p class="fine" id="backendState" data-i18n="backendChecking">جارٍ فحص الخدمات الخلفية…</p>
-    </section>
-
-    <section class="card privacy">
-      <p data-i18n="privacy">بلا إعلانات، بلا تحليلات، بلا حساب. الرسائل تُجلب من mail.tm مباشرة إلى متصفحك عبر واجهة الوسيط.</p>
+    <section class="card card-note">
+      <p id="providerNote" data-i18n="privacy">بلا إعلانات، بلا تحليلات، بلا حساب.</p>
     </section>
   </aside>
 </div>
 
 <dialog id="messageDialog" class="sheet">
   <div class="sheet-head">
-    <button class="icon-button" id="closeMessage" type="button" aria-label="إغلاق">✕</button>
-    <div class="sheet-title"><h2 id="messageSubject"></h2><p id="messageFrom" dir="auto"></p></div>
+    <button class="icon-btn" id="closeMessage" type="button" aria-label="إغلاق" data-i18n-aria="close">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="sheet-title">
+      <h2 id="messageSubject" dir="auto"></h2>
+      <p id="messageFrom" dir="auto"></p>
+    </div>
   </div>
   <div class="sheet-body">
     <div class="code-card" id="messageCodeCard" hidden>
-      <div><small data-i18n="verificationCode">رمز التحقق</small><strong id="messageCode" dir="ltr"></strong></div>
-      <button class="filled" id="copyMessageCode" type="button" data-i18n="copy">نسخ</button>
+      <div>
+        <small data-i18n="verificationCode">رمز التحقق</small>
+        <strong id="messageCode" dir="ltr"></strong>
+      </div>
+      <button class="btn btn-primary" id="copyMessageCode" type="button" data-i18n="copy">نسخ</button>
     </div>
     <dl class="meta-grid">
-      <div><dt data-i18n="from">من</dt><dd id="messageSender"></dd></div>
+      <div><dt data-i18n="from">من</dt><dd id="messageSender" dir="auto"></dd></div>
       <div><dt data-i18n="to">إلى</dt><dd id="messageTo" dir="ltr"></dd></div>
       <div><dt data-i18n="date">التاريخ</dt><dd id="messageDate"></dd></div>
     </dl>
-    <div class="mail-frame-wrap"><iframe id="messageFrame" sandbox="" referrerpolicy="no-referrer" title="محتوى الرسالة"></iframe></div>
+    <div class="mail-frame-wrap">
+      <iframe id="messageFrame" sandbox="" referrerpolicy="no-referrer" title="محتوى الرسالة" aria-label="محتوى الرسالة" data-i18n-aria="messageContent"></iframe>
+    </div>
     <div class="attachments" id="messageAttachments"></div>
   </div>
 </dialog>
 
 <dialog id="qrDialog" class="popup">
-  <div class="sheet-head"><div class="sheet-title"><h2 data-i18n="qr">رمز QR</h2><p id="qrAddressText" dir="ltr"></p></div><button class="icon-button" id="closeQr" type="button" aria-label="إغلاق">✕</button></div>
+  <div class="sheet-head">
+    <div class="sheet-title">
+      <h2 data-i18n="qrTitle">رمز QR</h2>
+      <p id="qrAddressText" dir="ltr"></p>
+    </div>
+    <button class="icon-btn" id="closeQr" type="button" aria-label="إغلاق" data-i18n-aria="close">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
   <div class="qr-box" id="qrBox"></div>
-  <div class="row-actions"><button class="tonal" id="qrCopy" type="button" data-i18n="copy">نسخ</button><button class="outlined" id="qrShare" type="button" data-i18n="share">مشاركة</button></div>
+  <div class="row-actions">
+    <button class="btn btn-tonal" id="qrCopy" type="button" data-i18n="copy">نسخ</button>
+    <button class="btn btn-outline" id="qrShare" type="button" data-i18n="share">مشاركة</button>
+  </div>
 </dialog>
 
 <dialog id="customDialog" class="popup">
-  <form method="dialog" id="customForm">
-    <div class="sheet-head"><div class="sheet-title"><h2 data-i18n="customTitle">عنوان تخصيصي</h2><p data-i18n="customSub">اختر الاسم والنطاق قبل الإنشاء</p></div><button class="icon-button" value="cancel" type="submit" aria-label="إغلاق">✕</button></div>
-    <label class="field"><span data-i18n="username">اسم المستخدم</span><input id="customName" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9._-]{3,24}" dir="ltr" autocomplete="off"></label>
-    <label class="field"><span data-i18n="domain">النطاق</span><select id="customDomain"></select></label>
+  <form id="customForm" novalidate>
+    <div class="sheet-head">
+      <div class="sheet-title">
+        <h2 data-i18n="customTitle">عنوان تخصيصي</h2>
+        <p data-i18n="customSub">اختر الاسم والنطاق قبل الإنشاء</p>
+      </div>
+      <button class="icon-btn" id="closeCustom" type="button" aria-label="إغلاق" data-i18n-aria="close">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <label class="field">
+      <span data-i18n="username">اسم المستخدم</span>
+      <input id="customName" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9._-]{3,24}" dir="ltr" autocomplete="off" spellcheck="false">
+    </label>
+    <label class="field">
+      <span data-i18n="domain">النطاق</span>
+      <select id="customDomain"></select>
+    </label>
     <p class="preview" id="customPreview" dir="ltr"></p>
-    <div class="row-actions"><button class="filled" id="customCreate" value="default" type="submit" data-i18n="create">إنشاء</button></div>
+    <div class="row-actions">
+      <button class="btn btn-primary btn-block" id="customCreate" type="submit" data-i18n="create">إنشاء</button>
+    </div>
   </form>
 </dialog>
 
 <dialog id="accountsDialog" class="popup">
-  <div class="sheet-head"><div class="sheet-title"><h2 data-i18n="manageTitle">إدارة العناوين</h2><p data-i18n="manageSub">حتى خمسة عناوين محفوظة على هذا المتصفح</p></div><button class="icon-button" id="closeAccounts" type="button" aria-label="إغلاق">✕</button></div>
+  <div class="sheet-head">
+    <div class="sheet-title">
+      <h2 data-i18n="manageTitle">إدارة العناوين</h2>
+      <p data-i18n="manageSub">حتى خمسة عناوين محفوظة على هذا المتصفح</p>
+    </div>
+    <button class="icon-btn" id="closeAccounts" type="button" aria-label="إغلاق" data-i18n-aria="close">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
   <ul class="account-list" id="manageList"></ul>
 </dialog>
 
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-
+<noscript><p class="noscript">يحتاج هذا الموقع إلى JavaScript لعرض صندوق البريد.</p></noscript>
 <script src="assets/app.js" defer></script>
 </body>
 </html>

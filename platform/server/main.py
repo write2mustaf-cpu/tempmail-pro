@@ -352,6 +352,8 @@ async def attachment_proxy(url: str, request: Request) -> Response:
             content, media_type = await providers.attachment(sid, url[len(providers.GUERRILLA_PREFIX):])
         except httpx.HTTPError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
         return Response(content=content, media_type=media_type, headers={"Content-Disposition": "attachment"})
 
     parsed = urllib.parse.urlparse(url)

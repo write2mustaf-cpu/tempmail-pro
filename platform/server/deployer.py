@@ -138,8 +138,6 @@ def build_web(version: str, log: Callable[[str], None]) -> dict[str, Any]:
         "builtAt": _utc(),
         "apiBase": f"{config.PUBLIC_BASE_URL}/api/v1",
         "siteUrl": f"{config.PUBLIC_BASE_URL}/site/",
-        "apkUrl": f"{config.PUBLIC_BASE_URL}/downloads/android/TempMailPro-{version}.apk",
-        "backendUrl": config.BACKEND_PUBLIC_URL,
         "target": "web",
     }
     (staging / "build.json").write_text(json.dumps(build, indent=2) + "\n", encoding="utf-8")
