@@ -705,11 +705,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun ensureAccount() {
-        if (prefs.hasAccount) {
-            addressView.text = prefs.address
-            loadMessages(silent = false)
-        } else {
+        if (!prefs.hasAccount) {
             createAccount(forceNew = false)
+            return
+        }
+        addressView.text = prefs.address
+        val saved = prefs.address.orEmpty()
+        io.execute {
+            val domains = runCatching { Api.domains() }.getOrNull()
+            val savedDomain = saved.substringAfterLast('@', "").lowercase()
+            if (domains != null && domains.isNotEmpty() && savedDomain !in domains) {
+                ui { createAccount(forceNew = true) }
+            } else {
+                ui { loadMessages(silent = false) }
+            }
         }
     }
 
