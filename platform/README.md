@@ -72,3 +72,38 @@ future app build can point `Api.BASE` at this API without code changes.
 The pipeline publishes the signed artifact that ships in `dist/`. Building from
 Kotlin sources needs a JDK and the Android SDK (`./gradlew assembleRelease`);
 the platform deliberately does not pretend to compile without them.
+
+
+## Telegram bot
+
+The bot uses the same platform API as the website and the Android client.
+
+```bash
+# token is read from platform/state/telegram.env
+platform/run-bot.sh
+```
+
+Private environment file (ignored by git):
+
+```bash
+TELEGRAM_BOT_TOKEN=...
+PLATFORM_INTERNAL_URL=http://127.0.0.1:12000
+TELEGRAM_ADMIN_IDS=123456789
+```
+
+Commands:
+
+| Command | Purpose |
+| --- | --- |
+| `/start` | Welcome and main keyboard |
+| `/new [alias]` | Create a temporary mailbox |
+| `/messages` | List inbox messages |
+| `/read ID` | Read a message and extract its verification code |
+| `/delete ID` | Delete a message |
+| `/site` | Public website URL |
+| `/apk` | Android APK URL |
+| `/status` | Website, APK, backend and deployment status |
+| `/backend` | Backend container health |
+| `/deploy [web\|android\|backend\|all]` | Start a real deployment (admin only) |
+| `/logs ID` | Deployment log (admin only) |
+| `/id` | Show your Telegram IDs for admin setup |

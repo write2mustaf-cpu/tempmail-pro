@@ -47,7 +47,7 @@ data class MailDetail(
 )
 
 object Api {
-    private const val BASE = "https://api.mail.tm"
+    private val BASE = BuildConfig.MAIL_API_BASE
     private const val USER_AGENT = "TempMailPro/" + BuildConfig.VERSION_NAME + " (Android)"
     private const val MAX_DOWNLOAD_BYTES = 25L * 1024 * 1024
 

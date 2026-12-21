@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import time
+import urllib.parse
 from datetime import datetime, timezone
 from typing import Any
 
@@ -224,7 +225,10 @@ async def message_detail(sid: str, message_id: str) -> dict[str, Any]:
                 "filename": item.get("filename") or "attachment",
                 "size": item.get("size") or 0,
                 "contentType": item.get("content_type"),
-                "downloadUrl": f"{GUERRILLA_PREFIX}{item.get('attachment_id') or item.get('id')}",
+                "downloadUrl": (
+                    f"{config.PUBLIC_BASE_URL}/api/v1/attachment?url="
+                    + urllib.parse.quote(f"{GUERRILLA_PREFIX}{item.get('attachment_id') or item.get('id')}", safe="")
+                ),
             }
             for item in attachments
             if isinstance(item, dict)

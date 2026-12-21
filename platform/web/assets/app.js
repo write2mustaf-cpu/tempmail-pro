@@ -435,8 +435,8 @@
 
   function randomName() {
     const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    let out = '';
-    for (let index = 0; index < 10; index += 1) {
+    let out = 'user';
+    for (let index = 0; index < 6; index += 1) {
       out += alphabet[Math.floor(Math.random() * alphabet.length)];
     }
     return out;
