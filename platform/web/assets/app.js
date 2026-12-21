@@ -34,7 +34,9 @@
       offlineBanner: 'أنت غير متصل — سيعود التحديث تلقائيًا عند عودة الشبكة.',
       offline: 'لا يوجد اتصال بالإنترنت.', backOnline: 'عاد الاتصال',
       updateReady: 'تحديث جديد جاهز', reload: 'إعادة التحميل',
-      synced: 'تم التحديث — {count} رسالة',
+      synced: 'تم التحديث — {count} رسالة', results: 'النتائج: {count}',
+      noResultsBody: 'جرّب كلمة أخرى أو امسح البحث لعرض كل الرسائل.', clearFilters: 'مسح البحث',
+      importTooLarge: 'ملف النسخة كبير جدًا (الحد 2 ميغابايت).',
       imagesBlocked: 'الصور البعيدة محجوبة لحماية خصوصيتك.',
       createFailed: 'تعذّر إنشاء العنوان', deleted: 'تم حذف العنوان', delete: 'حذف',
       confirmDelete: 'حذف هذا العنوان وكل رسائله؟',
@@ -74,7 +76,9 @@
       offlineBanner: 'You are offline — refreshing resumes automatically when the connection returns.',
       offline: 'You are offline.', backOnline: 'Back online',
       updateReady: 'A new version is ready', reload: 'Reload',
-      synced: 'Updated — {count} messages',
+      synced: 'Updated — {count} messages', results: 'Results: {count}',
+      noResultsBody: 'Try another word or clear the search to see all messages.', clearFilters: 'Clear search',
+      importTooLarge: 'Backup file is too large (2 MB limit).',
       imagesBlocked: 'Remote images are blocked to protect your privacy.',
       createFailed: 'Could not create the address', deleted: 'Address deleted', delete: 'Delete',
       confirmDelete: 'Delete this address and all its messages?',
@@ -114,7 +118,9 @@
       offlineBanner: 'Нет подключения — обновление возобновится автоматически при восстановлении сети.',
       offline: 'Нет подключения к интернету.', backOnline: 'Соединение восстановлено',
       updateReady: 'Доступно обновление', reload: 'Перезагрузить',
-      synced: 'Обновлено — {count} писем',
+      synced: 'Обновлено — {count} писем', results: 'Результатов: {count}',
+      noResultsBody: 'Попробуйте другое слово или сбросьте поиск.', clearFilters: 'Сбросить поиск',
+      importTooLarge: 'Файл копии слишком большой (лимит 2 МБ).',
       imagesBlocked: 'Удалённые изображения заблокированы для защиты приватности.',
       createFailed: 'Не удалось создать адрес', deleted: 'Адрес удалён', delete: 'Удалить',
       confirmDelete: 'Удалить адрес и все его письма?',
@@ -822,7 +828,18 @@
     } catch (error) {
       isApiTarget = false;
     }
-    const headers = isApiTarget ? { Authorization: `Bearer ${state.token}` } : {};
+    if (!isApiTarget) {
+      const anchor = document.createElement('a');
+      anchor.href = target;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+      anchor.download = file.filename || 'attachment';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      return;
+    }
+    const headers = { Authorization: `Bearer ${state.token}` };
     try {
       const response = await fetch(target, { headers, referrerPolicy: 'no-referrer' });
       if (response.status === 502) {
@@ -907,15 +924,26 @@
     const emptyTitle = empty.querySelector('h2');
     const rows = visibleMessages();
     const hasError = !$('errorState').hidden;
+    const filtering = Boolean(state.search.trim()) || state.filter !== 'all';
+
+    $('searchSummary').hidden = !filtering || !state.messages.length;
+    $('searchSummary').textContent = filtering ? t('results').replace('{count}', rows.length) : '';
+
+    const showEmpty = (noResults) => {
+      empty.hidden = false;
+      emptyTitle.textContent = t(noResults ? 'noResults' : 'emptyTitle');
+      $('emptyBody').textContent = t(noResults ? 'noResultsBody' : 'emptyBody');
+      $('emptyRefresh').hidden = noResults;
+      $('clearFilters').hidden = !noResults;
+    };
 
     if (!state.messages.length) {
       list.innerHTML = '';
-      empty.hidden = hasError || state.loading;
-      emptyTitle.textContent = t('emptyTitle');
+      if (hasError || state.loading) empty.hidden = true;
+      else showEmpty(filtering);
     } else if (!rows.length) {
       list.innerHTML = '';
-      empty.hidden = false;
-      emptyTitle.textContent = t('noResults');
+      showEmpty(true);
     } else {
       empty.hidden = true;
       list.innerHTML = rows.map((message) => {
@@ -1083,6 +1111,11 @@
 
     $('newAddress').addEventListener('click', () => createAccount());
 
+    const clearNameError = () => {
+      $('customName').removeAttribute('aria-invalid');
+      $('customNameError').hidden = true;
+      $('customNameError').textContent = '';
+    };
     $('customAddress').addEventListener('click', async () => {
       const domains = await loadDomains();
       if (!domains.length) {
@@ -1093,22 +1126,30 @@
         .map((domain) => `<option value="${esc(domain)}">${esc(domain)}</option>`)
         .join('');
       $('customName').value = '';
+      clearNameError();
       updatePreview();
       openDialog($('customDialog'));
       $('customName').focus();
     });
     $('closeCustom').addEventListener('click', () => $('customDialog').close());
-    $('customName').addEventListener('input', updatePreview);
+    $('customName').addEventListener('input', () => {
+      clearNameError();
+      updatePreview();
+    });
     $('customDomain').addEventListener('change', updatePreview);
     $('customForm').addEventListener('submit', async (event) => {
       event.preventDefault();
       const name = $('customName').value.trim();
       const domain = $('customDomain').value;
       if (!/^[a-zA-Z0-9._-]{3,24}$/.test(name)) {
+        $('customName').setAttribute('aria-invalid', 'true');
+        $('customNameError').textContent = t('invalidName');
+        $('customNameError').hidden = false;
         toast(t('invalidName'), 'error');
         $('customName').focus();
         return;
       }
+      clearNameError();
       $('customDialog').close();
       await createAccount(name, domain);
     });
@@ -1129,6 +1170,15 @@
       } else {
         await createAccount();
       }
+    });
+
+    $('clearFilters').addEventListener('click', () => {
+      state.search = '';
+      state.filter = 'all';
+      $('searchInput').value = '';
+      renderChips();
+      renderInbox();
+      $('searchInput').focus();
     });
 
     let searchTimer = null;
@@ -1243,6 +1293,11 @@
     $('backupImport').addEventListener('change', async (event) => {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        toast(t('importTooLarge'), 'error');
+        event.target.value = '';
+        return;
+      }
       try {
         const payload = JSON.parse(await file.text());
         if (!payload || !Array.isArray(payload.accounts)) throw new Error('invalid');

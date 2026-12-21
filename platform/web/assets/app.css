@@ -4,6 +4,7 @@
    ========================================================================== */
 
 :root {
+  color-scheme: light;
   --brand: #6750A4;
   --brand-strong: #4F378B;
   --brand-soft: #EDE6FB;
@@ -57,6 +58,7 @@
 }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --brand: #CDB9FF;
   --brand-strong: #B9A0FA;
   --brand-soft: #3B2E5C;
@@ -768,6 +770,22 @@ dialog.popup { width: min(460px, calc(100vw - 20px)); }
 .meta-grid dt { color: var(--text-muted); }
 .meta-grid dd { overflow-wrap: anywhere; }
 
+.search-summary {
+  margin: 0 0 var(--sp-2);
+  padding: 0 2px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.field-error {
+  margin-top: var(--sp-1);
+  color: var(--danger);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.field input[aria-invalid="true"] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
+}
 .images-note {
   margin-bottom: var(--sp-2);
   padding: 8px 12px;
@@ -891,4 +909,8 @@ dialog.popup { width: min(460px, calc(100vw - 20px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  .btn, .icon-btn, .mail-row, .account-row, .search, .card, .address-card, .inbox-panel { border: 1px solid CanvasText; }
+  :focus-visible { outline: 3px solid Highlight; }
 }

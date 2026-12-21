@@ -787,6 +787,8 @@ cd tempmail-pro
 حالة عند انقطاع الشبكة، ويُبلَّغ المستخدم عند توفّر تحديث. الصور البعيدة في الرسائل محجوبة
 افتراضيًا لحماية الخصوصية، ولا يُرسَل رمز الجلسة إلى نطاقات المرفقات الخارجية. تتضمّن
 الصفحة بيانات Open Graph وJSON-LD، ويولّد نشر Pages ملفّي `robots.txt` و`sitemap.xml`.
+تفرض الصفحة سياسة CSP مقيّدة بأصل الـAPI، وتعرض نتائج البحث مع زر لمسحها، وتتحقق من
+اسم العنوان داخل النموذج مع `aria-invalid`، وترفض النسخ الاحتياطية الأكبر من 2 ميغابايت.
 
 </div>
 
@@ -802,7 +804,7 @@ curl -X POST localhost:12000/api/v1/deployments/backend  -d '{"version":"1.9.3"}
 
 Full contract and configuration: [`platform/README.md`](platform/README.md) · interactive schema at `/docs`.
 
-The same `platform/web` folder is published to GitHub Pages by `.github/workflows/pages.yml`; set the repository variable `TEMPMAIL_API_BASE` to the public `/api/v1` URL the site should call. The workflow also writes `sitemap.xml` and `robots.txt`, and the web build is an installable PWA whose service worker caches only the app shell — never API responses or mail.
+The same `platform/web` folder is published to GitHub Pages by `.github/workflows/pages.yml`; set the repository variable `TEMPMAIL_API_BASE` to the public `/api/v1` URL the site should call. The workflow also writes `sitemap.xml` and `robots.txt`, and the web build is an installable PWA whose service worker caches only the app shell — never API responses or mail. A deploy-time CSP pins `connect-src`/`img-src` to the configured API origin, search reports result counts with a clear action, and the custom-address form validates inline.
 
 </div>
 
