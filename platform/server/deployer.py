@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from datetime import datetime, timezone
@@ -143,14 +144,28 @@ def build_web(version: str, log: Callable[[str], None]) -> dict[str, Any]:
     (staging / "build.json").write_text(json.dumps(build, indent=2) + "\n", encoding="utf-8")
 
     index = (staging / "index.html").read_text(encoding="utf-8")
+    parsed_api = urllib.parse.urlsplit(build["apiBase"])
+    api_origin = (
+        f"{parsed_api.scheme}://{parsed_api.netloc}"
+        if parsed_api.scheme and parsed_api.netloc
+        else "'self'"
+    )
     (staging / "index.html").write_text(
         index.replace("__BUILD_VERSION__", version)
         .replace("__BUILD_ID__", build["buildId"])
-        .replace("__SITE_URL__", build["siteUrl"]),
+        .replace("__SITE_URL__", build["siteUrl"])
+        .replace("__API_ORIGIN__", api_origin),
         encoding="utf-8",
     )
 
-    required = ["index.html", "assets/app.css", "assets/app.js", "manifest.webmanifest", "sw.js"]
+    required = [
+        "index.html",
+        "assets/app.css",
+        "assets/app.js",
+        "assets/icon-32.png",
+        "manifest.webmanifest",
+        "sw.js",
+    ]
     missing = [name for name in required if not (staging / name).exists()]
     if missing:
         shutil.rmtree(staging, ignore_errors=True)

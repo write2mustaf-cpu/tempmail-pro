@@ -47,6 +47,7 @@ jobs:
           build_id=$(date -u +%Y%m%d%H%M%S)
           built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           site_url="${PAGES_URL%/}/"
+          api_origin=$(printf '%s' "$api" | sed -E 's#^(https?://[^/]+).*#\1#')
           rm -rf _site
           mkdir -p _site
           cp -R platform/web/. _site/
@@ -60,7 +61,7 @@ jobs:
             "target": "web"
           }
           JSON
-          sed -i "s/__BUILD_VERSION__/${version}/g; s/__BUILD_ID__/${build_id}/g; s|__SITE_URL__|${site_url}|g" _site/index.html
+          sed -i "s/__BUILD_VERSION__/${version}/g; s/__BUILD_ID__/${build_id}/g; s|__SITE_URL__|${site_url}|g; s|__API_ORIGIN__|${api_origin}|g" _site/index.html
           cat > _site/sitemap.xml <<XML
           <?xml version="1.0" encoding="UTF-8"?>
           <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -76,10 +77,11 @@ jobs:
           test -f _site/index.html
           test -f _site/assets/app.css
           test -f _site/assets/app.js
+          test -f _site/assets/icon-32.png
           test -f _site/manifest.webmanifest
           test -f _site/sw.js
           grep -q '"apiBase"' _site/build.json
-          ! grep -q '__SITE_URL__' _site/index.html
+          ! grep -q '__SITE_URL__\|__API_ORIGIN__' _site/index.html
 
       - uses: actions/upload-pages-artifact@v3
         with:

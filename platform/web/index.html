@@ -3,9 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: __API_ORIGIN__; font-src 'self' data:; connect-src 'self' __API_ORIGIN__; manifest-src 'self'; worker-src 'self'; frame-src 'self'">
+<meta name="format-detection" content="telephone=no">
+<meta name="color-scheme" content="light dark">
 <title>بريد مؤقّت برو — TempMail Pro</title>
 <meta name="description" content="صندوق بريد مؤقّت يعمل في المتصفح: عنوان فوري، صندوق وارد، رموز تحقق، ومرفقات — بلا حساب ولا إعلانات.">
 <meta name="theme-color" content="#6750A4">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236750A4'/%3E%3Cpath d='M16 22h32v20H16z' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M16 23l16 12 16-12' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/app.css">
 <meta name="build-version" content="__BUILD_VERSION__">
@@ -130,12 +134,14 @@
       <div class="inbox-toolbar">
         <label class="search">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.2 4.2"/></svg>
-          <input id="searchInput" type="search" data-i18n-placeholder="search" placeholder="بحث في الرسائل" autocomplete="off" enterkeyhint="search">
+          <input id="searchInput" type="search" data-i18n-placeholder="search" placeholder="بحث في الرسائل" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search">
         </label>
         <button class="icon-btn icon-btn-solid" id="refreshButton" type="button" aria-label="تحديث" data-i18n-title="refresh">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 10-2.4 5.7"/><path d="M20 5v5h-5"/></svg>
         </button>
       </div>
+
+      <p class="search-summary" id="searchSummary" hidden role="status" aria-live="polite"></p>
 
       <div class="chips" id="categoryChips" role="tablist" aria-label="التصنيفات" data-i18n-aria="categories"></div>
 
@@ -160,8 +166,9 @@
             <svg viewBox="0 0 32 32" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4" y="7" width="24" height="18" rx="4"/><path d="M5 10l11 8 11-8"/></svg>
           </div>
           <h2 data-i18n="emptyTitle">لا رسائل بعد</h2>
-          <p data-i18n="emptyBody">استخدم العنوان أعلاه في أي نموذج تسجيل، وستظهر رسالة التحقق هنا تلقائيًا.</p>
+          <p id="emptyBody" data-i18n="emptyBody">استخدم العنوان أعلاه في أي نموذج تسجيل، وستظهر رسالة التحقق هنا تلقائيًا.</p>
           <button class="btn btn-tonal" id="emptyRefresh" type="button" data-i18n="refreshNow">تحديث الآن</button>
+          <button class="btn btn-tonal" id="clearFilters" type="button" hidden data-i18n="clearFilters">مسح البحث</button>
         </div>
       </div>
     </section>
@@ -278,7 +285,8 @@
     </div>
     <label class="field">
       <span data-i18n="username">اسم المستخدم</span>
-      <input id="customName" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9._-]{3,24}" dir="ltr" autocomplete="off" spellcheck="false">
+      <input id="customName" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9._-]{3,24}" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="done" aria-describedby="customNameError">
+      <p class="field-error" id="customNameError" role="alert" hidden></p>
     </label>
     <label class="field">
       <span data-i18n="domain">النطاق</span>
