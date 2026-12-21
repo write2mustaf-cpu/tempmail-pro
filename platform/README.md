@@ -39,6 +39,7 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `BACKEND_HOST_PORT` | `12001` | host port mapped to container port 80 |
 | `MAIL_API_BASE` | `https://api.mail.tm` | primary mail provider |
 | `MAIL_FALLBACK_DOMAIN` | `guerrillamailblock.com` | receiving domain exposed when the primary provider has no active domain |
+| `MAILTM_DOMAINS` | empty | optional comma-separated Mail.tm domains for when `/domains` is temporarily empty but a known domain is still accepted |
 | `PLATFORM_STATE_DIR` | `platform/state` | artifacts, logs, SQLite file |
 
 ## API
@@ -58,6 +59,7 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `GET` | `/api/v1/app/config` | config handed to web and app builds |
 | `GET` | `/api/v1/releases/latest` | release manifest |
 | `GET` | `/api/v1/qr?data=...` | QR SVG generated locally |
+| `GET` | `/api/v1/mail/status` | active provider, Mail.tm domains, fallback and capabilities |
 | `*` | `/api/v1/mail/{path}` | shared mail API (mail.tm shape) |
 
 Interactive schema: `/docs`.
@@ -78,10 +80,18 @@ origin. No certificate can be issued for a domain this environment does not cont
 
 `/api/v1/mail/*` mirrors the mail.tm contract the Android client already uses
 (`/domains`, `/accounts`, `/token`, `/messages`, `/messages/{id}`, `PATCH seen`,
-`DELETE`). When mail.tm publishes no active domain, the platform answers with
-Guerrilla Mail normalised to the same fields. The website, bot, and Android
-build all use this API; `MAIL_FALLBACK_DOMAIN` is the live receiving domain
-(for example `guerrillamailblock.com`) returned by `/api/v1/mail/domains`.
+`DELETE`). `GET /api/v1/mail/status` reports the decision: Mail.tm is used
+whenever `/domains` publishes an active domain; otherwise Guerrilla Mail is
+normalised to the same fields. At the time of writing Mail.tm returns
+`hydra:totalItems: 0`, so the live provider is Guerrilla and the domain is
+`MAIL_FALLBACK_DOMAIN` (`guerrillamailblock.com`). The empty-domain result is
+cached for 60 seconds, so the platform switches back automatically when
+Mail.tm recovers. `MAILTM_DOMAINS` is an escape hatch for an operator who knows
+a domain Mail.tm still accepts while its public domain list is empty.
+
+Message detail responses include an `otp` field extracted from the subject and
+body next to verification keywords, and the same routing supports attachments,
+marking messages seen, deleting messages, and deleting the provider account.
 
 ## Android builds
 

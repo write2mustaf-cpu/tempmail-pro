@@ -325,9 +325,18 @@ async def mail_proxy(path: str, request: Request) -> Response:
     method = request.method
 
     try:
+        if path == "status" and method == "GET":
+            return JSONResponse(await providers.provider_status())
+
         if path == "domains" and method == "GET":
-            domains = await providers.available_domains()
-            return JSONResponse([{"domain": domain, "isActive": True} for domain in domains])
+            status = await providers.provider_status()
+            return JSONResponse(
+                [{"domain": domain, "isActive": True} for domain in status["domains"]],
+                headers={
+                    "X-Mail-Provider": status["activeProvider"],
+                    "X-Mail-Domains-Source": "mail.tm" if status["primary"]["active"] else "fallback",
+                },
+            )
 
         if path == "accounts" and method == "POST":
             account = await providers.create_account(
@@ -373,6 +382,15 @@ async def mail_proxy(path: str, request: Request) -> Response:
         upstream = await providers.passthrough(method, path, request.url.query, headers, raw)
     except httpx.HTTPError as exc:
         return JSONResponse(status_code=502, content={"detail": "mail upstream unreachable", "error": str(exc)})
+    if method == "GET" and path.startswith("messages/") and upstream.status_code == 200:
+        try:
+            payload = upstream.json()
+        except ValueError:
+            payload = None
+        if isinstance(payload, dict):
+            text = payload.get("text") or " ".join(payload.get("html") or [])
+            payload["otp"] = providers.extract_otp(f"{payload.get('subject', '')} {text}")
+            return JSONResponse(payload, status_code=upstream.status_code)
     passthrough_headers = {
         key: value
         for key, value in upstream.headers.items()

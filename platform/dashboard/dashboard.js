@@ -13,7 +13,7 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
-  const state = { platform: null, deployments: null, site: null, activeLog: null, pollTimer: null };
+  const state = { platform: null, deployments: null, site: null, mail: null, activeLog: null, pollTimer: null };
 
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -82,6 +82,24 @@
     $('#backendLink').href = platform.backendPublicUrl;
     $('#apiUrl').textContent = `${platform.apiBase}/mail`;
     $('#apiLink').href = '/docs';
+  }
+
+  function renderMail(mail) {
+    const badge = $('#mailState');
+    const provider = mail.activeProvider || 'unknown';
+    badge.className = `status ${provider === 'mail.tm' ? 'success' : 'running'}`;
+    badge.textContent = provider === 'mail.tm' ? 'Mail.tm' : 'Guerrilla (احتياطي)';
+    const primary = mail.primary || {};
+    if (primary.active) {
+      $('#mailSummary').textContent = `Mail.tm يعلن ${primary.domains.length} نطاقًا نشطًا، والبريد يعمل عبره.`;
+    } else {
+      $('#mailSummary').textContent = `Mail.tm لا يعلن أي نطاق نشط الآن؛ البريد يعمل عبر ${mail.fallback.domains.join(', ')}.`;
+    }
+    $('#mailDetails').textContent = [
+      `النطاقات الفعالة: ${(mail.domains || []).join(', ') || '—'}`,
+      primary.error ? `خطأ Mail.tm: ${primary.error}` : '',
+      `آخر فحص: ${formatTime(primary.checkedAt)}`
+    ].filter(Boolean).join(' · ');
   }
 
   function renderSite(site) {
@@ -196,16 +214,19 @@
 
   async function load() {
     try {
-      const [platform, deployments, site] = await Promise.all([
+      const [platform, deployments, site, mail] = await Promise.all([
         api('/platform'),
         api('/deployments'),
-        api('/site')
+        api('/site'),
+        api('/mail/status')
       ]);
       state.platform = platform;
       state.deployments = deployments;
       state.site = site;
+      state.mail = mail;
       renderLinks(platform);
       renderSite(site);
+      renderMail(mail);
       renderTargets(deployments);
       renderHistory(deployments);
       const active = (deployments.history || []).some((record) => record.status === 'running' || record.status === 'queued');

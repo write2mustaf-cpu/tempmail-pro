@@ -57,6 +57,13 @@ BACKEND_HOST_PORT = int(os.environ.get("BACKEND_HOST_PORT", "12001"))
 
 MAIL_API_BASE = os.environ.get("MAIL_API_BASE", "https://api.mail.tm").rstrip("/")
 MAIL_UPSTREAM_TIMEOUT = float(os.environ.get("MAIL_UPSTREAM_TIMEOUT", "25"))
+# Optional Mail.tm domains for when /domains is temporarily empty but the
+# operator knows a domain is still accepted. Comma-separated.
+MAILTM_DOMAINS = [
+    item.strip().lower()
+    for item in os.environ.get("MAILTM_DOMAINS", "").split(",")
+    if item.strip()
+]
 # Receiving domain used when the primary provider publishes no active domain.
 MAIL_FALLBACK_DOMAIN = os.environ.get("MAIL_FALLBACK_DOMAIN", "guerrillamailblock.com").strip().lower()
 
