@@ -284,7 +284,10 @@ object Api {
             when {
                 location.startsWith("//") -> "https:$location"
                 location.startsWith("https://") || location.startsWith("http://") -> location
-                location.startsWith("/") -> BASE + location
+                location.startsWith("/") -> {
+                    val current = URL(currentUrl)
+                    "${current.protocol}://${current.authority}$location"
+                }
                 else -> currentUrl.substringBeforeLast('/') + "/" + location
             }
         if (!resolved.startsWith("https://")) throw ApiException(400, "insecure redirect")
