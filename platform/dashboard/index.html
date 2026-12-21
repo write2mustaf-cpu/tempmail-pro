@@ -50,6 +50,20 @@
     </div>
   </section>
 
+  <section class="panel">
+    <div class="panel-head">
+      <h2>نطاق الموقع المخصص</h2>
+      <span class="status idle" id="siteDomainState">افتراضي</span>
+    </div>
+    <p class="muted">غيّر أصل رابط الموقع بعد ربط DNS وشهادة TLS به. رابط API وتطبيق Android لا يتغيران.</p>
+    <div class="controls">
+      <input class="version" id="siteOrigin" type="url" dir="ltr" placeholder="https://mail.example.com" spellcheck="false" autocomplete="off">
+      <button class="filled" id="saveSite" type="button">حفظ النطاق</button>
+      <button class="ghost" id="resetSite" type="button">استعادة الافتراضي</button>
+    </div>
+    <p class="fine" id="siteStatus"></p>
+  </section>
+
   <section class="grid" id="targets">
     <article class="target" data-target="web">
       <header>

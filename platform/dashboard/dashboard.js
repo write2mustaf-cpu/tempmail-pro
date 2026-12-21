@@ -13,7 +13,7 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
-  const state = { platform: null, deployments: null, activeLog: null, pollTimer: null };
+  const state = { platform: null, deployments: null, site: null, activeLog: null, pollTimer: null };
 
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -82,6 +82,30 @@
     $('#backendLink').href = platform.backendPublicUrl;
     $('#apiUrl').textContent = `${platform.apiBase}/mail`;
     $('#apiLink').href = '/docs';
+  }
+
+  function renderSite(site) {
+    const input = $('#siteOrigin');
+    if (!input.dataset.touched) input.value = site.origin || '';
+    const custom = Boolean(site.custom);
+    const badge = $('#siteDomainState');
+    badge.className = `status ${custom ? 'success' : 'idle'}`;
+    badge.textContent = custom ? 'مخصص' : 'افتراضي';
+    $('#siteStatus').textContent = custom
+      ? `الرابط الحالي: ${site.url} — أعد نشر الموقع لتحديث canonical وbuild.json.`
+      : `الرابط الحالي: ${site.url}`;
+  }
+
+  async function saveSite(origin) {
+    try {
+      const site = await api('/site', { method: 'POST', body: JSON.stringify({ origin }) });
+      state.site = site;
+      renderSite(site);
+      toast(origin ? 'حُفظ النطاق — أعد نشر الموقع لتطبيقه' : 'استُعيد النطاق الافتراضي');
+      await load();
+    } catch (error) {
+      toast(`تعذّر حفظ النطاق: ${error.message}`, 'error');
+    }
   }
 
   function renderTargets(data) {
@@ -172,13 +196,16 @@
 
   async function load() {
     try {
-      const [platform, deployments] = await Promise.all([
+      const [platform, deployments, site] = await Promise.all([
         api('/platform'),
-        api('/deployments')
+        api('/deployments'),
+        api('/site')
       ]);
       state.platform = platform;
       state.deployments = deployments;
+      state.site = site;
       renderLinks(platform);
+      renderSite(site);
       renderTargets(deployments);
       renderHistory(deployments);
       const active = (deployments.history || []).some((record) => record.status === 'running' || record.status === 'queued');
@@ -288,6 +315,17 @@
     });
     $('#logsRefresh').addEventListener('click', refreshLog);
     $('#clearFilter').addEventListener('click', () => { renderHistory(state.deployments || { history: [] }); });
+
+    $('#siteOrigin').addEventListener('input', () => { $('#siteOrigin').dataset.touched = '1'; });
+    $('#saveSite').addEventListener('click', () => {
+      const origin = $('#siteOrigin').value.trim();
+      if (!origin) { toast('أدخل رابطًا مثل https://mail.example.com', 'error'); return; }
+      saveSite(origin);
+    });
+    $('#resetSite').addEventListener('click', () => {
+      $('#siteOrigin').dataset.touched = '';
+      saveSite('');
+    });
 
     $('#saveEnv').addEventListener('click', async () => {
       let env;

@@ -46,6 +46,7 @@ Configuration is environment-only (see `platform/server/config.py`):
 | Method | Path | Purpose |
 | :--- | :--- | :--- |
 | `GET` | `/api/v1/platform` | versions, URLs, container state |
+| `GET`/`POST` | `/api/v1/site` | read / set the website origin (custom domain) without changing the API or APK |
 | `GET` | `/api/v1/deployments` | latest per target + history |
 | `POST` | `/api/v1/deployments/{web\|android\|backend}` | start a deployment (`{"version": "1.9.6"}` optional) |
 | `POST` | `/api/v1/deployments` | deploy all three targets |
@@ -63,8 +64,10 @@ Interactive schema: `/docs`.
 
 ### Custom website domain
 
-`SITE_PUBLIC_URL` changes the website link, canonical URL, Open Graph URL and
-the URL written into `build.json` without touching the APK or the shared API.
+`SITE_PUBLIC_URL` (or the dashboard field saved through `POST /api/v1/site`)
+changes the website link, canonical URL, Open Graph URL and the URL written
+into `build.json` without touching the APK or the shared API. The dashboard
+value overrides the environment; use **استعادة الافتراضي** to clear it.
 The API stays on `PUBLIC_BASE_URL`, so an app installed from the public APK
 keeps working. Point the custom domain's DNS at a TLS-terminating reverse proxy
 that forwards `/site/` and `/api/` to this service, then restart the platform

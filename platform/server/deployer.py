@@ -138,7 +138,7 @@ def build_web(version: str, log: Callable[[str], None]) -> dict[str, Any]:
         "buildId": datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S"),
         "builtAt": _utc(),
         "apiBase": f"{config.PUBLIC_BASE_URL}/api/v1",
-        "siteUrl": config.SITE_URL,
+        "siteUrl": config.site_url(),
         "target": "web",
     }
     (staging / "build.json").write_text(json.dumps(build, indent=2) + "\n", encoding="utf-8")
@@ -192,7 +192,7 @@ def build_web(version: str, log: Callable[[str], None]) -> dict[str, Any]:
         "artifact_path": str(target),
         "checksum": manifest["digest"],
         "size_bytes": manifest["sizeBytes"],
-        "public_url": config.SITE_URL,
+        "public_url": config.site_url(),
         "detail": f"{assets} files, build {build['buildId']}",
     }
 

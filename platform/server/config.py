@@ -38,6 +38,18 @@ BACKEND_PUBLIC_URL = os.environ.get(
 SITE_PUBLIC_URL = os.environ.get("SITE_PUBLIC_URL", PUBLIC_BASE_URL).rstrip("/")
 SITE_URL = f"{SITE_PUBLIC_URL}/site/"
 
+
+def site_origin() -> str:
+    """Website origin, preferring the dashboard setting over the environment."""
+    from . import db
+
+    return (db.get_setting("site_public_url") or SITE_PUBLIC_URL).rstrip("/")
+
+
+def site_url() -> str:
+    return f"{site_origin()}/site/"
+
+
 # Backend service (the published download mirror image).
 BACKEND_IMAGE = os.environ.get("BACKEND_IMAGE", "ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3")
 BACKEND_CONTAINER = os.environ.get("BACKEND_CONTAINER", "tempmail-pro-backend")
