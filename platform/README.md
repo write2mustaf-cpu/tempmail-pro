@@ -46,7 +46,7 @@ Configuration is environment-only (see `platform/server/config.py`):
 | :--- | :--- | :--- |
 | `GET` | `/api/v1/platform` | versions, URLs, container state |
 | `GET` | `/api/v1/deployments` | latest per target + history |
-| `POST` | `/api/v1/deployments/{web\|android\|backend}` | start a deployment (`{"version": "1.9.5"}` optional) |
+| `POST` | `/api/v1/deployments/{web\|android\|backend}` | start a deployment (`{"version": "1.9.6"}` optional) |
 | `POST` | `/api/v1/deployments` | deploy all three targets |
 | `GET` | `/api/v1/deployments/{id}` | one record |
 | `GET` | `/api/v1/deployments/{id}/logs` | plain-text build log |

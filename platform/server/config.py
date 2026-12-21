@@ -43,8 +43,8 @@ MAIL_UPSTREAM_TIMEOUT = float(os.environ.get("MAIL_UPSTREAM_TIMEOUT", "25"))
 # Receiving domain used when the primary provider publishes no active domain.
 MAIL_FALLBACK_DOMAIN = os.environ.get("MAIL_FALLBACK_DOMAIN", "guerrillamailblock.com").strip().lower()
 
-DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.5")
-DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.5")
+DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.6")
+DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.6")
 
 
 def apk_versions() -> list[str]:
