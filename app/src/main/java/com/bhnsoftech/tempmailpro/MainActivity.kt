@@ -1083,7 +1083,7 @@ class MainActivity : AppCompatActivity() {
     private fun randomLocalPart(): String {
         val chars = "abcdefghijklmnopqrstuvwxyz0123456789"
         val builder = StringBuilder("user")
-        repeat(8) { builder.append(chars[Random.nextInt(chars.length)]) }
+        repeat(6) { builder.append(chars[Random.nextInt(chars.length)]) }
         return builder.toString()
     }
 

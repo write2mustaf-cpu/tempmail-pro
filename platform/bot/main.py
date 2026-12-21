@@ -466,6 +466,7 @@ class Bot:
         try:
             info = await self.platform.info()
             deployments = await self.platform.deployments()
+            domains = await self.platform.domains()
         except PlatformError as exc:
             await self.tg.send(chat_id, f"⚠️ تعذر قراءة الحالة: {esc(exc)}")
             return
@@ -477,6 +478,7 @@ class Bot:
             f"إصدار الموقع: <code>{esc(info.get('site', {}).get('activeVersion') or '—')}</code>",
             f"إصدار Android: <code>{esc(info.get('android', {}).get('activeVersion') or '—')}</code>",
             f"الخلفية: <b>{esc(backend.get('status') or '—')}</b> / {esc(backend.get('health') or '—')}",
+            f"نطاق البريد: <code>{esc(', '.join(domains) or '—')}</code>",
         ]
         labels = {"web": "الموقع", "android": "Android", "backend": "الخلفية"}
         for target in ("web", "android", "backend"):
