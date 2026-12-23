@@ -4,16 +4,23 @@ mail.tm is the provider the Android client talks to. When it publishes no active
 domains (it does happen), the platform transparently serves Guerrilla Mail in the
 same mail.tm JSON shape so the website, and any future app build pointed at this
 API, keep working.
+
+Guerrilla's public domains are widely blocklisted by signup forms, so Linshi is
+served before it as a clean, address-as-mailbox provider. Linshi accepts any
+local part on linshi.xyz, which keeps the Android flow (requested address is
+also the address the app stores) unchanged.
 """
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import re
 import secrets
 import time
 import urllib.parse
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
@@ -23,6 +30,13 @@ from . import config, db, domains as domain_service
 GUERRILLA_API = "https://api.guerrillamail.com/ajax.php"
 GUERRILLA_PREFIX = "guerrilla:"
 CUSTOM_PREFIX = "custom:"
+LINSHI_PREFIX = "linshi:"
+LINSHI_API = "https://linshi.xyz"
+LINSHI_DOMAINS = domain_service.normalize_all(["linshi.xyz"])
+LINSHI_HEADERS = {
+    "Accept": "application/json",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/146 Safari/537.36",
+}
 # the Guerrilla API issues only this domain, whatever the caller asks for
 GUERRILLA_DOMAINS = domain_service.normalize_all(config.MAIL_FALLBACK_DOMAINS)
 AGENT = "TempMailPro/1.9.3 (web)"
@@ -76,11 +90,176 @@ def token_secret(authorization: str | None) -> str | None:
         return token[len(GUERRILLA_PREFIX):]
     if token.startswith(CUSTOM_PREFIX):
         return token
+    if token.startswith(LINSHI_PREFIX):
+        return token
     return None
 
 
 def custom_domains() -> list[str]:
     return domain_service.normalize_all(config.custom_mail_domains())
+
+
+def linshi_token(address: str) -> str:
+    return f"{LINSHI_PREFIX}{address.strip().lower()}"
+
+
+def _linshi_address(address: str) -> str | None:
+    clean = (address or "").strip().lower()
+    if clean.count("@") != 1:
+        return None
+    local, domain = clean.split("@", 1)
+    if not CUSTOM_LOCAL_RE.fullmatch(local) or domain not in LINSHI_DOMAINS:
+        return None
+    return f"{local}@{domain}"
+
+
+def _linshi_session(sid: str) -> str:
+    if not sid.startswith(LINSHI_PREFIX):
+        raise MailNotFound("unknown mailbox")
+    address = sid[len(LINSHI_PREFIX):].strip().lower()
+    if not _linshi_address(address):
+        raise MailNotFound("unknown mailbox")
+    return address
+
+
+def _linshi_sender(raw: dict[str, Any]) -> dict[str, str]:
+    items = raw.get("from")
+    if isinstance(items, list):
+        for item in items:
+            if isinstance(item, dict) and item.get("address"):
+                return {"name": str(item.get("name") or ""), "address": str(item["address"])}
+    headers = raw.get("headers")
+    value = headers.get("from") if isinstance(headers, dict) else ""
+    return _sender(str(value or ""))
+
+
+def _linshi_iso(raw: dict[str, Any]) -> str:
+    headers = raw.get("headers")
+    value = headers.get("date") if isinstance(headers, dict) else raw.get("date")
+    try:
+        if value:
+            parsed = parsedate_to_datetime(str(value))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except (TypeError, ValueError, OverflowError):
+        pass
+    # Linshi strips the Date header; the fetch time is the only timestamp it exposes.
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _linshi_message_id(raw: dict[str, Any]) -> str:
+    connection = raw.get("connection")
+    if isinstance(connection, dict) and connection.get("id"):
+        return str(connection["id"])
+    for key in ("id", "messageId", "message_id"):
+        if raw.get(key):
+            return str(raw[key])
+    seed = json.dumps(
+        {
+            "headers": raw.get("headers"),
+            "subject": raw.get("subject"),
+            "text": raw.get("text"),
+            "html": raw.get("html"),
+        },
+        ensure_ascii=False,
+        sort_keys=True,
+    )
+    return hashlib.sha256(seed.encode("utf-8")).hexdigest()[:16]
+
+
+def _linshi_text(raw: dict[str, Any]) -> str:
+    text = str(raw.get("text") or "")
+    if not text:
+        text = _strip_html(str(raw.get("html") or ""))
+    return text
+
+
+def _linshi_summary(raw: dict[str, Any], address: str) -> dict[str, Any]:
+    text = _linshi_text(raw)
+    attachments = raw.get("attachments")
+    return {
+        "id": _linshi_message_id(raw),
+        "from": _linshi_sender(raw),
+        "to": [{"address": address}],
+        "subject": str(raw.get("subject") or "(no subject)"),
+        "intro": text[:180],
+        "seen": False,
+        "hasAttachments": isinstance(attachments, list) and bool(attachments),
+        "size": len(text.encode("utf-8")),
+        "createdAt": _linshi_iso(raw),
+    }
+
+
+def _linshi_attachment_bytes(item: dict[str, Any]) -> bytes:
+    content = item.get("content")
+    if isinstance(content, dict) and isinstance(content.get("data"), list):
+        try:
+            return bytes(content["data"])
+        except (TypeError, ValueError):
+            return b""
+    if isinstance(content, str):
+        try:
+            return base64.b64decode(content)
+        except (ValueError, TypeError):
+            return b""
+    return b""
+
+
+def _linshi_detail(raw: dict[str, Any], address: str) -> dict[str, Any]:
+    message_id = _linshi_message_id(raw)
+    subject = str(raw.get("subject") or "(no subject)")
+    text = _linshi_text(raw)
+    html = str(raw.get("html") or "")
+    attachments = raw.get("attachments")
+    items = attachments if isinstance(attachments, list) else []
+    return {
+        "id": message_id,
+        "from": _linshi_sender(raw),
+        "to": [{"address": address}],
+        "subject": subject,
+        "createdAt": _linshi_iso(raw),
+        "html": [html] if html else [],
+        "text": text,
+        "otp": extract_otp(f"{subject} {text}"),
+        "hasAttachments": bool(items),
+        "attachments": [
+            {
+                "id": f"{message_id}:{index}",
+                "filename": item.get("fileName") or item.get("generatedFileName") or "attachment",
+                "size": item.get("length") or len(_linshi_attachment_bytes(item)),
+                "contentType": item.get("contentType"),
+                "downloadUrl": (
+                    f"{config.PUBLIC_BASE_URL}/api/v1/attachment?url="
+                    + urllib.parse.quote(f"{LINSHI_PREFIX}{message_id}:{index}", safe="")
+                ),
+            }
+            for index, item in enumerate(items)
+            if isinstance(item, dict)
+        ],
+    }
+
+
+async def _linshi_fetch(address: str) -> list[dict[str, Any]]:
+    local = address.split("@", 1)[0]
+    url = f"{LINSHI_API}/api/mails/{urllib.parse.quote(local, safe='')}"
+    async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
+        response = await client.get(url, headers=LINSHI_HEADERS)
+    response.raise_for_status()
+    try:
+        payload = response.json()
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"linshi returned non-JSON: {response.text[:200]}") from exc
+    if not isinstance(payload, list):
+        raise RuntimeError("linshi returned an unexpected inbox payload")
+    return [entry for entry in payload if isinstance(entry, dict)]
+
+
+async def _linshi_find(address: str, message_id: str) -> dict[str, Any]:
+    for raw in await _linshi_fetch(address):
+        if _linshi_message_id(raw) == message_id:
+            return raw
+    raise MailNotFound("message not found")
 
 
 def _custom_address(address: str) -> str | None:
@@ -158,12 +337,16 @@ async def domain_inventory(force: bool = False) -> dict[str, Any]:
     configured = domain_service.normalize_all(config.MAILTM_DOMAINS)
     custom = custom_domains()
     primary_domains = domain_service.normalize_all([*primary, *configured])
-    candidates = domain_service.normalize_all([*custom, *primary_domains, *GUERRILLA_DOMAINS])
+    candidates = domain_service.normalize_all(
+        [*custom, *LINSHI_DOMAINS, *primary_domains, *GUERRILLA_DOMAINS]
+    )
     await domain_service.check(candidates, force=force)
     sources = {}
     for domain in candidates:
         if domain in custom:
             sources[domain] = "custom"
+        elif domain in LINSHI_DOMAINS:
+            sources[domain] = "linshi"
         elif domain in primary_domains:
             sources[domain] = "mail.tm"
         else:
@@ -175,6 +358,7 @@ async def domain_inventory(force: bool = False) -> dict[str, Any]:
         "records": records,
         "primary": primary_domains,
         "custom": custom,
+        "linshi": LINSHI_DOMAINS,
         "fallback": GUERRILLA_DOMAINS,
         "health": domain_service.summary(candidates),
         "error": _domain_cache["error"],
@@ -185,10 +369,12 @@ async def domain_inventory(force: bool = False) -> dict[str, Any]:
 
 async def provider_status(force: bool = False) -> dict[str, Any]:
     inventory = await domain_inventory(force=force)
-    if inventory["primary"]:
-        active_provider = "mail.tm"
-    elif inventory["custom"]:
+    if inventory["custom"]:
         active_provider = "custom"
+    elif inventory["linshi"]:
+        active_provider = "linshi"
+    elif inventory["primary"]:
+        active_provider = "mail.tm"
     else:
         active_provider = "guerrilla"
     return {
@@ -212,18 +398,28 @@ async def provider_status(force: bool = False) -> dict[str, Any]:
             "configured": bool(inventory["custom"]),
             "inboundUrl": f"{config.PUBLIC_BASE_URL}/api/v1/inbound",
         },
+        "linshi": {"domains": inventory["linshi"], "active": bool(inventory["linshi"])},
         "fallback": {"provider": "guerrilla", "domains": GUERRILLA_DOMAINS},
         "capabilities": [
             "domains", "accounts", "token", "messages", "message-detail",
             "message-delete", "message-seen", "attachments", "otp", "custom-domains",
+            "clean-domains",
         ],
     }
 
 
 async def domain_health(force: bool = False) -> dict[str, Any]:
     inventory = await domain_inventory(force=force)
+    if inventory["custom"]:
+        active_provider = "custom"
+    elif inventory["linshi"]:
+        active_provider = "linshi"
+    elif inventory["primary"]:
+        active_provider = "mail.tm"
+    else:
+        active_provider = "guerrilla"
     return {
-        "activeProvider": "mail.tm" if inventory["primary"] else "guerrilla",
+        "activeProvider": active_provider,
         "domains": inventory["records"],
         "summary": inventory["health"],
         "checkedAt": inventory["checkedAt"],
@@ -271,10 +467,18 @@ async def _create_custom_account(address: str) -> dict[str, Any]:
     return {"id": address, "address": address, "provider": "custom"}
 
 
+def _create_linshi_account(address: str) -> dict[str, Any]:
+    db.save_mail_session(address, "linshi", linshi_token(address))
+    return {"id": address, "address": address, "provider": "linshi"}
+
+
 async def create_account(address: str, password: str) -> dict[str, Any]:
     custom = _custom_address(address)
     if custom:
         return await _create_custom_account(custom)
+    linshi = _linshi_address(address)
+    if linshi:
+        return _create_linshi_account(linshi)
     domain = address.split("@")[-1].lower()
     domains = await mailtm_domains()
     if domains and domain in domains:
@@ -298,6 +502,13 @@ async def issue_token(address: str, password: str) -> dict[str, Any]:
         session = db.get_mail_session(custom)
         token = session["secret"] if session and session["provider"] == "custom" else _new_custom_session(custom)
         return {"id": custom, "token": token}
+    linshi = _linshi_address(address)
+    if linshi:
+        session = db.get_mail_session(linshi)
+        token = session["secret"] if session and session["provider"] == "linshi" else linshi_token(linshi)
+        if not session:
+            db.save_mail_session(linshi, "linshi", token)
+        return {"id": linshi, "token": token}
     session = db.get_mail_session(address)
     if session and session["provider"] == "guerrilla":
         return {"id": address, "token": token_for(session["secret"])}
@@ -405,6 +616,15 @@ async def _custom_list(sid: str) -> list[dict[str, Any]]:
 async def list_messages(sid: str) -> list[dict[str, Any]]:
     if sid.startswith(CUSTOM_PREFIX):
         return await _custom_list(sid)
+    if sid.startswith(LINSHI_PREFIX):
+        address = _linshi_session(sid)
+        hidden = db.hidden_message_ids(address)
+        rows = await _linshi_fetch(address)
+        return [
+            _linshi_summary(raw, address)
+            for raw in rows
+            if _linshi_message_id(raw) not in hidden
+        ]
     payload = await guerrilla({"f": "get_email_list", "offset": 0, "limit": 20, "sid_token": sid})
     session = db.find_mail_session_by_secret(sid)
     address = session["address"] if session else ""
@@ -413,6 +633,11 @@ async def list_messages(sid: str) -> list[dict[str, Any]]:
 
 
 async def message_detail(sid: str, message_id: str) -> dict[str, Any]:
+    if sid.startswith(LINSHI_PREFIX):
+        address = _linshi_session(sid)
+        if message_id in db.hidden_message_ids(address):
+            raise MailNotFound("message not found")
+        return _linshi_detail(await _linshi_find(address, message_id), address)
     if sid.startswith(CUSTOM_PREFIX):
         row, address = _custom_row(sid, message_id)
         db.mark_custom_message_seen(address, int(row["id"]))
@@ -489,12 +714,20 @@ async def message_detail(sid: str, message_id: str) -> dict[str, Any]:
 
 
 async def mark_seen(sid: str, message_id: str) -> None:
+    if sid.startswith(LINSHI_PREFIX):
+        _linshi_session(sid)
+        return
     if sid.startswith(CUSTOM_PREFIX):
         row, address = _custom_row(sid, message_id)
         db.mark_custom_message_seen(address, int(row["id"]))
 
 
 async def delete_message(sid: str, message_id: str) -> None:
+    if sid.startswith(LINSHI_PREFIX):
+        address = _linshi_session(sid)
+        await _linshi_find(address, message_id)
+        db.hide_message(address, message_id)
+        return
     if sid.startswith(CUSTOM_PREFIX):
         row, address = _custom_row(sid, message_id)
         db.delete_custom_message(address, int(row["id"]))
@@ -503,6 +736,11 @@ async def delete_message(sid: str, message_id: str) -> None:
 
 
 async def forget(sid: str) -> None:
+    if sid.startswith(LINSHI_PREFIX):
+        address = _linshi_session(sid)
+        db.clear_tombstones(address)
+        db.delete_mail_session_by_secret(sid)
+        return
     if sid.startswith(CUSTOM_PREFIX):
         session = _custom_session(sid)
         if session:
@@ -522,6 +760,23 @@ def custom_attachment(sid: str, attachment_id: str) -> tuple[bytes, str]:
     except (ValueError, IndexError, KeyError, TypeError) as exc:
         raise MailNotFound("attachment not found") from exc
     return content, item.get("contentType") or "application/octet-stream"
+
+
+async def linshi_attachment(sid: str, attachment_id: str) -> tuple[bytes, str]:
+    address = _linshi_session(sid)
+    message_id, _, index_text = attachment_id.partition(":")
+    try:
+        index = int(index_text)
+    except (TypeError, ValueError) as exc:
+        raise MailNotFound("attachment not found") from exc
+    raw = await _linshi_find(address, message_id)
+    attachments = raw.get("attachments")
+    if not isinstance(attachments, list) or not 0 <= index < len(attachments):
+        raise MailNotFound("attachment not found")
+    item = attachments[index]
+    if not isinstance(item, dict):
+        raise MailNotFound("attachment not found")
+    return _linshi_attachment_bytes(item), item.get("contentType") or "application/octet-stream"
 
 
 async def attachment(sid: str, attachment_id: str) -> tuple[bytes, str]:

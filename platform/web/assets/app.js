@@ -53,7 +53,7 @@
       imported: 'تم استيراد النسخة', importFailed: 'ملف النسخة غير صالح', shareFailed: 'تعذّرت المشاركة',
       all: 'الكل', code: 'رمز', security: 'أمان', billing: 'فواتير', social: 'تواصل', promo: 'عروض', other: 'أخرى',
       justNow: 'الآن', minutesAgo: 'د', hoursAgo: 'س', daysAgo: 'ي',
-      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm', providerCustom: 'نطاقك المخصص'
+      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm', providerCustom: 'نطاقك المخصص', providerLinshi: 'Linshi'
     },
     en: {
       brand: 'TempMail Pro', brandSub: 'Web edition', skip: 'Skip to inbox',
@@ -95,7 +95,7 @@
       imported: 'Backup imported', importFailed: 'Invalid backup file', shareFailed: 'Sharing failed',
       all: 'All', code: 'Code', security: 'Security', billing: 'Billing', social: 'Social', promo: 'Offers', other: 'Other',
       justNow: 'now', minutesAgo: 'm', hoursAgo: 'h', daysAgo: 'd',
-      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm', providerCustom: 'نطاقك المخصص'
+      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm', providerCustom: 'نطاقك المخصص', providerLinshi: 'Linshi'
     },
     ru: {
       brand: 'TempMail Pro', brandSub: 'Веб-версия', skip: 'Перейти к входящим',
@@ -137,7 +137,7 @@
       imported: 'Копия импортирована', importFailed: 'Неверный файл копии', shareFailed: 'Не удалось поделиться',
       all: 'Все', code: 'Код', security: 'Безопасность', billing: 'Счета', social: 'Соцсети', promo: 'Предложения', other: 'Другое',
       justNow: 'сейчас', minutesAgo: 'м', hoursAgo: 'ч', daysAgo: 'д',
-      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm', providerCustom: 'نطاقك المخصص'
+      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm', providerCustom: 'نطاقك المخصص', providerLinshi: 'Linshi'
     }
   };
 
@@ -287,6 +287,7 @@
   function providerFromToken(token, fallback) {
     if (token && token.startsWith('guerrilla:')) return 'guerrilla';
     if (token && token.startsWith('custom:')) return 'custom';
+    if (token && token.startsWith('linshi:')) return 'linshi';
     return fallback || 'guerrilla';
   }
 
@@ -294,6 +295,7 @@
     const provider = account ? providerFromToken(account.token, account.provider) : 'guerrilla';
     if (provider === 'guerrilla') return t('providerGuerrilla');
     if (provider === 'custom') return t('providerCustom');
+    if (provider === 'linshi') return t('providerLinshi');
     return t('providerMailtm');
   }
 

@@ -51,6 +51,12 @@ CREATE TABLE IF NOT EXISTS custom_messages (
     seen         INTEGER NOT NULL DEFAULT 0,
     created_at   TEXT    NOT NULL
 );
+CREATE TABLE IF NOT EXISTS mail_tombstones (
+    address    TEXT NOT NULL,
+    message_id TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (address, message_id)
+);
 CREATE INDEX IF NOT EXISTS idx_deployments_target ON deployments(target, id DESC);
 CREATE INDEX IF NOT EXISTS idx_custom_messages_recipient ON custom_messages(recipient, id DESC);
 """
@@ -170,6 +176,33 @@ def delete_mail_session_by_secret(secret: str) -> None:
     conn = connect()
     with _lock:
         conn.execute("DELETE FROM mail_sessions WHERE secret = ?", (secret,))
+        conn.commit()
+
+
+def hide_message(address: str, message_id: str) -> None:
+    conn = connect()
+    with _lock:
+        conn.execute(
+            "INSERT OR IGNORE INTO mail_tombstones (address, message_id, created_at)"
+            " VALUES (?, ?, datetime('now'))",
+            (address, message_id),
+        )
+        conn.commit()
+
+
+def hidden_message_ids(address: str) -> set[str]:
+    conn = connect()
+    with _lock:
+        rows = conn.execute(
+            "SELECT message_id FROM mail_tombstones WHERE address = ?", (address,)
+        ).fetchall()
+    return {str(row["message_id"]) for row in rows}
+
+
+def clear_tombstones(address: str) -> None:
+    conn = connect()
+    with _lock:
+        conn.execute("DELETE FROM mail_tombstones WHERE address = ?", (address,))
         conn.commit()
 
 

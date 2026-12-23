@@ -440,8 +440,9 @@ async def mail_proxy(path: str, request: Request) -> Response:
                 headers={
                     "X-Mail-Provider": status["activeProvider"],
                     "X-Mail-Domains-Source": (
-                        "mail.tm" if status["primary"]["active"]
-                        else ("custom" if (status.get("custom") or {}).get("configured") else "fallback")
+                        "custom" if (status.get("custom") or {}).get("configured")
+                        else ("linshi" if (status.get("linshi") or {}).get("active")
+                              else ("mail.tm" if status["primary"]["active"] else "fallback"))
                     ),
                     "X-Mail-Domains-Count": str(len(records)),
                     "X-Mail-Domains-Healthy": str(health.get("healthy", 0)),
@@ -526,6 +527,25 @@ async def attachment_proxy(url: str, request: Request) -> Response:
             content, media_type = providers.custom_attachment(sid, url[len(providers.CUSTOM_PREFIX):])
         except providers.MailNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return Response(
+            content=content,
+            media_type=media_type,
+            headers={"Content-Disposition": "attachment"},
+        )
+    if url.startswith(providers.LINSHI_PREFIX):
+        sid = providers.token_secret(request.headers.get("authorization"))
+        if not sid:
+            raise HTTPException(status_code=401, detail="mailbox token required")
+        try:
+            content, media_type = await providers.linshi_attachment(
+                sid, url[len(providers.LINSHI_PREFIX):]
+            )
+        except providers.MailNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
         return Response(
             content=content,
             media_type=media_type,

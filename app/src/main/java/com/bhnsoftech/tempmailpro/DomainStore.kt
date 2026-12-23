@@ -16,6 +16,7 @@ internal object DomainStore {
 
     val fallback =
         listOf(
+            "linshi.xyz",
             "guerrillamail.com",
             "grr.la",
             "sharklasers.com",
