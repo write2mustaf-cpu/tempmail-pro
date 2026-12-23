@@ -131,7 +131,7 @@
     const platform = state.platform;
     if (!platform) return;
     const defaults = {
-      web: platform.site.activeVersion || (platform.site.versions[0] || '1.9.7'),
+      web: platform.site.activeVersion || (platform.site.versions[0] || '1.9.8'),
       android: platform.android.activeVersion || platform.android.versions[0] || '1.9.8',
       backend: (platform.backend.image || 'ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3').split(':').pop()
     };
