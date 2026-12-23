@@ -1,0 +1,9 @@
+{
+  "mandatory": false,
+  "minSupportedVersionCode": 0,
+  "changelog": [
+    "قائمة النطاقات الاحتياطية في التطبيق أصبحت النطاقات العاملة نفسها التي يعلنها الخادم، بدل نطاقات Mail.tm المتوقفة",
+    "عند تعذر الوصول إلى قائمة النطاقات، يبدأ التطبيق من guerrillamail.com وgrr.la بدل mail.tm وpunkproof.com وdeltajohnsons.com",
+    "تنظيف تلقائي لأي نطاق متوقف محفوظ في ذاكرة التطبيق المؤقتة"
+  ]
+}
