@@ -508,6 +508,13 @@
     return out;
   }
 
+  function randomPassword() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%';
+    const bytes = new Uint8Array(24);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('');
+  }
+
   async function ensureToken(account) {
     if (!account) throw new ApiError(401, 'no account');
     if (account.token) return account.token;
@@ -553,7 +560,7 @@
       const domain = candidates[index % candidates.length];
       const name = customName || randomName();
       const address = `${name}@${domain}`.toLowerCase();
-      const password = `${randomName()}${randomName()}`;
+      const password = randomPassword();
       try {
         const created = await api('accounts', { method: 'POST', retries: 0, body: { address, password } });
         const session = await api('token', {
