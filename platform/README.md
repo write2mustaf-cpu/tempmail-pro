@@ -17,14 +17,17 @@ instead of staying "running" forever.
 ## Run it
 
 ```bash
-pip install -r platform/requirements.txt
+python3 -m venv .venv
+.venv/bin/pip install -r platform/requirements.txt
 platform/run.sh                      # http://0.0.0.0:12000
 ```
 
-Background form:
+`platform/run.sh` prefers `.venv/bin/python` when it exists, so the service does
+not depend on packages installed in a home directory that a sandbox reset may
+clear. Background form:
 
 ```bash
-nohup platform/run.sh > platform/state/platform.log 2>&1 &
+setsid nohup platform/run.sh > platform/state/platform.log 2>&1 < /dev/null &
 ```
 
 Configuration is environment-only (see `platform/server/config.py`):

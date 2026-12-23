@@ -87,17 +87,18 @@
   function renderMail(mail) {
     const badge = $('#mailState');
     const provider = mail.activeProvider || 'unknown';
-    badge.className = `status ${provider === 'mail.tm' ? 'success' : 'running'}`;
-    badge.textContent = provider === 'mail.tm' ? 'Mail.tm' : 'Guerrilla (احتياطي)';
     const primary = mail.primary || {};
+    const count = (mail.domains || []).length;
+    badge.className = 'status success';
+    badge.textContent = primary.active ? `Mail.tm · ${count}` : `${count} نطاقًا فعّالًا`;
     if (primary.active) {
       $('#mailSummary').textContent = `Mail.tm يعلن ${primary.domains.length} نطاقًا نشطًا، والبريد يعمل عبره.`;
     } else {
-      $('#mailSummary').textContent = `Mail.tm لا يعلن أي نطاق نشط الآن؛ البريد يعمل عبر ${mail.fallback.domains.join(', ')}.`;
+      $('#mailSummary').textContent = 'النطاقات تعمل الآن عبر مزوّد متوافق مع Mail.tm. لا يعلن Mail.tm نطاقًا حاليًا، وتتم العودة إليه تلقائيًا عند توفره.';
     }
     $('#mailDetails').textContent = [
       `النطاقات الفعالة: ${(mail.domains || []).join(', ') || '—'}`,
-      primary.error ? `خطأ Mail.tm: ${primary.error}` : '',
+      primary.error ? `ملاحظة Mail.tm: ${primary.error}` : '',
       `آخر فحص: ${formatTime(primary.checkedAt)}`
     ].filter(Boolean).join(' · ');
   }
