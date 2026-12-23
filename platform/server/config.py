@@ -97,8 +97,8 @@ DOMAIN_HEALTH_ENABLED = os.environ.get("DOMAIN_HEALTH_ENABLED", "1").strip().low
 DOMAIN_HEALTH_TTL = float(os.environ.get("DOMAIN_HEALTH_TTL", "600"))
 DOMAIN_HEALTH_TIMEOUT = float(os.environ.get("DOMAIN_HEALTH_TIMEOUT", "5"))
 
-DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.9")
-DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.9")
+DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.10")
+DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.10")
 
 
 def apk_versions() -> list[str]:

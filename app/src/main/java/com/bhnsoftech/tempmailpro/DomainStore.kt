@@ -10,7 +10,7 @@ import org.json.JSONArray
  * server answer with the local list instead of replacing it with a shorter one.
  */
 internal object DomainStore {
-    private const val TTL_MS = 30L * 60 * 60 * 1000
+    private const val TTL_MS = 30L * 60 * 1000
     private val DOMAIN_RE =
         Regex("^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$")
 
