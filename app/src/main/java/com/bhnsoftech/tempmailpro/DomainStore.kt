@@ -30,6 +30,8 @@ internal object DomainStore {
             "guerrillamail.info",
         )
 
+    private val clean = setOf("linshi.xyz")
+
     private val retired =
         setOf(
             "mail.tm",
@@ -101,7 +103,10 @@ internal object DomainStore {
         normalize(preferred)?.takeIf { it in pool }?.let(result::add)
         if (!forceNew) normalize(current)?.takeIf { it in pool }?.let(result::add)
         val currentDomain = normalize(current)
-        result.addAll(pool.filter { it != currentDomain }.shuffled())
+        val cleanPool = pool.filter { it in clean }.shuffled()
+        val rest = pool.filter { it !in clean && it != currentDomain }.shuffled()
+        result.addAll(cleanPool)
+        result.addAll(rest)
         if (result.isEmpty()) result.addAll(pool)
         return result.toList()
     }

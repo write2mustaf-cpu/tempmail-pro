@@ -5,7 +5,8 @@
   const DOMAINS_KEY = 'tempmailpro.domains.v3';
   const DOMAIN_RE = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
   const RETIRED_DOMAINS = new Set(['mail.tm', 'punkproof.com', 'deltajohnsons.com', 'telegmail.com', 'wireconnected.com', 'laafd.com', 'tidissajiiu.com', 'bltiwd.com', 'ozelgun.com']);
-  const FALLBACK_DOMAINS = ['guerrillamail.com', 'grr.la', 'sharklasers.com', 'guerrillamailblock.com', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamail.biz', 'guerrillamail.de', 'spam4.me', 'pokemail.net', 'guerrillamail.info'];
+  const FALLBACK_DOMAINS = ['linshi.xyz', 'guerrillamail.com', 'grr.la', 'sharklasers.com', 'guerrillamailblock.com', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamail.biz', 'guerrillamail.de', 'spam4.me', 'pokemail.net', 'guerrillamail.info'];
+  const CLEAN_DOMAINS = new Set(['linshi.xyz']);
   const DOMAINS_TTL = 10 * 60 * 1000;
   const MAX_ACCOUNTS = 5;
   const REFRESH_MS = 15000;
@@ -388,6 +389,12 @@
     }
   }
 
+  function domainPriority(domain) {
+    if (CLEAN_DOMAINS.has(domain)) return 0;
+    const source = state.domainSources && state.domainSources[domain];
+    return source === 'custom' || source === 'linshi' ? 0 : 1;
+  }
+
   function domainRank(record) {
     if (!record) return 3;
     if (record.healthy === true || record.status === 'healthy') return 0;
@@ -489,6 +496,7 @@
       if (records.length) {
         state.domains = uniqueDomains(records);
         state.domainStatus = Object.fromEntries(records.map((entry) => [entry.domain, domainRank(entry)]));
+        state.domainSources = Object.fromEntries(records.map((entry) => [entry.domain, entry.source]));
         writeDomainCache(state.domains);
       }
     } catch (error) {
@@ -556,8 +564,11 @@
       if (domain && !candidates.includes(domain)) candidates.push(domain);
     };
     addCandidate(customDomain);
-    shuffle(domains.filter((domain) => domain !== currentDomain)).forEach(addCandidate);
-    shuffle(domains).forEach(addCandidate);
+    const clean = domains.filter((domain) => domainPriority(domain) === 0);
+    const rest = domains.filter((domain) => domainPriority(domain) !== 0);
+    shuffle(clean).forEach(addCandidate);
+    shuffle(rest.filter((domain) => domain !== currentDomain)).forEach(addCandidate);
+    shuffle(rest).forEach(addCandidate);
 
     let lastError = null;
     const attempts = Math.min(Math.max(candidates.length * 2, 1), 8);
