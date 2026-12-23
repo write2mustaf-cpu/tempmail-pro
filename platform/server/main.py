@@ -328,13 +328,32 @@ async def mail_proxy(path: str, request: Request) -> Response:
         if path == "status" and method == "GET":
             return JSONResponse(await providers.provider_status())
 
-        if path == "domains" and method == "GET":
-            status = await providers.provider_status()
+        if path in {"domains", "domains/health"} and method == "GET":
+            force = request.query_params.get("refresh", "").strip().lower() in {"1", "true", "yes"}
+            if path == "domains/health":
+                payload = await providers.domain_health(force=force)
+                return JSONResponse(
+                    payload,
+                    headers={
+                        "Cache-Control": "public, max-age=30, stale-while-revalidate=300",
+                        "X-Mail-Provider": payload["activeProvider"],
+                    },
+                )
+            status = await providers.provider_status(force=force)
+            records = status.get("domainRecords") or [
+                {"domain": domain, "isActive": True} for domain in status["domains"]
+            ]
+            health = status.get("health") or {}
             return JSONResponse(
-                [{"domain": domain, "isActive": True} for domain in status["domains"]],
+                records,
                 headers={
                     "X-Mail-Provider": status["activeProvider"],
                     "X-Mail-Domains-Source": "mail.tm" if status["primary"]["active"] else "fallback",
+                    "X-Mail-Domains-Count": str(len(records)),
+                    "X-Mail-Domains-Healthy": str(health.get("healthy", 0)),
+                    "X-Mail-Domains-Checked": str(status.get("checkedAt") or ""),
+                    "X-Mail-Domains-Stale": "1" if status.get("stale") else "0",
+                    "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
                 },
             )
 

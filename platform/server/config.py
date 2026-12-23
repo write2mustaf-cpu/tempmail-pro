@@ -82,8 +82,23 @@ MAIL_FALLBACK_DOMAINS = [
 ]
 MAIL_FALLBACK_DOMAIN = MAIL_FALLBACK_DOMAINS[0] if MAIL_FALLBACK_DOMAINS else "guerrillamail.com"
 
-DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.8")
-DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.8")
+# Extra retired domains, in addition to the built-in list. Comma-separated.
+MAIL_RETIRED_DOMAINS = [
+    item.strip().lower()
+    for item in os.environ.get("MAIL_RETIRED_DOMAINS", "").split(",")
+    if item.strip()
+]
+DOMAIN_HEALTH_ENABLED = os.environ.get("DOMAIN_HEALTH_ENABLED", "1").strip().lower() not in {
+    "0",
+    "false",
+    "no",
+    "off",
+}
+DOMAIN_HEALTH_TTL = float(os.environ.get("DOMAIN_HEALTH_TTL", "600"))
+DOMAIN_HEALTH_TIMEOUT = float(os.environ.get("DOMAIN_HEALTH_TIMEOUT", "5"))
+
+DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.9")
+DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.9")
 
 
 def apk_versions() -> list[str]:
