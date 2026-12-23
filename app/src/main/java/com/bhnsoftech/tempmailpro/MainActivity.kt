@@ -722,7 +722,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun createAccount(forceNew: Boolean) {
+    private fun createAccount(
+        forceNew: Boolean,
+        preferredDomain: String? = null,
+    ) {
         showProgress(true)
         addressView.text = getString(R.string.creating)
         val previousId = prefs.accountId
@@ -734,7 +737,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 val domains = Api.domains()
                 if (domains.isEmpty()) throw IllegalStateException(getString(R.string.no_domains))
-                val chosenDomain = prefs.domain?.takeIf { domains.contains(it) } ?: domains.first()
+                val chosenDomain =
+                    preferredDomain?.takeIf { domains.contains(it) }
+                        ?: prefs.domain?.takeIf { !forceNew && domains.contains(it) }
+                        ?: domains.filter { it != prefs.domain }.ifEmpty { domains }.random()
 
                 var address = ""
                 var password = ""
@@ -1004,7 +1010,7 @@ class MainActivity : AppCompatActivity() {
                             val picked = domains[which]
                             if (picked != prefs.domain) {
                                 prefs.domain = picked
-                                createAccount(forceNew = true)
+                                createAccount(forceNew = true, preferredDomain = picked)
                             }
                         }.setNegativeButton(R.string.cancel, null)
                         .show()

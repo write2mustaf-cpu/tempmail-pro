@@ -47,7 +47,7 @@ internal object DomainStore {
         }.getOrDefault(emptyList())
     }
 
-    fun live(prefs: Prefs): List<String> = cached(prefs).ifEmpty { fallback }
+    fun live(prefs: Prefs): List<String> = (cached(prefs) + fallback).distinct()
 
     fun isFresh(prefs: Prefs): Boolean = cached(prefs).isNotEmpty() && System.currentTimeMillis() - prefs.domainCacheAt < TTL_MS
 

@@ -2,7 +2,8 @@
   'use strict';
 
   const STORAGE_KEY = 'tempmailpro.web.v2';
-  const DOMAINS_KEY = 'tempmailpro.domains.v1';
+  const DOMAINS_KEY = 'tempmailpro.domains.v2';
+  const RETIRED_DOMAINS = new Set(['mail.tm', 'punkproof.com', 'deltajohnsons.com', 'telegmail.com', 'wireconnected.com', 'laafd.com', 'tidissajiiu.com', 'bltiwd.com', 'ozelgun.com']);
   const MAX_ACCOUNTS = 5;
   const REFRESH_MS = 15000;
   const REQUEST_TIMEOUT = 15000;
@@ -336,7 +337,9 @@
   function readDomainCache() {
     try {
       const cached = JSON.parse(localStorage.getItem(DOMAINS_KEY) || '[]');
-      return Array.isArray(cached) ? cached.filter((entry) => typeof entry === 'string' && entry) : [];
+      return Array.isArray(cached)
+        ? cached.filter((entry) => typeof entry === 'string' && entry && !RETIRED_DOMAINS.has(entry.toLowerCase()))
+        : [];
     } catch (error) {
       return [];
     }
@@ -419,7 +422,7 @@
       const payload = await api('domains?page=1', { retries: 1 });
       const domains = members(payload)
         .map((entry) => (typeof entry === 'string' ? entry : entry && entry.domain))
-        .filter(Boolean);
+        .filter((domain) => domain && !RETIRED_DOMAINS.has(domain.toLowerCase()));
       if (domains.length) {
         state.domains = domains;
         try { localStorage.setItem(DOMAINS_KEY, JSON.stringify(domains)); } catch (error) { /* ignore */ }
@@ -472,7 +475,10 @@
       toast(t('invalidName'), 'error');
       return null;
     }
-    const domain = customDomain || domains[Math.floor(Math.random() * domains.length)];
+    const currentDomain = activeAccount()?.address.split('@').pop().toLowerCase() || '';
+    const freshDomains = domains.filter((domain) => domain.toLowerCase() !== currentDomain);
+    const pool = freshDomains.length ? freshDomains : domains;
+    const domain = customDomain || pool[Math.floor(Math.random() * pool.length)];
     const address = `${name}@${domain}`.toLowerCase();
     const password = `${randomName()}${randomName()}`;
 
@@ -1117,7 +1123,7 @@
       $('customNameError').textContent = '';
     };
     $('customAddress').addEventListener('click', async () => {
-      const domains = await loadDomains();
+      const domains = await loadDomains(true);
       if (!domains.length) {
         toast(t('networkError'), 'error');
         return;
@@ -1460,7 +1466,7 @@
     setupPwa();
     setupNetwork();
 
-    const domains = await loadDomains();
+    const domains = await loadDomains(true);
     const account = activeAccount() || state.accounts[0];
     const savedDomain = account ? (account.address.split('@').pop() || '').toLowerCase() : '';
     if (!state.accounts.length || (domains.length && !domains.includes(savedDomain))) {
