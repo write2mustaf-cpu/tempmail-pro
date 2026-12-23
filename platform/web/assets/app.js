@@ -2,8 +2,11 @@
   'use strict';
 
   const STORAGE_KEY = 'tempmailpro.web.v2';
-  const DOMAINS_KEY = 'tempmailpro.domains.v2';
+  const DOMAINS_KEY = 'tempmailpro.domains.v3';
+  const DOMAIN_RE = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
   const RETIRED_DOMAINS = new Set(['mail.tm', 'punkproof.com', 'deltajohnsons.com', 'telegmail.com', 'wireconnected.com', 'laafd.com', 'tidissajiiu.com', 'bltiwd.com', 'ozelgun.com']);
+  const FALLBACK_DOMAINS = ['guerrillamail.com', 'grr.la', 'sharklasers.com', 'guerrillamailblock.com', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamail.biz', 'guerrillamail.de', 'spam4.me', 'pokemail.net', 'guerrillamail.info'];
+  const DOMAINS_TTL = 10 * 60 * 1000;
   const MAX_ACCOUNTS = 5;
   const REFRESH_MS = 15000;
   const REQUEST_TIMEOUT = 15000;
@@ -153,6 +156,7 @@
     messages: [],
     token: null,
     domains: [],
+    domainStatus: {},
     filter: 'all',
     search: '',
     loading: false,
@@ -334,15 +338,66 @@
     }
   }
 
+  function normalizeDomain(value) {
+    const domain = String(value == null ? '' : value).trim().toLowerCase().replace(/\.$/, '');
+    if (!DOMAIN_RE.test(domain) || RETIRED_DOMAINS.has(domain)) return '';
+    return domain;
+  }
+
+  function uniqueDomains(values) {
+    const seen = new Set();
+    const result = [];
+    (values || []).forEach((value) => {
+      const domain = normalizeDomain(typeof value === 'string' ? value : value && value.domain);
+      if (domain && !seen.has(domain)) {
+        seen.add(domain);
+        result.push(domain);
+      }
+    });
+    return result;
+  }
+
   function readDomainCache() {
-    try {
-      const cached = JSON.parse(localStorage.getItem(DOMAINS_KEY) || '[]');
-      return Array.isArray(cached)
-        ? cached.filter((entry) => typeof entry === 'string' && entry && !RETIRED_DOMAINS.has(entry.toLowerCase()))
-        : [];
-    } catch (error) {
-      return [];
+    const empty = { domains: [], at: 0 };
+    for (const key of [DOMAINS_KEY, 'tempmailpro.domains.v2']) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const payload = JSON.parse(raw);
+        const list = Array.isArray(payload) ? payload : payload && Array.isArray(payload.domains) ? payload.domains : [];
+        const at = !Array.isArray(payload) && Number.isFinite(payload.at) ? payload.at : 0;
+        const domains = uniqueDomains(list);
+        if (domains.length) return { domains, at };
+      } catch (error) {
+        // try the next cache key; corrupt storage must never block the app
+      }
     }
+    return empty;
+  }
+
+  function writeDomainCache(domains) {
+    try {
+      localStorage.setItem(DOMAINS_KEY, JSON.stringify({ at: Date.now(), domains }));
+    } catch (error) {
+      // storage may be blocked; the in-memory list still works
+    }
+  }
+
+  function domainRank(record) {
+    if (!record) return 3;
+    if (record.healthy === true || record.status === 'healthy') return 0;
+    if (record.status === 'degraded') return 2;
+    if (record.status === 'unreachable' || record.isActive === false) return 3;
+    return 1;
+  }
+
+  function shuffle(values) {
+    const copy = values.slice();
+    for (let index = copy.length - 1; index > 0; index -= 1) {
+      const swap = Math.floor(Math.random() * (index + 1));
+      [copy[index], copy[swap]] = [copy[swap], copy[index]];
+    }
+    return copy;
   }
 
   /* -------------------------------------------------------------------- API */
@@ -417,18 +472,26 @@
   async function loadDomains(force = false) {
     const cached = readDomainCache();
     if (!force && state.domains.length) return state.domains;
-    if (cached.length) state.domains = cached;
+    if (cached.domains.length && (!state.domains.length || force)) state.domains = cached.domains;
     try {
-      const payload = await api('domains?page=1', { retries: 1 });
-      const domains = members(payload)
-        .map((entry) => (typeof entry === 'string' ? entry : entry && entry.domain))
-        .filter((domain) => domain && !RETIRED_DOMAINS.has(domain.toLowerCase()));
-      if (domains.length) {
-        state.domains = domains;
-        try { localStorage.setItem(DOMAINS_KEY, JSON.stringify(domains)); } catch (error) { /* ignore */ }
+      const query = force ? 'domains?page=1&refresh=1' : 'domains?page=1';
+      const payload = await api(query, { retries: 2 });
+      const records = members(payload)
+        .map((entry) => (typeof entry === 'string' ? { domain: entry } : entry || {}))
+        .map((entry) => ({ ...entry, domain: normalizeDomain(entry.domain) }))
+        .filter((entry) => entry.domain && entry.isActive !== false)
+        .sort((left, right) => domainRank(left) - domainRank(right));
+      if (records.length) {
+        state.domains = uniqueDomains(records);
+        state.domainStatus = Object.fromEntries(records.map((entry) => [entry.domain, domainRank(entry)]));
+        writeDomainCache(state.domains);
       }
     } catch (error) {
-      // the cached list (if any) keeps the custom-address form usable offline
+      // The cached list keeps the form usable; the fallback list guarantees a
+      // non-empty inventory even on a first visit while the API is down.
+    }
+    if (!state.domains.length) {
+      state.domains = uniqueDomains([...cached.domains, ...FALLBACK_DOMAINS]);
     }
     return state.domains;
   }
@@ -443,6 +506,13 @@
       out += alphabet[Math.floor(Math.random() * alphabet.length)];
     }
     return out;
+  }
+
+  function randomPassword() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%';
+    const bytes = new Uint8Array(24);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('');
   }
 
   async function ensureToken(account) {
@@ -465,51 +535,67 @@
       toast(t('maxAccounts'), 'error');
       return null;
     }
-    const domains = await loadDomains();
+    if (customName && !/^[a-zA-Z0-9._-]{3,24}$/.test(customName)) {
+      toast(t('invalidName'), 'error');
+      return null;
+    }
+    const domains = await loadDomains(true);
     if (!domains.length) {
       showError(t('networkError'));
       return null;
     }
-    const name = customName || randomName();
-    if (!/^[a-zA-Z0-9._-]{3,24}$/.test(name)) {
-      toast(t('invalidName'), 'error');
-      return null;
-    }
     const currentDomain = activeAccount()?.address.split('@').pop().toLowerCase() || '';
-    const freshDomains = domains.filter((domain) => domain.toLowerCase() !== currentDomain);
-    const pool = freshDomains.length ? freshDomains : domains;
-    const domain = customDomain || pool[Math.floor(Math.random() * pool.length)];
-    const address = `${name}@${domain}`.toLowerCase();
-    const password = `${randomName()}${randomName()}`;
+    const candidates = [];
+    const addCandidate = (value) => {
+      const domain = normalizeDomain(value);
+      if (domain && !candidates.includes(domain)) candidates.push(domain);
+    };
+    addCandidate(customDomain);
+    shuffle(domains.filter((domain) => domain !== currentDomain)).forEach(addCandidate);
+    shuffle(domains).forEach(addCandidate);
 
-    try {
-      const created = await api('accounts', { method: 'POST', retries: 0, body: { address, password } });
-      const session = await api('token', {
-        method: 'POST',
-        retries: 1,
-        body: { address: created.address || address, password }
-      });
-      const account = {
-        id: created.id || created.address || address,
-        address: created.address || address,
-        password,
-        token: session.token,
-        provider: created.provider || providerFromToken(session.token),
-        createdAt: Date.now(),
-        unread: 0
-      };
-      state.accounts = [account, ...state.accounts].slice(0, MAX_ACCOUNTS);
-      state.activeId = account.id;
-      store();
-      renderAccounts();
-      await activateAccount(account);
-      toast(t('created'));
-      return account;
-    } catch (error) {
-      showError(t('createFailed'));
-      toast(`${t('createFailed')} (${error.status || 'network'})`, 'error');
-      return null;
+    let lastError = null;
+    const attempts = Math.min(Math.max(candidates.length * 2, 1), 8);
+    for (let index = 0; index < attempts; index += 1) {
+      const domain = candidates[index % candidates.length];
+      const name = customName || randomName();
+      const address = `${name}@${domain}`.toLowerCase();
+      const password = randomPassword();
+      try {
+        const created = await api('accounts', { method: 'POST', retries: 0, body: { address, password } });
+        const session = await api('token', {
+          method: 'POST',
+          retries: 1,
+          body: { address: created.address || address, password }
+        });
+        const account = {
+          id: created.id || created.address || address,
+          address: created.address || address,
+          password,
+          token: session.token,
+          provider: created.provider || providerFromToken(session.token),
+          createdAt: Date.now(),
+          unread: 0
+        };
+        state.accounts = [account, ...state.accounts].slice(0, MAX_ACCOUNTS);
+        state.activeId = account.id;
+        store();
+        renderAccounts();
+        await activateAccount(account);
+        toast(t('created'));
+        return account;
+      } catch (error) {
+        lastError = error;
+        // A rejected domain should never block the whole creation flow: rotate
+        // to the next healthy domain. Rate limits and offline errors do not
+        // benefit from rotation.
+        if (error.status === 429 || error.status === 0) break;
+      }
     }
+    showError(t('createFailed'));
+    const status = lastError && lastError.status ? lastError.status : 'network';
+    toast(`${t('createFailed')} (${status})`, 'error');
+    return null;
   }
 
   async function activateAccount(account) {
@@ -1386,9 +1472,13 @@
     window.addEventListener('online', () => {
       $('netBanner').hidden = true;
       toast(t('backOnline'));
+      loadDomains(true).catch(() => {});
       refreshInbox();
       scheduleRefresh();
     });
+    window.setInterval(() => {
+      if (navigator.onLine) loadDomains(true).catch(() => {});
+    }, DOMAINS_TTL);
   }
 
   function setupPwa() {

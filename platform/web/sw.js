@@ -1,5 +1,5 @@
 /* Offline shell for the public site. Mail and API responses are never cached. */
-const CACHE = 'tempmailpro-shell-v1';
+const CACHE = 'tempmailpro-shell-v2';
 const SHELL = [
   './',
   './index.html',

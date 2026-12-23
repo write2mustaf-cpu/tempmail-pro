@@ -53,7 +53,7 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `GET` | `/api/v1/platform` | versions, URLs, container state |
 | `GET`/`POST` | `/api/v1/site` | read / set the website origin (custom domain) without changing the API or APK |
 | `GET` | `/api/v1/deployments` | latest per target + history |
-| `POST` | `/api/v1/deployments/{web\|android\|backend}` | start a deployment (`{"version": "1.9.8"}` optional) |
+| `POST` | `/api/v1/deployments/{web\|android\|backend}` | start a deployment (`{"version": "1.9.9"}` optional) |
 | `POST` | `/api/v1/deployments` | deploy all three targets |
 | `GET` | `/api/v1/deployments/{id}` | one record |
 | `GET` | `/api/v1/deployments/{id}/logs` | plain-text build log |

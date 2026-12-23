@@ -16,15 +16,17 @@ from typing import Any
 
 import httpx
 
-from . import config, db
+from . import config, db, domains as domain_service
 
 GUERRILLA_API = "https://api.guerrillamail.com/ajax.php"
 GUERRILLA_PREFIX = "guerrilla:"
 # the Guerrilla API issues only this domain, whatever the caller asks for
-GUERRILLA_DOMAINS = list(config.MAIL_FALLBACK_DOMAINS)
+GUERRILLA_DOMAINS = domain_service.normalize_all(config.MAIL_FALLBACK_DOMAINS)
 AGENT = "TempMailPro/1.9.3 (web)"
 
-_domain_cache: dict[str, Any] = {"at": 0.0, "domains": [], "error": None}
+# `primary` is the last good Mail.tm answer. A transient upstream failure must
+# never erase domains that worked a minute ago.
+_domain_cache: dict[str, Any] = {"at": 0.0, "primary": [], "error": None, "stale": False}
 _CACHE_SECONDS = 300
 _EMPTY_CACHE_SECONDS = 60
 
@@ -77,9 +79,9 @@ async def guerrilla(params: dict[str, Any]) -> Any:
 
 async def mailtm_domains(force: bool = False) -> list[str]:
     now = time.time()
-    ttl = _CACHE_SECONDS if _domain_cache["domains"] else _EMPTY_CACHE_SECONDS
+    ttl = _CACHE_SECONDS if _domain_cache["primary"] else _EMPTY_CACHE_SECONDS
     if not force and _domain_cache["at"] and now - _domain_cache["at"] < ttl:
-        return list(_domain_cache["domains"])
+        return list(_domain_cache["primary"])
     try:
         async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
             response = await client.get(
@@ -90,34 +92,68 @@ async def mailtm_domains(force: bool = False) -> list[str]:
         response.raise_for_status()
         payload = response.json()
         entries = payload if isinstance(payload, list) else payload.get("hydra:member", [])
-        domains = [
+        fetched = domain_service.normalize_all(
             entry.get("domain")
             for entry in entries
             if isinstance(entry, dict) and entry.get("isActive", True) and entry.get("domain")
-        ]
+        )
         error = None
     except (httpx.HTTPError, ValueError) as exc:
-        domains = []
+        fetched = []
         error = str(exc)[:200]
-    domains = sorted({*config.MAILTM_DOMAINS, *domains})
+    if fetched:
+        _domain_cache["primary"] = fetched
+        _domain_cache["stale"] = False
+    elif error:
+        # Keep the last good answer; only mark it stale so callers can surface it.
+        _domain_cache["stale"] = bool(_domain_cache["primary"])
+    else:
+        _domain_cache["primary"] = []
+        _domain_cache["stale"] = False
     _domain_cache["at"] = now
-    _domain_cache["domains"] = domains
     _domain_cache["error"] = error
-    return domains
+    return list(_domain_cache["primary"])
+
+
+async def domain_inventory(force: bool = False) -> dict[str, Any]:
+    """One de-duplicated, health-ranked inventory for every client."""
+    primary = await mailtm_domains(force=force)
+    configured = domain_service.normalize_all(config.MAILTM_DOMAINS)
+    primary_domains = domain_service.normalize_all([*primary, *configured])
+    candidates = domain_service.normalize_all([*primary_domains, *GUERRILLA_DOMAINS])
+    await domain_service.check(candidates, force=force)
+    sources = {domain: ("mail.tm" if domain in primary_domains else "guerrilla") for domain in candidates}
+    records = domain_service.records(candidates, sources)
+    checked_at = time.time()
+    return {
+        "domains": [record["domain"] for record in records],
+        "records": records,
+        "primary": primary_domains,
+        "fallback": GUERRILLA_DOMAINS,
+        "health": domain_service.summary(candidates),
+        "error": _domain_cache["error"],
+        "stale": bool(_domain_cache["stale"]),
+        "checkedAt": _iso(checked_at),
+    }
 
 
 async def provider_status(force: bool = False) -> dict[str, Any]:
-    primary = await mailtm_domains(force=force)
+    inventory = await domain_inventory(force=force)
     return {
-        "activeProvider": "mail.tm" if primary else "guerrilla",
-        "domains": primary or GUERRILLA_DOMAINS,
+        "activeProvider": "mail.tm" if inventory["primary"] else "guerrilla",
+        "domains": inventory["domains"],
+        "domainRecords": inventory["records"],
+        "health": inventory["health"],
+        "checkedAt": inventory["checkedAt"],
+        "stale": inventory["stale"],
         "primary": {
             "base": config.MAIL_API_BASE,
-            "domains": primary,
-            "active": bool(primary),
-            "error": _domain_cache["error"],
+            "domains": inventory["primary"],
+            "active": bool(inventory["primary"]),
+            "error": inventory["error"],
             "checkedAt": _iso(_domain_cache["at"]),
             "configuredDomains": config.MAILTM_DOMAINS,
+            "stale": inventory["stale"],
         },
         "fallback": {"provider": "guerrilla", "domains": GUERRILLA_DOMAINS},
         "capabilities": [
@@ -127,8 +163,19 @@ async def provider_status(force: bool = False) -> dict[str, Any]:
     }
 
 
+async def domain_health(force: bool = False) -> dict[str, Any]:
+    inventory = await domain_inventory(force=force)
+    return {
+        "activeProvider": "mail.tm" if inventory["primary"] else "guerrilla",
+        "domains": inventory["records"],
+        "summary": inventory["health"],
+        "checkedAt": inventory["checkedAt"],
+        "stale": inventory["stale"],
+    }
+
+
 async def available_domains() -> list[str]:
-    return await mailtm_domains() or GUERRILLA_DOMAINS
+    return (await domain_inventory())["domains"]
 
 
 async def _guerrilla_account(address: str) -> dict[str, str]:

@@ -712,9 +712,9 @@ class MainActivity : AppCompatActivity() {
         addressView.text = prefs.address
         val saved = prefs.address.orEmpty()
         io.execute {
-            val domains = runCatching { Api.domains() }.getOrNull()
+            val domains = runCatching { DomainStore.refresh(prefs) }.getOrElse { DomainStore.live(prefs) }
             val savedDomain = saved.substringAfterLast('@', "").lowercase()
-            if (domains != null && domains.isNotEmpty() && savedDomain !in domains) {
+            if (domains.isNotEmpty() && savedDomain !in domains) {
                 ui { createAccount(forceNew = true) }
             } else {
                 ui { loadMessages(silent = false) }
@@ -735,30 +735,36 @@ class MainActivity : AppCompatActivity() {
                 if (forceNew && previousId != null && previousToken != null) {
                     runCatching { Api.deleteAccount(previousToken, previousId) }
                 }
-                val domains = Api.domains()
+                val domains = runCatching { DomainStore.refresh(prefs) }.getOrElse { DomainStore.live(prefs) }
                 if (domains.isEmpty()) throw IllegalStateException(getString(R.string.no_domains))
-                val chosenDomain =
-                    preferredDomain?.takeIf { domains.contains(it) }
-                        ?: prefs.domain?.takeIf { !forceNew && domains.contains(it) }
-                        ?: domains.filter { it != prefs.domain }.ifEmpty { domains }.random()
+                val candidates = DomainStore.candidates(domains, preferredDomain, prefs.domain, forceNew)
+                if (candidates.isEmpty()) throw IllegalStateException(getString(R.string.no_domains))
 
                 var address = ""
                 var password = ""
                 var accountId = ""
+                var chosenDomain = ""
                 var failure: Throwable? = null
-                for (attempt in 0 until 4) {
-                    address = randomLocalPart() + "@" + chosenDomain
-                    password = randomPassword()
-                    try {
-                        accountId = Api.createAccount(address, password)
-                        failure = null
-                        break
-                    } catch (e: ApiException) {
-                        failure = e
-                        if (e.status != 422) throw e
+                var success = false
+                for (domain in candidates.take(6)) {
+                    for (attempt in 0 until 2) {
+                        address = randomLocalPart() + "@" + domain
+                        password = randomPassword()
+                        try {
+                            accountId = Api.createAccount(address, password)
+                            chosenDomain = domain
+                            success = true
+                            failure = null
+                            break
+                        } catch (e: ApiException) {
+                            failure = e
+                            if (e.status == 429 || e.status == 0) throw e
+                            if (e.status != 422 && e.status != 409) throw e
+                        }
                     }
+                    if (success) break
                 }
-                failure?.let { throw it }
+                if (!success) throw failure ?: IllegalStateException(getString(R.string.create_failed))
 
                 val token = Api.login(address, password)
                 prefs.saveAccount(address, password, accountId, token, chosenDomain)
@@ -996,7 +1002,7 @@ class MainActivity : AppCompatActivity() {
     private fun chooseDomain() {
         io.execute {
             try {
-                val domains = Api.domains()
+                val domains = runCatching { DomainStore.refresh(prefs) }.getOrElse { DomainStore.live(prefs) }
                 ui {
                     if (domains.isEmpty()) {
                         snackbar(getString(R.string.no_domains))
