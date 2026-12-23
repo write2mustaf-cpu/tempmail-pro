@@ -13,7 +13,7 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
-  const state = { platform: null, deployments: null, site: null, mail: null, activeLog: null, pollTimer: null };
+  const state = { platform: null, deployments: null, site: null, mail: null, customMail: null, customMailSecret: '', activeLog: null, pollTimer: null };
 
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -93,6 +93,8 @@
     badge.textContent = primary.active ? `Mail.tm · ${count}` : `${count} نطاقًا فعّالًا`;
     if (primary.active) {
       $('#mailSummary').textContent = `Mail.tm يعلن ${primary.domains.length} نطاقًا نشطًا، والبريد يعمل عبره.`;
+    } else if (provider === 'custom') {
+      $('#mailSummary').textContent = 'البريد يعمل عبر نطاقك المخصص. المواقع تراه نطاقًا حقيقيًا، وتظهر رسائله في الموقع والتطبيق.';
     } else {
       $('#mailSummary').textContent = 'النطاقات تعمل الآن عبر مزوّد متوافق مع Mail.tm. لا يعلن Mail.tm نطاقًا حاليًا، وتتم العودة إليه تلقائيًا عند توفره.';
     }
@@ -101,6 +103,64 @@
       primary.error ? `ملاحظة Mail.tm: ${primary.error}` : '',
       `آخر فحص: ${formatTime(primary.checkedAt)}`
     ].filter(Boolean).join(' · ');
+  }
+
+  function workerCode(data, secret) {
+    const endpoint = data.inboundUrl || `${location.origin}/api/v1/inbound`;
+    return [
+      'export default {',
+      '  async email(message, env, ctx) {',
+      '    const raw = await new Response(message.raw).arrayBuffer();',
+      '    const response = await fetch(env.INBOUND_URL || ' + JSON.stringify(endpoint) + ', {',
+      "      method: 'POST',",
+      '      headers: {',
+      '        Authorization: `Bearer ${env.INBOUND_SECRET || ' + JSON.stringify(secret || '<SECRET>') + '}`,',
+      "        'Content-Type': 'message/rfc822',",
+      '      },',
+      '      body: raw,',
+      '    });',
+      "    if (!response.ok) message.setReject('TempMail Pro rejected the message');",
+      '  },',
+      '};',
+    ].join('\n');
+  }
+
+  function renderCustomMail(data) {
+    if (!data) return;
+    const badge = $('#customMailState');
+    const configured = Boolean(data.configured);
+    badge.className = `status ${configured ? 'success' : 'idle'}`;
+    badge.textContent = configured ? `${data.domains.length} نطاق مخصص` : 'غير مهيأ';
+    const domains = $('#customDomains');
+    if (!domains.dataset.touched) domains.value = (data.domains || []).join(', ');
+    if (data.secret) state.customMailSecret = data.secret;
+    const secret = data.secret || state.customMailSecret || '';
+    const secretInput = $('#inboundSecret');
+    if (secret && !secretInput.dataset.touched) secretInput.value = secret;
+    $('#inboundUrl').textContent = `Webhook: ${data.inboundUrl || ''}`;
+    $('#customMailStatus').textContent = configured
+      ? (data.secretConfigured || secret ? 'النطاق والسر محفوظان. وجّه MX عبر Cloudflare Email Routing إلى الـ Worker.' : 'أضف سر الـ Webhook ثم انسخ كود الـ Worker.')
+      : 'أضف نطاقًا تملكه أولًا. لن يعمل الاستقبال قبل ربط MX وCloudflare.';
+    $('#customMailSecret').textContent = secret
+      ? `السر الحالي: ${secret} — احفظه في Worker ولا تشاركه.`
+      : (data.secretConfigured ? 'السر محفوظ في الخادم ولن يُعرض مرة أخرى. يمكنك توليد سر جديد.' : '');
+    $('#workerSnippet').value = workerCode(data, secret);
+  }
+
+  async function saveCustomMail(extra = {}) {
+    const domains = $('#customDomains').value.split(/[,\s]+/).filter(Boolean);
+    const secret = $('#inboundSecret').value.trim();
+    const body = { domains, ...extra };
+    if (secret && !extra.generateSecret) body.secret = secret;
+    try {
+      const data = await api('/mail/custom', { method: 'POST', body: JSON.stringify(body) });
+      state.customMail = data;
+      renderCustomMail(data);
+      toast(extra.generateSecret ? 'تم توليد سر جديد — انسخه الآن' : 'حُفظت إعدادات النطاق المخصص');
+      await load();
+    } catch (error) {
+      toast(`تعذّر حفظ إعدادات البريد المخصص: ${error.message}`, 'error');
+    }
   }
 
   function renderSite(site) {
@@ -215,19 +275,22 @@
 
   async function load() {
     try {
-      const [platform, deployments, site, mail] = await Promise.all([
+      const [platform, deployments, site, mail, customMail] = await Promise.all([
         api('/platform'),
         api('/deployments'),
         api('/site'),
-        api('/mail/status')
+        api('/mail/status'),
+        api('/mail/custom')
       ]);
       state.platform = platform;
       state.deployments = deployments;
       state.site = site;
       state.mail = mail;
+      state.customMail = customMail;
       renderLinks(platform);
       renderSite(site);
       renderMail(mail);
+      renderCustomMail(customMail);
       renderTargets(deployments);
       renderHistory(deployments);
       const active = (deployments.history || []).some((record) => record.status === 'running' || record.status === 'queued');
@@ -348,6 +411,11 @@
       $('#siteOrigin').dataset.touched = '';
       saveSite('');
     });
+
+    $('#customDomains').addEventListener('input', () => { $('#customDomains').dataset.touched = '1'; });
+    $('#inboundSecret').addEventListener('input', () => { $('#inboundSecret').dataset.touched = '1'; });
+    $('#saveCustomMail').addEventListener('click', () => saveCustomMail());
+    $('#generateInboundSecret').addEventListener('click', () => saveCustomMail({ generateSecret: true }));
 
     $('#saveEnv').addEventListener('click', async () => {
       let env;

@@ -53,7 +53,7 @@
       imported: 'تم استيراد النسخة', importFailed: 'ملف النسخة غير صالح', shareFailed: 'تعذّرت المشاركة',
       all: 'الكل', code: 'رمز', security: 'أمان', billing: 'فواتير', social: 'تواصل', promo: 'عروض', other: 'أخرى',
       justNow: 'الآن', minutesAgo: 'د', hoursAgo: 'س', daysAgo: 'ي',
-      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm'
+      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm', providerCustom: 'نطاقك المخصص'
     },
     en: {
       brand: 'TempMail Pro', brandSub: 'Web edition', skip: 'Skip to inbox',
@@ -95,7 +95,7 @@
       imported: 'Backup imported', importFailed: 'Invalid backup file', shareFailed: 'Sharing failed',
       all: 'All', code: 'Code', security: 'Security', billing: 'Billing', social: 'Social', promo: 'Offers', other: 'Other',
       justNow: 'now', minutesAgo: 'm', hoursAgo: 'h', daysAgo: 'd',
-      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm'
+      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm', providerCustom: 'نطاقك المخصص'
     },
     ru: {
       brand: 'TempMail Pro', brandSub: 'Веб-версия', skip: 'Перейти к входящим',
@@ -137,7 +137,7 @@
       imported: 'Копия импортирована', importFailed: 'Неверный файл копии', shareFailed: 'Не удалось поделиться',
       all: 'Все', code: 'Код', security: 'Безопасность', billing: 'Счета', social: 'Соцсети', promo: 'Предложения', other: 'Другое',
       justNow: 'сейчас', minutesAgo: 'м', hoursAgo: 'ч', daysAgo: 'д',
-      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm'
+      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm', providerCustom: 'نطاقك المخصص'
     }
   };
 
@@ -286,12 +286,15 @@
 
   function providerFromToken(token, fallback) {
     if (token && token.startsWith('guerrilla:')) return 'guerrilla';
+    if (token && token.startsWith('custom:')) return 'custom';
     return fallback || 'guerrilla';
   }
 
   function providerName(account) {
     const provider = account ? providerFromToken(account.token, account.provider) : 'guerrilla';
-    return provider === 'guerrilla' ? t('providerGuerrilla') : t('providerMailtm');
+    if (provider === 'guerrilla') return t('providerGuerrilla');
+    if (provider === 'custom') return t('providerCustom');
+    return t('providerMailtm');
   }
 
   function addressSizeClass(length) {

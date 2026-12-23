@@ -73,6 +73,26 @@
     <p class="fine" id="mailDetails" dir="auto"></p>
   </section>
 
+  <section class="panel">
+    <div class="panel-head">
+      <h2>بريد النطاق المخصص</h2>
+      <span class="status idle" id="customMailState">غير مهيأ</span>
+    </div>
+    <p class="muted">المواقع ترفض النطاقات المؤقتة. أضف نطاقًا تملكه، ثم وجّه بريده إلى الـ Webhook عبر Cloudflare Email Routing. ستظهر عناوين هذا النطاق في الموقع والتطبيق مثل أي نطاق آخر.</p>
+    <div class="controls">
+      <input class="version" id="customDomains" type="text" dir="ltr" placeholder="mail.example.com, example.org" spellcheck="false" autocomplete="off">
+      <button class="filled" id="saveCustomMail" type="button">حفظ النطاقات</button>
+      <button class="ghost" id="generateInboundSecret" type="button">توليد سر الـ Webhook</button>
+    </div>
+    <div class="controls">
+      <input class="version" id="inboundSecret" type="password" dir="ltr" placeholder="ألصق سر الـ Webhook أو ولّده" spellcheck="false" autocomplete="new-password">
+    </div>
+    <p class="fine" id="customMailStatus"></p>
+    <p class="fine" dir="ltr" id="inboundUrl"></p>
+    <p class="fine" id="customMailSecret"></p>
+    <textarea id="workerSnippet" spellcheck="false" dir="ltr" rows="10" readonly aria-label="Cloudflare Worker code"></textarea>
+  </section>
+
   <section class="grid" id="targets">
     <article class="target" data-target="web">
       <header>

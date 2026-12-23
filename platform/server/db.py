@@ -36,7 +36,23 @@ CREATE TABLE IF NOT EXISTS settings (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS custom_messages (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    uid          TEXT    NOT NULL UNIQUE,
+    recipient    TEXT    NOT NULL,
+    sender       TEXT    NOT NULL,
+    subject      TEXT    NOT NULL,
+    intro        TEXT    NOT NULL,
+    body_text    TEXT    NOT NULL,
+    body_html    TEXT    NOT NULL,
+    raw_b64      TEXT    NOT NULL,
+    attachments  TEXT    NOT NULL,
+    size_bytes   INTEGER NOT NULL,
+    seen         INTEGER NOT NULL DEFAULT 0,
+    created_at   TEXT    NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_deployments_target ON deployments(target, id DESC);
+CREATE INDEX IF NOT EXISTS idx_custom_messages_recipient ON custom_messages(recipient, id DESC);
 """
 
 
@@ -179,4 +195,81 @@ def set_setting(key: str, value: str) -> None:
             " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (key, value),
         )
+        conn.commit()
+
+
+def _delete_expired_custom_messages(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        "DELETE FROM custom_messages WHERE datetime(created_at) < datetime('now', ?)",
+        (f"-{max(1, config.CUSTOM_MAIL_TTL_HOURS)} hours",),
+    )
+
+
+def save_custom_message(record: dict[str, Any]) -> bool:
+    """Insert one inbound message; a duplicate Message-ID is a no-op."""
+    conn = connect()
+    with _lock:
+        _delete_expired_custom_messages(conn)
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO custom_messages"
+            " (uid, recipient, sender, subject, intro, body_text, body_html, raw_b64,"
+            "  attachments, size_bytes, seen, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)",
+            (
+                record["uid"], record["recipient"], record["sender"], record["subject"],
+                record["intro"], record["text"], record["html"], record["raw_b64"],
+                record["attachments"], record["size_bytes"], record["created_at"],
+            ),
+        )
+        conn.commit()
+        return cur.rowcount > 0
+
+
+def list_custom_messages(recipient: str, limit: int = 20) -> list[dict[str, Any]]:
+    conn = connect()
+    with _lock:
+        _delete_expired_custom_messages(conn)
+        rows = conn.execute(
+            "SELECT id, recipient, sender, subject, intro, attachments, size_bytes, seen, created_at"
+            " FROM custom_messages WHERE recipient = ? ORDER BY id DESC LIMIT ?",
+            (recipient, max(1, min(limit, 100))),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+
+def get_custom_message(recipient: str, message_id: int) -> dict[str, Any] | None:
+    conn = connect()
+    with _lock:
+        return _row(
+            conn.execute(
+                "SELECT * FROM custom_messages WHERE recipient = ? AND id = ?",
+                (recipient, message_id),
+            ).fetchone()
+        )
+
+
+def mark_custom_message_seen(recipient: str, message_id: int) -> None:
+    conn = connect()
+    with _lock:
+        conn.execute(
+            "UPDATE custom_messages SET seen = 1 WHERE recipient = ? AND id = ?",
+            (recipient, message_id),
+        )
+        conn.commit()
+
+
+def delete_custom_message(recipient: str, message_id: int) -> None:
+    conn = connect()
+    with _lock:
+        conn.execute(
+            "DELETE FROM custom_messages WHERE recipient = ? AND id = ?",
+            (recipient, message_id),
+        )
+        conn.commit()
+
+
+def delete_custom_messages(recipient: str) -> None:
+    conn = connect()
+    with _lock:
+        conn.execute("DELETE FROM custom_messages WHERE recipient = ?", (recipient,))
         conn.commit()

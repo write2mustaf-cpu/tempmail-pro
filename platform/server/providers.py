@@ -7,8 +7,10 @@ API, keep working.
 """
 from __future__ import annotations
 
+import base64
 import json
 import re
+import secrets
 import time
 import urllib.parse
 from datetime import datetime, timezone
@@ -20,9 +22,16 @@ from . import config, db, domains as domain_service
 
 GUERRILLA_API = "https://api.guerrillamail.com/ajax.php"
 GUERRILLA_PREFIX = "guerrilla:"
+CUSTOM_PREFIX = "custom:"
 # the Guerrilla API issues only this domain, whatever the caller asks for
 GUERRILLA_DOMAINS = domain_service.normalize_all(config.MAIL_FALLBACK_DOMAINS)
 AGENT = "TempMailPro/1.9.3 (web)"
+CUSTOM_LOCAL_RE = re.compile(r"^[A-Za-z0-9._+-]{1,64}$")
+
+
+class MailNotFound(Exception):
+    """A message id that does not belong to the authenticated mailbox."""
+
 
 # `primary` is the last good Mail.tm answer. A transient upstream failure must
 # never erase domains that worked a minute ago.
@@ -63,7 +72,35 @@ def token_secret(authorization: str | None) -> str | None:
     if not authorization or not authorization.lower().startswith("bearer "):
         return None
     token = authorization[7:].strip()
-    return token[len(GUERRILLA_PREFIX):] if token.startswith(GUERRILLA_PREFIX) else None
+    if token.startswith(GUERRILLA_PREFIX):
+        return token[len(GUERRILLA_PREFIX):]
+    if token.startswith(CUSTOM_PREFIX):
+        return token
+    return None
+
+
+def custom_domains() -> list[str]:
+    return domain_service.normalize_all(config.custom_mail_domains())
+
+
+def _custom_address(address: str) -> str | None:
+    clean = (address or "").strip().lower()
+    if clean.count("@") != 1:
+        return None
+    local, domain = clean.split("@", 1)
+    if not CUSTOM_LOCAL_RE.fullmatch(local) or domain not in custom_domains():
+        return None
+    return f"{local}@{domain}"
+
+
+def _custom_token(secret: str) -> str:
+    return f"{CUSTOM_PREFIX}{secret}"
+
+
+def _custom_session(sid: str) -> dict[str, Any] | None:
+    if not sid.startswith(CUSTOM_PREFIX):
+        return None
+    return db.find_mail_session_by_secret(sid)
 
 
 async def guerrilla(params: dict[str, Any]) -> Any:
@@ -119,16 +156,25 @@ async def domain_inventory(force: bool = False) -> dict[str, Any]:
     """One de-duplicated, health-ranked inventory for every client."""
     primary = await mailtm_domains(force=force)
     configured = domain_service.normalize_all(config.MAILTM_DOMAINS)
+    custom = custom_domains()
     primary_domains = domain_service.normalize_all([*primary, *configured])
-    candidates = domain_service.normalize_all([*primary_domains, *GUERRILLA_DOMAINS])
+    candidates = domain_service.normalize_all([*custom, *primary_domains, *GUERRILLA_DOMAINS])
     await domain_service.check(candidates, force=force)
-    sources = {domain: ("mail.tm" if domain in primary_domains else "guerrilla") for domain in candidates}
+    sources = {}
+    for domain in candidates:
+        if domain in custom:
+            sources[domain] = "custom"
+        elif domain in primary_domains:
+            sources[domain] = "mail.tm"
+        else:
+            sources[domain] = "guerrilla"
     records = domain_service.records(candidates, sources)
     checked_at = time.time()
     return {
         "domains": [record["domain"] for record in records],
         "records": records,
         "primary": primary_domains,
+        "custom": custom,
         "fallback": GUERRILLA_DOMAINS,
         "health": domain_service.summary(candidates),
         "error": _domain_cache["error"],
@@ -139,8 +185,14 @@ async def domain_inventory(force: bool = False) -> dict[str, Any]:
 
 async def provider_status(force: bool = False) -> dict[str, Any]:
     inventory = await domain_inventory(force=force)
+    if inventory["primary"]:
+        active_provider = "mail.tm"
+    elif inventory["custom"]:
+        active_provider = "custom"
+    else:
+        active_provider = "guerrilla"
     return {
-        "activeProvider": "mail.tm" if inventory["primary"] else "guerrilla",
+        "activeProvider": active_provider,
         "domains": inventory["domains"],
         "domainRecords": inventory["records"],
         "health": inventory["health"],
@@ -155,10 +207,15 @@ async def provider_status(force: bool = False) -> dict[str, Any]:
             "configuredDomains": config.MAILTM_DOMAINS,
             "stale": inventory["stale"],
         },
+        "custom": {
+            "domains": inventory["custom"],
+            "configured": bool(inventory["custom"]),
+            "inboundUrl": f"{config.PUBLIC_BASE_URL}/api/v1/inbound",
+        },
         "fallback": {"provider": "guerrilla", "domains": GUERRILLA_DOMAINS},
         "capabilities": [
             "domains", "accounts", "token", "messages", "message-detail",
-            "message-delete", "message-seen", "attachments", "otp",
+            "message-delete", "message-seen", "attachments", "otp", "custom-domains",
         ],
     }
 
@@ -203,7 +260,21 @@ async def _guerrilla_account(address: str) -> dict[str, str]:
     return {"id": visible, "address": visible, "sid": sid}
 
 
+def _new_custom_session(address: str) -> str:
+    secret = _custom_token(secrets.token_urlsafe(24))
+    db.save_mail_session(address, "custom", secret)
+    return secret
+
+
+async def _create_custom_account(address: str) -> dict[str, Any]:
+    _new_custom_session(address)
+    return {"id": address, "address": address, "provider": "custom"}
+
+
 async def create_account(address: str, password: str) -> dict[str, Any]:
+    custom = _custom_address(address)
+    if custom:
+        return await _create_custom_account(custom)
     domain = address.split("@")[-1].lower()
     domains = await mailtm_domains()
     if domains and domain in domains:
@@ -222,6 +293,11 @@ async def create_account(address: str, password: str) -> dict[str, Any]:
 
 
 async def issue_token(address: str, password: str) -> dict[str, Any]:
+    custom = _custom_address(address)
+    if custom:
+        session = db.get_mail_session(custom)
+        token = session["secret"] if session and session["provider"] == "custom" else _new_custom_session(custom)
+        return {"id": custom, "token": token}
     session = db.get_mail_session(address)
     if session and session["provider"] == "guerrilla":
         return {"id": address, "token": token_for(session["secret"])}
@@ -281,7 +357,54 @@ def _summary(entry: dict[str, Any], address: str) -> dict[str, Any]:
     }
 
 
+def _custom_row(sid: str, message_id: str) -> tuple[dict[str, Any], str]:
+    session = _custom_session(sid)
+    if not session:
+        raise MailNotFound("unknown mailbox")
+    try:
+        numeric_id = int(message_id)
+    except (TypeError, ValueError) as exc:
+        raise MailNotFound("invalid message id") from exc
+    row = db.get_custom_message(session["address"], numeric_id)
+    if row is None:
+        raise MailNotFound("message not found")
+    return row, session["address"]
+
+
+def _custom_attachments(row: dict[str, Any]) -> list[dict[str, Any]]:
+    try:
+        return json.loads(row.get("attachments") or "[]")
+    except (TypeError, ValueError):
+        return []
+
+
+async def _custom_list(sid: str) -> list[dict[str, Any]]:
+    session = _custom_session(sid)
+    if not session:
+        raise MailNotFound("unknown mailbox")
+    address = session["address"]
+    result = []
+    for row in db.list_custom_messages(address):
+        attachments = _custom_attachments(row)
+        result.append(
+            {
+                "id": str(row["id"]),
+                "from": _sender(row["sender"]),
+                "to": [{"address": address}],
+                "subject": row["subject"] or "(no subject)",
+                "intro": row["intro"] or "",
+                "seen": bool(row["seen"]),
+                "hasAttachments": bool(attachments),
+                "size": row["size_bytes"],
+                "createdAt": row["created_at"],
+            }
+        )
+    return result
+
+
 async def list_messages(sid: str) -> list[dict[str, Any]]:
+    if sid.startswith(CUSTOM_PREFIX):
+        return await _custom_list(sid)
     payload = await guerrilla({"f": "get_email_list", "offset": 0, "limit": 20, "sid_token": sid})
     session = db.find_mail_session_by_secret(sid)
     address = session["address"] if session else ""
@@ -290,6 +413,35 @@ async def list_messages(sid: str) -> list[dict[str, Any]]:
 
 
 async def message_detail(sid: str, message_id: str) -> dict[str, Any]:
+    if sid.startswith(CUSTOM_PREFIX):
+        row, address = _custom_row(sid, message_id)
+        db.mark_custom_message_seen(address, int(row["id"]))
+        attachments = _custom_attachments(row)
+        return {
+            "id": str(row["id"]),
+            "from": _sender(row["sender"]),
+            "to": [{"address": address}],
+            "subject": row["subject"] or "(no subject)",
+            "createdAt": row["created_at"],
+            "html": [row["body_html"]] if row["body_html"] else [],
+            "text": row["body_text"],
+            "otp": extract_otp(f"{row['subject']} {row['body_text']}"),
+            "hasAttachments": bool(attachments),
+            "attachments": [
+                {
+                    "id": f"{row['id']}:{index}",
+                    "filename": item.get("filename") or "attachment",
+                    "size": item.get("size") or 0,
+                    "contentType": item.get("contentType"),
+                    "downloadUrl": (
+                        f"{config.PUBLIC_BASE_URL}/api/v1/attachment?url="
+                        + urllib.parse.quote(f"{CUSTOM_PREFIX}{row['id']}:{index}", safe="")
+                    ),
+                }
+                for index, item in enumerate(attachments)
+                if isinstance(item, dict)
+            ],
+        }
     payload = await guerrilla({"f": "fetch_email", "email_id": message_id, "sid_token": sid})
     session = db.find_mail_session_by_secret(sid)
     address = session["address"] if session else ""
@@ -336,13 +488,40 @@ async def message_detail(sid: str, message_id: str) -> dict[str, Any]:
     }
 
 
+async def mark_seen(sid: str, message_id: str) -> None:
+    if sid.startswith(CUSTOM_PREFIX):
+        row, address = _custom_row(sid, message_id)
+        db.mark_custom_message_seen(address, int(row["id"]))
+
+
 async def delete_message(sid: str, message_id: str) -> None:
+    if sid.startswith(CUSTOM_PREFIX):
+        row, address = _custom_row(sid, message_id)
+        db.delete_custom_message(address, int(row["id"]))
+        return
     await guerrilla({"f": "del_email", "sid_token": sid, "email_ids[]": message_id})
 
 
 async def forget(sid: str) -> None:
+    if sid.startswith(CUSTOM_PREFIX):
+        session = _custom_session(sid)
+        if session:
+            db.delete_custom_messages(session["address"])
+        db.delete_mail_session_by_secret(sid)
+        return
     await guerrilla({"f": "forget_me", "sid_token": sid})
     db.delete_mail_session_by_secret(sid)
+
+
+def custom_attachment(sid: str, attachment_id: str) -> tuple[bytes, str]:
+    row, _ = _custom_row(sid, attachment_id.partition(":")[0])
+    try:
+        index = int(attachment_id.partition(":")[2])
+        item = _custom_attachments(row)[index]
+        content = base64.b64decode(item["contentB64"])
+    except (ValueError, IndexError, KeyError, TypeError) as exc:
+        raise MailNotFound("attachment not found") from exc
+    return content, item.get("contentType") or "application/octet-stream"
 
 
 async def attachment(sid: str, attachment_id: str) -> tuple[bytes, str]:

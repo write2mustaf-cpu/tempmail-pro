@@ -44,6 +44,10 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `MAIL_FALLBACK_DOMAINS` | 11 verified Guerrilla aliases | comma-separated receiving domains exposed when the primary provider has no active domain |
 | `MAIL_FALLBACK_DOMAIN` | first of `MAIL_FALLBACK_DOMAINS` | legacy single-domain override, still supported |
 | `MAILTM_DOMAINS` | empty | optional comma-separated Mail.tm domains for when `/domains` is temporarily empty but a known domain is still accepted |
+| `CUSTOM_MAIL_DOMAINS` | empty | comma-separated domains you own and route to the inbound webhook; the dashboard setting overrides this |
+| `INBOUND_SECRET` | empty | bearer secret for `/api/v1/inbound`; the dashboard can generate and store it instead |
+| `INBOUND_MAX_BYTES` | `10485760` | maximum raw MIME size accepted by the webhook |
+| `CUSTOM_MAIL_TTL_HOURS` | `72` | custom-domain messages older than this are deleted on the next read/write |
 | `PLATFORM_STATE_DIR` | `platform/state` | artifacts, logs, SQLite file |
 
 ## API
@@ -63,7 +67,9 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `GET` | `/api/v1/app/config` | config handed to web and app builds |
 | `GET` | `/api/v1/releases/latest` | release manifest |
 | `GET` | `/api/v1/qr?data=...` | QR SVG generated locally |
-| `GET` | `/api/v1/mail/status` | active provider, Mail.tm domains, fallback and capabilities |
+| `GET` | `/api/v1/mail/status` | active provider, Mail.tm/custom domains, fallback and capabilities |
+| `GET`/`POST` | `/api/v1/mail/custom` | read / set owned mail domains and the inbound secret |
+| `POST` | `/api/v1/inbound` | raw MIME webhook for Cloudflare Email Routing (bearer secret) |
 | `*` | `/api/v1/mail/{path}` | shared mail API (mail.tm shape) |
 
 Interactive schema: `/docs`.
@@ -79,6 +85,18 @@ keeps working. Point the custom domain's DNS at a TLS-terminating reverse proxy
 that forwards `/site/` and `/api/` to this service, then restart the platform
 and redeploy the web target so `index.html` and `build.json` pick up the new
 origin. No certificate can be issued for a domain this environment does not control.
+
+## Custom mail domain
+
+The Guerrilla aliases are on every disposable-email blocklist, so registration
+forms reject them even though delivery works. A domain you own is the only way
+to get an address sites accept. Add it under **بريد النطاق المخصص** in the
+dashboard, generate the webhook secret, and follow
+[`inbound/README.md`](inbound/README.md) to deploy the included Cloudflare
+Email Worker. The platform then accepts addresses on that domain through the
+same `/accounts`, `/token` and `/messages` endpoints, so the website and APK
+need no changes. `POST /api/v1/mail/custom` is the API equivalent; the secret is
+returned only when it is generated or explicitly set.
 
 ## Mail providers
 

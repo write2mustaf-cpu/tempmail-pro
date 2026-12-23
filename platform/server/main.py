@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 import mimetypes
 import pathlib
 import re
+import secrets
 import urllib.parse
 from contextlib import asynccontextmanager
 from typing import Any
@@ -18,7 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, deployer, providers
+from . import config, db, deployer, inbound as inbound_mail, providers
 
 TARGETS = ("web", "android", "backend")
 _running: set[asyncio.Task] = set()
@@ -160,7 +162,10 @@ def app_config() -> dict[str, Any]:
         "siteUrl": config.site_url(),
         "apkUrl": f"{config.PUBLIC_BASE_URL}/downloads/android/TempMailPro-{version}.apk",
         "backendUrl": config.BACKEND_PUBLIC_URL,
-        "features": ["addresses", "inbox", "categories", "verification-codes", "attachments", "qr"],
+        "features": [
+            "addresses", "inbox", "categories", "verification-codes", "attachments", "qr",
+            *(["custom-domains"] if providers.custom_domains() else []),
+        ],
     }
 
 
@@ -299,6 +304,92 @@ async def set_backend_environment(request: Request) -> dict[str, Any]:
 # ----------------------------------------------------------------------- mail API
 
 
+@app.post("/api/v1/inbound")
+async def inbound_webhook(request: Request) -> dict[str, Any]:
+    """Receive raw MIME from Cloudflare Email Routing / an Email Worker."""
+    secret = config.inbound_secret()
+    if not secret:
+        raise HTTPException(status_code=503, detail="inbound mail is not configured")
+    authorization = request.headers.get("authorization", "")
+    provided = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
+    provided = provided or request.headers.get("x-inbound-secret", "").strip()
+    if not hmac.compare_digest(provided.encode("utf-8"), secret.encode("utf-8")):
+        raise HTTPException(status_code=401, detail="invalid inbound secret")
+    raw = await request.body()
+    if not raw:
+        raise HTTPException(status_code=422, detail="empty message")
+    if len(raw) > config.INBOUND_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="message too large")
+    domains = providers.custom_domains()
+    if not domains:
+        raise HTTPException(status_code=409, detail="no custom mail domains configured")
+    messages = inbound_mail.parse(raw, domains)
+    if not messages:
+        raise HTTPException(status_code=422, detail="no recipient on a configured custom domain")
+    accepted = sum(1 for message in messages if db.save_custom_message(message.as_record()))
+    return {
+        "accepted": accepted,
+        "duplicates": len(messages) - accepted,
+        "recipients": [message.recipient for message in messages],
+    }
+
+
+def _custom_mail_view(secret: str = "") -> dict[str, Any]:
+    domains = providers.custom_domains()
+    return {
+        "domains": domains,
+        "configured": bool(domains),
+        "secret": secret,
+        "secretConfigured": bool(config.inbound_secret()),
+        "inboundUrl": f"{config.PUBLIC_BASE_URL}/api/v1/inbound",
+        "mxTarget": "route via Cloudflare Email Routing to the Worker below",
+    }
+
+
+@app.get("/api/v1/mail/custom")
+def custom_mail_config() -> dict[str, Any]:
+    return _custom_mail_view()
+
+
+@app.post("/api/v1/mail/custom")
+async def set_custom_mail_config(request: Request) -> dict[str, Any]:
+    try:
+        payload = await request.json()
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=422, detail="invalid JSON") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=422, detail="expected an object")
+    if "domains" in payload:
+        raw_domains = payload.get("domains") or []
+        if isinstance(raw_domains, str):
+            raw_domains = re.split(r"[,\s]+", raw_domains)
+        if not isinstance(raw_domains, list):
+            raise HTTPException(status_code=422, detail="domains must be a list")
+        domains = []
+        for value in raw_domains[:10]:
+            domain = inbound_mail_domain(value)
+            if domain and domain not in domains:
+                domains.append(domain)
+        db.set_setting("custom_mail_domains", json.dumps(domains))
+    response_secret = ""
+    if payload.get("generateSecret"):
+        response_secret = secrets.token_urlsafe(32)
+        db.set_setting("inbound_secret", response_secret)
+    elif "secret" in payload:
+        secret = str(payload.get("secret") or "").strip()
+        if secret and len(secret) < 16:
+            raise HTTPException(status_code=422, detail="secret must be at least 16 characters")
+        db.set_setting("inbound_secret", secret)
+        response_secret = secret
+    return _custom_mail_view(response_secret)
+
+
+def inbound_mail_domain(value: Any) -> str | None:
+    from . import domains as domain_service
+
+    return domain_service.normalize(value)
+
+
 HOP_BY_HOP = {
     "host", "connection", "content-length", "accept-encoding", "transfer-encoding",
     "upgrade", "keep-alive", "proxy-authorization", "te", "trailer",
@@ -348,7 +439,10 @@ async def mail_proxy(path: str, request: Request) -> Response:
                 records,
                 headers={
                     "X-Mail-Provider": status["activeProvider"],
-                    "X-Mail-Domains-Source": "mail.tm" if status["primary"]["active"] else "fallback",
+                    "X-Mail-Domains-Source": (
+                        "mail.tm" if status["primary"]["active"]
+                        else ("custom" if (status.get("custom") or {}).get("configured") else "fallback")
+                    ),
                     "X-Mail-Domains-Count": str(len(records)),
                     "X-Mail-Domains-Healthy": str(health.get("healthy", 0)),
                     "X-Mail-Domains-Checked": str(status.get("checkedAt") or ""),
@@ -376,6 +470,7 @@ async def mail_proxy(path: str, request: Request) -> Response:
                 if method == "GET":
                     return JSONResponse(await providers.message_detail(sid, message_id))
                 if method == "PATCH":
+                    await providers.mark_seen(sid, message_id)
                     return JSONResponse({"id": message_id, "seen": True})
                 if method == "DELETE":
                     await providers.delete_message(sid, message_id)
@@ -391,6 +486,8 @@ async def mail_proxy(path: str, request: Request) -> Response:
         return JSONResponse(status_code=502, content={"detail": "mail provider unreachable", "error": str(exc)})
     except RuntimeError as exc:
         return JSONResponse(status_code=502, content={"detail": str(exc)})
+    except providers.MailNotFound as exc:
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
 
     headers = {
         key: value
@@ -421,6 +518,19 @@ async def mail_proxy(path: str, request: Request) -> Response:
 
 @app.get("/api/v1/attachment")
 async def attachment_proxy(url: str, request: Request) -> Response:
+    if url.startswith(providers.CUSTOM_PREFIX):
+        sid = providers.token_secret(request.headers.get("authorization"))
+        if not sid:
+            raise HTTPException(status_code=401, detail="mailbox token required")
+        try:
+            content, media_type = providers.custom_attachment(sid, url[len(providers.CUSTOM_PREFIX):])
+        except providers.MailNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return Response(
+            content=content,
+            media_type=media_type,
+            headers={"Content-Disposition": "attachment"},
+        )
     if url.startswith(providers.GUERRILLA_PREFIX):
         sid = providers.token_secret(request.headers.get("authorization"))
         if not sid:
