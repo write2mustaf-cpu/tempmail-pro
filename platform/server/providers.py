@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import time
+import urllib.parse
 from datetime import datetime, timezone
 from typing import Any
 
@@ -20,11 +21,12 @@ from . import config, db
 GUERRILLA_API = "https://api.guerrillamail.com/ajax.php"
 GUERRILLA_PREFIX = "guerrilla:"
 # the Guerrilla API issues only this domain, whatever the caller asks for
-GUERRILLA_DOMAINS = ["guerrillamailblock.com"]
+GUERRILLA_DOMAINS = list(config.MAIL_FALLBACK_DOMAINS)
 AGENT = "TempMailPro/1.9.3 (web)"
 
-_domain_cache: dict[str, Any] = {"at": 0.0, "domains": []}
+_domain_cache: dict[str, Any] = {"at": 0.0, "domains": [], "error": None}
 _CACHE_SECONDS = 300
+_EMPTY_CACHE_SECONDS = 60
 
 
 def _iso(timestamp: Any) -> str | None:
@@ -75,7 +77,8 @@ async def guerrilla(params: dict[str, Any]) -> Any:
 
 async def mailtm_domains(force: bool = False) -> list[str]:
     now = time.time()
-    if not force and _domain_cache["domains"] and now - _domain_cache["at"] < _CACHE_SECONDS:
+    ttl = _CACHE_SECONDS if _domain_cache["domains"] else _EMPTY_CACHE_SECONDS
+    if not force and _domain_cache["at"] and now - _domain_cache["at"] < ttl:
         return list(_domain_cache["domains"])
     try:
         async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
@@ -84,6 +87,7 @@ async def mailtm_domains(force: bool = False) -> list[str]:
                 params={"page": 1},
                 headers={"Accept": "application/json", "User-Agent": AGENT},
             )
+        response.raise_for_status()
         payload = response.json()
         entries = payload if isinstance(payload, list) else payload.get("hydra:member", [])
         domains = [
@@ -91,11 +95,36 @@ async def mailtm_domains(force: bool = False) -> list[str]:
             for entry in entries
             if isinstance(entry, dict) and entry.get("isActive", True) and entry.get("domain")
         ]
-    except (httpx.HTTPError, ValueError):
+        error = None
+    except (httpx.HTTPError, ValueError) as exc:
         domains = []
+        error = str(exc)[:200]
+    domains = sorted({*config.MAILTM_DOMAINS, *domains})
     _domain_cache["at"] = now
     _domain_cache["domains"] = domains
+    _domain_cache["error"] = error
     return domains
+
+
+async def provider_status(force: bool = False) -> dict[str, Any]:
+    primary = await mailtm_domains(force=force)
+    return {
+        "activeProvider": "mail.tm" if primary else "guerrilla",
+        "domains": primary or GUERRILLA_DOMAINS,
+        "primary": {
+            "base": config.MAIL_API_BASE,
+            "domains": primary,
+            "active": bool(primary),
+            "error": _domain_cache["error"],
+            "checkedAt": _iso(_domain_cache["at"]),
+            "configuredDomains": config.MAILTM_DOMAINS,
+        },
+        "fallback": {"provider": "guerrilla", "domains": GUERRILLA_DOMAINS},
+        "capabilities": [
+            "domains", "accounts", "token", "messages", "message-detail",
+            "message-delete", "message-seen", "attachments", "otp",
+        ],
+    }
 
 
 async def available_domains() -> list[str]:
@@ -108,19 +137,23 @@ async def _guerrilla_account(address: str) -> dict[str, str]:
     if not sid:
         raise RuntimeError("guerrilla did not return a session")
     local = address.split("@")[0]
+    renamed_ok = False
     if re.fullmatch(r"[A-Za-z0-9._-]{3,24}", local):
         try:
             renamed = await guerrilla({"f": "set_email_user", "email_user": local, "sid_token": sid})
             if renamed.get("email_addr"):
                 created = renamed
+                renamed_ok = True
         except (httpx.HTTPError, RuntimeError):
             pass
     final = created.get("email_addr") or address
-    db.save_mail_session(final, "guerrilla", sid)
-    if address.lower() != final.lower():
-        # the caller asked for one domain and the provider answered with another
-        db.save_mail_session(address, "guerrilla", sid)
-    return {"id": final, "address": final, "sid": sid}
+    requested_domain = address.split("@")[-1].lower()
+    visible = f"{local}@{requested_domain}" if renamed_ok and requested_domain in GUERRILLA_DOMAINS else final
+    # Save the requested alias first so message.to shows the address the user chose.
+    db.save_mail_session(visible, "guerrilla", sid)
+    if final.lower() != visible.lower():
+        db.save_mail_session(final, "guerrilla", sid)
+    return {"id": visible, "address": visible, "sid": sid}
 
 
 async def create_account(address: str, password: str) -> dict[str, Any]:
@@ -164,6 +197,26 @@ def _flag(value: Any) -> bool:
         return int(value or 0) > 0
     except (TypeError, ValueError):
         return bool(value)
+
+
+def extract_otp(text: str) -> str | None:
+    """Return a verification code that sits next to a verification keyword."""
+    cleaned = _strip_html(text)
+    keywords = r"(?:verification|verify|code|otp|passcode|pin|confirm|رمز|كود|تحقق|تأكيد|подтвержд\w*|код)"
+    match = re.search(
+        rf"(?is){keywords}.{{0,40}}?(?=[0-9A-Za-z]{{4,8}}\b)(?=[0-9A-Za-z]*\d)([0-9A-Za-z]{{4,8}})",
+        cleaned,
+    )
+    if not match:
+        match = re.search(
+            rf"(?is)\b(?=[0-9A-Za-z]{{4,8}}\b)(?=[0-9A-Za-z]*\d)"
+            rf"([0-9A-Za-z]{{4,8}})(?=.{{0,20}}?{keywords})",
+            cleaned,
+        )
+    if not match:
+        return None
+    candidate = match.group(1)
+    return candidate if any(char.isdigit() for char in candidate) else None
 
 
 def _summary(entry: dict[str, Any], address: str) -> dict[str, Any]:
@@ -217,6 +270,7 @@ async def message_detail(sid: str, message_id: str) -> dict[str, Any]:
         "createdAt": _iso(payload.get("mail_timestamp")),
         "html": [body],
         "text": _strip_html(body),
+        "otp": extract_otp(f"{payload.get('mail_subject', '')} {_strip_html(body)}"),
         "hasAttachments": bool(attachments),
         "attachments": [
             {
@@ -224,7 +278,10 @@ async def message_detail(sid: str, message_id: str) -> dict[str, Any]:
                 "filename": item.get("filename") or "attachment",
                 "size": item.get("size") or 0,
                 "contentType": item.get("content_type"),
-                "downloadUrl": f"{GUERRILLA_PREFIX}{item.get('attachment_id') or item.get('id')}",
+                "downloadUrl": (
+                    f"{config.PUBLIC_BASE_URL}/api/v1/attachment?url="
+                    + urllib.parse.quote(f"{GUERRILLA_PREFIX}{item.get('attachment_id') or item.get('id')}", safe="")
+                ),
             }
             for item in attachments
             if isinstance(item, dict)

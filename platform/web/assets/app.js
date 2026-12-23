@@ -2,7 +2,8 @@
   'use strict';
 
   const STORAGE_KEY = 'tempmailpro.web.v2';
-  const DOMAINS_KEY = 'tempmailpro.domains.v1';
+  const DOMAINS_KEY = 'tempmailpro.domains.v2';
+  const RETIRED_DOMAINS = new Set(['mail.tm', 'punkproof.com', 'deltajohnsons.com', 'telegmail.com', 'wireconnected.com', 'laafd.com', 'tidissajiiu.com', 'bltiwd.com', 'ozelgun.com']);
   const MAX_ACCOUNTS = 5;
   const REFRESH_MS = 15000;
   const REQUEST_TIMEOUT = 15000;
@@ -25,7 +26,7 @@
       settings: 'الإعدادات', autoRefresh: 'تحديث تلقائي كل ١٥ ثانية', autoCopy: 'نسخ رمز التحقق عند الفتح',
       showCategories: 'إظهار التصنيفات', autoDelete: 'حذف تلقائي', off: 'معطّل', hour1: 'ساعة',
       day1: '٢٤ ساعة', week1: '٧ أيام', export: 'تصدير نسخة', import: 'استيراد',
-      privacy: 'الرسائل تُجلب من {provider} مباشرة إلى متصفحك عبر واجهة الوسيط — بلا إعلانات ولا تحليلات ولا حساب.',
+      privacy: 'الرسائل تصل مباشرة إلى متصفحك عبر واجهة الوسيط — بلا إعلانات ولا تحليلات ولا حساب.',
       verificationCode: 'رمز التحقق', from: 'من', to: 'إلى', date: 'التاريخ', share: 'مشاركة',
       customTitle: 'عنوان تخصيصي', customSub: 'اختر الاسم والنطاق قبل الإنشاء', username: 'اسم المستخدم',
       create: 'إنشاء', manageTitle: 'إدارة العناوين', manageSub: 'حتى خمسة عناوين محفوظة على هذا المتصفح',
@@ -49,7 +50,7 @@
       imported: 'تم استيراد النسخة', importFailed: 'ملف النسخة غير صالح', shareFailed: 'تعذّرت المشاركة',
       all: 'الكل', code: 'رمز', security: 'أمان', billing: 'فواتير', social: 'تواصل', promo: 'عروض', other: 'أخرى',
       justNow: 'الآن', minutesAgo: 'د', hoursAgo: 'س', daysAgo: 'ي',
-      providerGuerrilla: 'Guerrilla Mail', providerMailtm: 'mail.tm'
+      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm'
     },
     en: {
       brand: 'TempMail Pro', brandSub: 'Web edition', skip: 'Skip to inbox',
@@ -67,7 +68,7 @@
       settings: 'Settings', autoRefresh: 'Auto-refresh every 15s', autoCopy: 'Copy verification code when opened',
       showCategories: 'Show categories', autoDelete: 'Auto-delete', off: 'Off', hour1: '1 hour',
       day1: '24 hours', week1: '7 days', export: 'Export backup', import: 'Import',
-      privacy: 'Messages come from {provider} straight to your browser through the proxy API — no ads, no analytics, no account.',
+      privacy: 'Messages arrive straight in your browser through the proxy API — no ads, no analytics, no account.',
       verificationCode: 'Verification code', from: 'From', to: 'To', date: 'Date', share: 'Share',
       customTitle: 'Custom address', customSub: 'Pick the name and domain before creating', username: 'Username',
       create: 'Create', manageTitle: 'Manage addresses', manageSub: 'Up to five addresses saved in this browser',
@@ -91,7 +92,7 @@
       imported: 'Backup imported', importFailed: 'Invalid backup file', shareFailed: 'Sharing failed',
       all: 'All', code: 'Code', security: 'Security', billing: 'Billing', social: 'Social', promo: 'Offers', other: 'Other',
       justNow: 'now', minutesAgo: 'm', hoursAgo: 'h', daysAgo: 'd',
-      providerGuerrilla: 'Guerrilla Mail', providerMailtm: 'mail.tm'
+      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm'
     },
     ru: {
       brand: 'TempMail Pro', brandSub: 'Веб-версия', skip: 'Перейти к входящим',
@@ -109,7 +110,7 @@
       settings: 'Настройки', autoRefresh: 'Автообновление каждые 15 с', autoCopy: 'Копировать код при открытии',
       showCategories: 'Показывать категории', autoDelete: 'Автоудаление', off: 'Выкл', hour1: '1 час',
       day1: '24 часа', week1: '7 дней', export: 'Экспорт копии', import: 'Импорт',
-      privacy: 'Письма идут из {provider} прямо в браузер через прокси-API — без рекламы, аналитики и аккаунта.',
+      privacy: 'Письма приходят прямо в браузер через прокси-API — без рекламы, аналитики и аккаунта.',
       verificationCode: 'Код подтверждения', from: 'От', to: 'Кому', date: 'Дата', share: 'Поделиться',
       customTitle: 'Свой адрес', customSub: 'Выберите имя и домен перед созданием', username: 'Имя',
       create: 'Создать', manageTitle: 'Управление адресами', manageSub: 'До пяти адресов в этом браузере',
@@ -133,7 +134,7 @@
       imported: 'Копия импортирована', importFailed: 'Неверный файл копии', shareFailed: 'Не удалось поделиться',
       all: 'Все', code: 'Код', security: 'Безопасность', billing: 'Счета', social: 'Соцсети', promo: 'Предложения', other: 'Другое',
       justNow: 'сейчас', minutesAgo: 'м', hoursAgo: 'ч', daysAgo: 'д',
-      providerGuerrilla: 'Guerrilla Mail', providerMailtm: 'mail.tm'
+      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm'
     }
   };
 
@@ -336,7 +337,9 @@
   function readDomainCache() {
     try {
       const cached = JSON.parse(localStorage.getItem(DOMAINS_KEY) || '[]');
-      return Array.isArray(cached) ? cached.filter((entry) => typeof entry === 'string' && entry) : [];
+      return Array.isArray(cached)
+        ? cached.filter((entry) => typeof entry === 'string' && entry && !RETIRED_DOMAINS.has(entry.toLowerCase()))
+        : [];
     } catch (error) {
       return [];
     }
@@ -419,7 +422,7 @@
       const payload = await api('domains?page=1', { retries: 1 });
       const domains = members(payload)
         .map((entry) => (typeof entry === 'string' ? entry : entry && entry.domain))
-        .filter(Boolean);
+        .filter((domain) => domain && !RETIRED_DOMAINS.has(domain.toLowerCase()));
       if (domains.length) {
         state.domains = domains;
         try { localStorage.setItem(DOMAINS_KEY, JSON.stringify(domains)); } catch (error) { /* ignore */ }
@@ -435,8 +438,8 @@
 
   function randomName() {
     const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    let out = '';
-    for (let index = 0; index < 10; index += 1) {
+    let out = 'user';
+    for (let index = 0; index < 6; index += 1) {
       out += alphabet[Math.floor(Math.random() * alphabet.length)];
     }
     return out;
@@ -472,7 +475,10 @@
       toast(t('invalidName'), 'error');
       return null;
     }
-    const domain = customDomain || domains[Math.floor(Math.random() * domains.length)];
+    const currentDomain = activeAccount()?.address.split('@').pop().toLowerCase() || '';
+    const freshDomains = domains.filter((domain) => domain.toLowerCase() !== currentDomain);
+    const pool = freshDomains.length ? freshDomains : domains;
+    const domain = customDomain || pool[Math.floor(Math.random() * pool.length)];
     const address = `${name}@${domain}`.toLowerCase();
     const password = `${randomName()}${randomName()}`;
 
@@ -1117,7 +1123,7 @@
       $('customNameError').textContent = '';
     };
     $('customAddress').addEventListener('click', async () => {
-      const domains = await loadDomains();
+      const domains = await loadDomains(true);
       if (!domains.length) {
         toast(t('networkError'), 'error');
         return;
@@ -1460,10 +1466,12 @@
     setupPwa();
     setupNetwork();
 
-    if (!state.accounts.length) {
+    const domains = await loadDomains(true);
+    const account = activeAccount() || state.accounts[0];
+    const savedDomain = account ? (account.address.split('@').pop() || '').toLowerCase() : '';
+    if (!state.accounts.length || (domains.length && !domains.includes(savedDomain))) {
       await createAccount();
     } else {
-      const account = activeAccount() || state.accounts[0];
       state.activeId = account.id;
       state.token = account.token || null;
       renderAddress();
@@ -1471,7 +1479,6 @@
       await refreshInbox({ initial: true });
     }
 
-    loadDomains();
     scheduleRefresh();
   }
 

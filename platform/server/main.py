@@ -83,7 +83,7 @@ def platform_info() -> dict[str, Any]:
         "publicBaseUrl": config.PUBLIC_BASE_URL,
         "backendPublicUrl": config.BACKEND_PUBLIC_URL,
         "site": {
-            "url": f"{config.PUBLIC_BASE_URL}/site/",
+            "url": config.site_url(),
             "activeVersion": active_web,
             "versions": sorted(
                 (p.name for p in (config.ARTIFACTS_DIR / "web").glob("*") if p.is_dir()),
@@ -108,6 +108,46 @@ def platform_info() -> dict[str, Any]:
     }
 
 
+def _site_view() -> dict[str, Any]:
+    custom = bool(db.get_setting("site_public_url"))
+    return {
+        "origin": config.site_origin(),
+        "url": config.site_url(),
+        "custom": custom,
+        "environmentOrigin": config.SITE_PUBLIC_URL,
+        "requiresRedeploy": True,
+    }
+
+
+@app.get("/api/v1/site")
+def site_config() -> dict[str, Any]:
+    return _site_view()
+
+
+@app.post("/api/v1/site")
+async def set_site_config(request: Request) -> dict[str, Any]:
+    try:
+        payload = await request.json()
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=422, detail="invalid JSON") from exc
+    raw = str((payload or {}).get("origin") or "").strip()
+    if not raw:
+        db.set_setting("site_public_url", "")
+        return _site_view()
+    parsed = urllib.parse.urlsplit(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise HTTPException(status_code=422, detail="origin must be an http(s) URL with a host")
+    if parsed.username or parsed.password or parsed.path not in ("", "/") or parsed.query or parsed.fragment:
+        raise HTTPException(status_code=422, detail="origin must not include credentials, a path, query or fragment")
+    try:
+        port = f":{parsed.port}" if parsed.port else ""
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="invalid port") from exc
+    origin = f"{parsed.scheme}://{parsed.hostname}{port}"
+    db.set_setting("site_public_url", origin)
+    return _site_view()
+
+
 @app.get("/api/v1/app/config")
 def app_config() -> dict[str, Any]:
     """Single source of truth handed to the website and to new app builds."""
@@ -117,7 +157,7 @@ def app_config() -> dict[str, Any]:
         "version": version,
         "apiBase": f"{config.PUBLIC_BASE_URL}/api/v1",
         "mailApi": f"{config.PUBLIC_BASE_URL}/api/v1/mail",
-        "siteUrl": f"{config.PUBLIC_BASE_URL}/site/",
+        "siteUrl": config.site_url(),
         "apkUrl": f"{config.PUBLIC_BASE_URL}/downloads/android/TempMailPro-{version}.apk",
         "backendUrl": config.BACKEND_PUBLIC_URL,
         "features": ["addresses", "inbox", "categories", "verification-codes", "attachments", "qr"],
@@ -285,9 +325,18 @@ async def mail_proxy(path: str, request: Request) -> Response:
     method = request.method
 
     try:
+        if path == "status" and method == "GET":
+            return JSONResponse(await providers.provider_status())
+
         if path == "domains" and method == "GET":
-            domains = await providers.available_domains()
-            return JSONResponse([{"domain": domain, "isActive": True} for domain in domains])
+            status = await providers.provider_status()
+            return JSONResponse(
+                [{"domain": domain, "isActive": True} for domain in status["domains"]],
+                headers={
+                    "X-Mail-Provider": status["activeProvider"],
+                    "X-Mail-Domains-Source": "mail.tm" if status["primary"]["active"] else "fallback",
+                },
+            )
 
         if path == "accounts" and method == "POST":
             account = await providers.create_account(
@@ -333,6 +382,15 @@ async def mail_proxy(path: str, request: Request) -> Response:
         upstream = await providers.passthrough(method, path, request.url.query, headers, raw)
     except httpx.HTTPError as exc:
         return JSONResponse(status_code=502, content={"detail": "mail upstream unreachable", "error": str(exc)})
+    if method == "GET" and path.startswith("messages/") and upstream.status_code == 200:
+        try:
+            payload = upstream.json()
+        except ValueError:
+            payload = None
+        if isinstance(payload, dict):
+            text = payload.get("text") or " ".join(payload.get("html") or [])
+            payload["otp"] = providers.extract_otp(f"{payload.get('subject', '')} {text}")
+            return JSONResponse(payload, status_code=upstream.status_code)
     passthrough_headers = {
         key: value
         for key, value in upstream.headers.items()

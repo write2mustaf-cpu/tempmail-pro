@@ -70,7 +70,7 @@ class CustomAddressSheet : BottomSheetDialogFragment() {
         createButton = view.findViewById(R.id.createButton)
         createProgress = view.findViewById(R.id.createProgress)
 
-        domains = DomainStore.cached(prefs).ifEmpty { DomainStore.fallback }
+        domains = DomainStore.live(prefs)
         bindDomains(prefs.domain)
         if (savedInstanceState == null) {
             username.setText(randomName())

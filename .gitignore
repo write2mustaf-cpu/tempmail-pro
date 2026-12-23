@@ -11,3 +11,5 @@ TempMailPro-*.apk
 platform/state/
 __pycache__/
 *.pyc
+
+.venv/

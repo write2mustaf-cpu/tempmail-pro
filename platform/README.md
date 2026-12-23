@@ -17,14 +17,17 @@ instead of staying "running" forever.
 ## Run it
 
 ```bash
-pip install -r platform/requirements.txt
+python3 -m venv .venv
+.venv/bin/pip install -r platform/requirements.txt
 platform/run.sh                      # http://0.0.0.0:12000
 ```
 
-Background form:
+`platform/run.sh` prefers `.venv/bin/python` when it exists, so the service does
+not depend on packages installed in a home directory that a sandbox reset may
+clear. Background form:
 
 ```bash
-nohup platform/run.sh > platform/state/platform.log 2>&1 &
+setsid nohup platform/run.sh > platform/state/platform.log 2>&1 < /dev/null &
 ```
 
 Configuration is environment-only (see `platform/server/config.py`):
@@ -34,9 +37,13 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `PLATFORM_PORT` | `12000` | dashboard / site / API port |
 | `PUBLIC_BASE_URL` | work host 1 | base used in every generated link |
 | `BACKEND_PUBLIC_URL` | work host 2 | public URL of the backend service |
+| `SITE_PUBLIC_URL` | `PUBLIC_BASE_URL` | optional custom website origin; set it after DNS + TLS are proxied to this service |
 | `BACKEND_IMAGE` | `ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3` | default image |
 | `BACKEND_HOST_PORT` | `12001` | host port mapped to container port 80 |
 | `MAIL_API_BASE` | `https://api.mail.tm` | primary mail provider |
+| `MAIL_FALLBACK_DOMAINS` | 11 verified Guerrilla aliases | comma-separated receiving domains exposed when the primary provider has no active domain |
+| `MAIL_FALLBACK_DOMAIN` | first of `MAIL_FALLBACK_DOMAINS` | legacy single-domain override, still supported |
+| `MAILTM_DOMAINS` | empty | optional comma-separated Mail.tm domains for when `/domains` is temporarily empty but a known domain is still accepted |
 | `PLATFORM_STATE_DIR` | `platform/state` | artifacts, logs, SQLite file |
 
 ## API
@@ -44,8 +51,9 @@ Configuration is environment-only (see `platform/server/config.py`):
 | Method | Path | Purpose |
 | :--- | :--- | :--- |
 | `GET` | `/api/v1/platform` | versions, URLs, container state |
+| `GET`/`POST` | `/api/v1/site` | read / set the website origin (custom domain) without changing the API or APK |
 | `GET` | `/api/v1/deployments` | latest per target + history |
-| `POST` | `/api/v1/deployments/{web\|android\|backend}` | start a deployment (`{"version": "1.9.3"}` optional) |
+| `POST` | `/api/v1/deployments/{web\|android\|backend}` | start a deployment (`{"version": "1.9.6"}` optional) |
 | `POST` | `/api/v1/deployments` | deploy all three targets |
 | `GET` | `/api/v1/deployments/{id}` | one record |
 | `GET` | `/api/v1/deployments/{id}/logs` | plain-text build log |
@@ -55,20 +63,78 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `GET` | `/api/v1/app/config` | config handed to web and app builds |
 | `GET` | `/api/v1/releases/latest` | release manifest |
 | `GET` | `/api/v1/qr?data=...` | QR SVG generated locally |
+| `GET` | `/api/v1/mail/status` | active provider, Mail.tm domains, fallback and capabilities |
 | `*` | `/api/v1/mail/{path}` | shared mail API (mail.tm shape) |
 
 Interactive schema: `/docs`.
+
+### Custom website domain
+
+`SITE_PUBLIC_URL` (or the dashboard field saved through `POST /api/v1/site`)
+changes the website link, canonical URL, Open Graph URL and the URL written
+into `build.json` without touching the APK or the shared API. The dashboard
+value overrides the environment; use **استعادة الافتراضي** to clear it.
+The API stays on `PUBLIC_BASE_URL`, so an app installed from the public APK
+keeps working. Point the custom domain's DNS at a TLS-terminating reverse proxy
+that forwards `/site/` and `/api/` to this service, then restart the platform
+and redeploy the web target so `index.html` and `build.json` pick up the new
+origin. No certificate can be issued for a domain this environment does not control.
 
 ## Mail providers
 
 `/api/v1/mail/*` mirrors the mail.tm contract the Android client already uses
 (`/domains`, `/accounts`, `/token`, `/messages`, `/messages/{id}`, `PATCH seen`,
-`DELETE`). When mail.tm publishes no active domain, the platform answers with
-Guerrilla Mail normalised to the same fields, so the website keeps working and a
-future app build can point `Api.BASE` at this API without code changes.
+`DELETE`). `GET /api/v1/mail/status` reports the decision: Mail.tm is used
+whenever `/domains` publishes an active domain; otherwise Guerrilla Mail is
+normalised to the same fields. At the time of writing Mail.tm returns
+`hydra:totalItems: 0`, so the live provider is Guerrilla and `/domains`
+returns 11 verified aliases (starting with `guerrillamailblock.com`); they all
+deliver to the same Guerrilla mailbox. The empty-domain result is cached for
+60 seconds, so the platform switches back automatically when
+Mail.tm recovers. `MAILTM_DOMAINS` is an escape hatch for an operator who knows
+a domain Mail.tm still accepts while its public domain list is empty.
+
+Message detail responses include an `otp` field extracted from the subject and
+body next to verification keywords, and the same routing supports attachments,
+marking messages seen, deleting messages, and deleting the provider account.
 
 ## Android builds
 
 The pipeline publishes the signed artifact that ships in `dist/`. Building from
 Kotlin sources needs a JDK and the Android SDK (`./gradlew assembleRelease`);
 the platform deliberately does not pretend to compile without them.
+
+
+## Telegram bot
+
+The bot uses the same platform API as the website and the Android client.
+
+```bash
+# token is read from platform/state/telegram.env
+platform/run-bot.sh
+```
+
+Private environment file (ignored by git):
+
+```bash
+TELEGRAM_BOT_TOKEN=...
+PLATFORM_INTERNAL_URL=http://127.0.0.1:12000
+TELEGRAM_ADMIN_IDS=123456789
+```
+
+Commands:
+
+| Command | Purpose |
+| --- | --- |
+| `/start` | Welcome and main keyboard |
+| `/new [alias]` | Create a temporary mailbox |
+| `/messages` | List inbox messages |
+| `/read ID` | Read a message and extract its verification code |
+| `/delete ID` | Delete a message |
+| `/site` | Public website URL |
+| `/apk` | Android APK URL |
+| `/status` | Website, APK, backend and deployment status |
+| `/backend` | Backend container health |
+| `/deploy [web\|android\|backend\|all]` | Start a real deployment (admin only) |
+| `/logs ID` | Deployment log (admin only) |
+| `/id` | Show your Telegram IDs for admin setup |

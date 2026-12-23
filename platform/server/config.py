@@ -33,6 +33,23 @@ BACKEND_PUBLIC_URL = os.environ.get(
     "BACKEND_PUBLIC_URL", "https://work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev"
 ).rstrip("/")
 
+# Public address of the website. Point this at a custom host once DNS and TLS
+# terminate in front of the platform; the API keeps using PUBLIC_BASE_URL.
+SITE_PUBLIC_URL = os.environ.get("SITE_PUBLIC_URL", PUBLIC_BASE_URL).rstrip("/")
+SITE_URL = f"{SITE_PUBLIC_URL}/site/"
+
+
+def site_origin() -> str:
+    """Website origin, preferring the dashboard setting over the environment."""
+    from . import db
+
+    return (db.get_setting("site_public_url") or SITE_PUBLIC_URL).rstrip("/")
+
+
+def site_url() -> str:
+    return f"{site_origin()}/site/"
+
+
 # Backend service (the published download mirror image).
 BACKEND_IMAGE = os.environ.get("BACKEND_IMAGE", "ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3")
 BACKEND_CONTAINER = os.environ.get("BACKEND_CONTAINER", "tempmail-pro-backend")
@@ -40,9 +57,33 @@ BACKEND_HOST_PORT = int(os.environ.get("BACKEND_HOST_PORT", "12001"))
 
 MAIL_API_BASE = os.environ.get("MAIL_API_BASE", "https://api.mail.tm").rstrip("/")
 MAIL_UPSTREAM_TIMEOUT = float(os.environ.get("MAIL_UPSTREAM_TIMEOUT", "25"))
+# Optional Mail.tm domains for when /domains is temporarily empty but the
+# operator knows a domain is still accepted. Comma-separated.
+MAILTM_DOMAINS = [
+    item.strip().lower()
+    for item in os.environ.get("MAILTM_DOMAINS", "").split(",")
+    if item.strip()
+]
+# Receiving domains used when the primary provider publishes no active domain.
+# Guerrilla accepts all of these aliases for one mailbox (verified by SMTP).
+_DEFAULT_FALLBACK_DOMAINS = (
+    "guerrillamail.com,grr.la,sharklasers.com,guerrillamailblock.com,"
+    "guerrillamail.net,guerrillamail.org,guerrillamail.biz,guerrillamail.de,"
+    "spam4.me,pokemail.net,guerrillamail.info"
+)
+_legacy_fallback = os.environ.get("MAIL_FALLBACK_DOMAIN", "").strip().lower()
+MAIL_FALLBACK_DOMAINS = [
+    item.strip().lower()
+    for item in (
+        os.environ.get("MAIL_FALLBACK_DOMAINS")
+        or (_legacy_fallback if _legacy_fallback else _DEFAULT_FALLBACK_DOMAINS)
+    ).split(",")
+    if item.strip()
+]
+MAIL_FALLBACK_DOMAIN = MAIL_FALLBACK_DOMAINS[0] if MAIL_FALLBACK_DOMAINS else "guerrillamail.com"
 
-DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.3")
-DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.3")
+DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.7")
+DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.8")
 
 
 def apk_versions() -> list[str]:

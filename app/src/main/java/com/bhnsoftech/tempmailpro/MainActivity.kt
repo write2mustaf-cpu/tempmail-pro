@@ -705,15 +705,27 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun ensureAccount() {
-        if (prefs.hasAccount) {
-            addressView.text = prefs.address
-            loadMessages(silent = false)
-        } else {
+        if (!prefs.hasAccount) {
             createAccount(forceNew = false)
+            return
+        }
+        addressView.text = prefs.address
+        val saved = prefs.address.orEmpty()
+        io.execute {
+            val domains = runCatching { Api.domains() }.getOrNull()
+            val savedDomain = saved.substringAfterLast('@', "").lowercase()
+            if (domains != null && domains.isNotEmpty() && savedDomain !in domains) {
+                ui { createAccount(forceNew = true) }
+            } else {
+                ui { loadMessages(silent = false) }
+            }
         }
     }
 
-    private fun createAccount(forceNew: Boolean) {
+    private fun createAccount(
+        forceNew: Boolean,
+        preferredDomain: String? = null,
+    ) {
         showProgress(true)
         addressView.text = getString(R.string.creating)
         val previousId = prefs.accountId
@@ -725,7 +737,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 val domains = Api.domains()
                 if (domains.isEmpty()) throw IllegalStateException(getString(R.string.no_domains))
-                val chosenDomain = prefs.domain?.takeIf { domains.contains(it) } ?: domains.first()
+                val chosenDomain =
+                    preferredDomain?.takeIf { domains.contains(it) }
+                        ?: prefs.domain?.takeIf { !forceNew && domains.contains(it) }
+                        ?: domains.filter { it != prefs.domain }.ifEmpty { domains }.random()
 
                 var address = ""
                 var password = ""
@@ -995,7 +1010,7 @@ class MainActivity : AppCompatActivity() {
                             val picked = domains[which]
                             if (picked != prefs.domain) {
                                 prefs.domain = picked
-                                createAccount(forceNew = true)
+                                createAccount(forceNew = true, preferredDomain = picked)
                             }
                         }.setNegativeButton(R.string.cancel, null)
                         .show()
@@ -1083,7 +1098,7 @@ class MainActivity : AppCompatActivity() {
     private fun randomLocalPart(): String {
         val chars = "abcdefghijklmnopqrstuvwxyz0123456789"
         val builder = StringBuilder("user")
-        repeat(8) { builder.append(chars[Random.nextInt(chars.length)]) }
+        repeat(6) { builder.append(chars[Random.nextInt(chars.length)]) }
         return builder.toString()
     }
 
