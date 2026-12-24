@@ -131,8 +131,8 @@ def inbound_secret() -> str:
     return (db.get_setting("inbound_secret") or INBOUND_SECRET).strip()
 
 
-DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.10")
-DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.10")
+DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.12")
+DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.11")
 
 
 def apk_versions() -> list[str]:
