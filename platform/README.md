@@ -161,7 +161,7 @@ the platform deliberately does not pretend to compile without them.
 ## Telegram bot
 
 The bot uses the same platform API as the website and the Android client. It is
-a full mailbox and deployment console, not a separate data store:
+a full mailbox console, not a separate data store:
 
 - multiple mailboxes per chat with an active-account switcher;
 - paginated inbox with unread state and verification-code previews;
@@ -169,10 +169,11 @@ a full mailbox and deployment console, not a separate data store:
 - address creation on a chosen domain (`/new name@domain` or the domain buttons);
 - inbox search (`/search`) and an unread-only view (`/unread`) that preserve their filter while paging;
 - attachment listing and direct delivery as Telegram documents (49 MB cap);
-- per-chat Telegram command scopes: admin deploy/log commands are hidden from normal chats;
+- one-tap mark-all-read with a result summary;
 - APK delivery inside Telegram, using the exact artifact published by the platform;
-- destructive actions behind confirmation, with per-chat rate limits;
-- an admin panel for web/Android/backend/all deployments, versions, and logs.
+- destructive actions behind confirmation, with per-chat rate limits and global command throttling;
+- automatic retries for transient GET failures (3 attempts with backoff) without retrying safe-to-repeat POSTs;
+- friendly transport errors instead of raw httpx exceptions.
 
 ```bash
 # token is read from platform/state/telegram.env
@@ -201,10 +202,10 @@ Private environment file (ignored by git):
 ```bash
 TELEGRAM_BOT_TOKEN=...
 PLATFORM_INTERNAL_URL=http://127.0.0.1:12000
-TELEGRAM_ADMIN_IDS=123456789
-# Optional: falls back to PLATFORM_ADMIN_TOKEN in platform/state/admin.env
-PLATFORM_ADMIN_TOKEN=...
 ```
+
+The bot has no deployment/admin commands and never reads or sends the platform
+admin token. Administration stays in the web dashboard.
 
 Commands:
 
@@ -213,7 +214,12 @@ Commands:
 | `/start`, `/menu` | Welcome, inline menu and main keyboard |
 | `/new [alias\|address@domain]` | Create a temporary mailbox |
 | `/messages [page]` | Paginated inbox with codes and unread counts |
+| `/unread` | Unread messages only, with paging that preserves the filter |
+| `/search query` | Search subject, sender, intro and OTP codes |
 | `/read ID` | Read a message and extract its verification code |
+| `/attachments ID` | List and send message attachments |
+| `/readall` | Mark every unread message as read |
+| `/help` | Grouped command reference |
 | `/delete ID` | Delete a message |
 | `/accounts` | List saved mailboxes and switch/delete |
 | `/switch ID\|address` | Select the active mailbox |
@@ -227,11 +233,7 @@ Commands:
 | `/status` | Website, APK, backend and deployment status |
 | `/backend` | Backend container health |
 | `/versions` | Published web and APK versions |
-| `/admin` | Deployment console and latest status (admin only) |
-| `/deploy [web\|android\|backend\|all] [version]` | Start a real deployment (admin only) |
-| `/logs ID` | Deployment log (admin only) |
-| `/backendlogs [lines]` | Backend container log (admin only) |
-| `/id` | Show your Telegram IDs for admin setup |
+| `/id` | Show your Telegram identifiers |
 
 ### Outbound mail
 

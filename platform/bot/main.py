@@ -1,8 +1,7 @@
 """Telegram bot wired to the existing TempMail Pro platform services.
 
 It uses the same public API as the website and Android client:
-mailboxes come from /api/v1/mail, deployments from /api/v1/deployments,
-and status/link data from /api/v1/platform.
+mailboxes come from /api/v1/mail, and status/link data from /api/v1/platform.
 """
 from __future__ import annotations
 
@@ -25,7 +24,6 @@ import httpx
 ROOT = Path(__file__).resolve().parents[2]
 STATE_DIR = ROOT / "platform" / "state"
 ENV_FILE = STATE_DIR / "telegram.env"
-ADMIN_ENV_FILE = STATE_DIR / "admin.env"
 SESSIONS_FILE = STATE_DIR / "telegram_sessions.json"
 OFFSET_FILE = STATE_DIR / "telegram_offset.json"
 PID_FILE = STATE_DIR / "telegram-bot.pid"
@@ -45,19 +43,20 @@ DOMAIN_RE = re.compile(
     r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$"
 )
 PREFERRED_DOMAINS = ("euploading.com", "punkproof.com", "deltajohnsons.com", "mail.tm")
-DEPLOY_TARGETS = {"web", "android", "backend", "all"}
 INBOX_PAGE_SIZE = 8
 MAX_ACCOUNTS = 10
-ADMIN_COMMANDS = {"admin", "deploy", "logs", "backendlogs"}
 MAX_UPLOAD_BYTES = 49 * 1024 * 1024
 APK_VERSION_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$")
+RETRYABLE_STATUS = {408, 425, 429, 500, 502, 503, 504}
+GET_ATTEMPTS = 3
+COMMAND_LIMIT = 40
+CALLBACK_LIMIT = 80
 
 MAIN_KEYBOARD = {
     "keyboard": [
         [{"text": "📥 صندوق جديد"}, {"text": "📨 الرسائل"}],
         [{"text": "📋 الحسابات"}, {"text": "🌐 النطاقات"}],
         [{"text": "🌐 الموقع"}, {"text": "📱 التطبيق"}, {"text": "🩺 الحالة"}],
-        [{"text": "⚙️ الإدارة"}],
     ],
     "resize_keyboard": True,
     "is_persistent": True,
@@ -74,20 +73,6 @@ def load_env() -> None:
             continue
         key, value = line.split("=", 1)
         os.environ.setdefault(key.strip(), value.strip().strip("'").strip('"'))
-
-
-def load_admin_token() -> str:
-    """Prefer the bot environment, then reuse the platform admin token file."""
-    token = os.environ.get("PLATFORM_ADMIN_TOKEN", "").strip()
-    if token:
-        return token
-    try:
-        for raw in ADMIN_ENV_FILE.read_text(encoding="utf-8").splitlines():
-            if raw.startswith("PLATFORM_ADMIN_TOKEN="):
-                return raw.split("=", 1)[1].strip().strip("'").strip('"')
-    except OSError:
-        pass
-    return ""
 
 
 def esc(value: Any) -> str:
@@ -142,19 +127,6 @@ def local_apk_path(version: str) -> Path | None:
     return path if path.is_file() else None
 
 
-def parse_deploy_args(rest: str) -> tuple[str, str | None]:
-    parts = (rest or "").strip().split()
-    target = (parts[0] if parts else "all").lower()
-    if target not in DEPLOY_TARGETS:
-        raise ValueError("الهدف يجب أن يكون: web أو android أو backend أو all.")
-    if len(parts) > 2:
-        raise ValueError("أرسل: /deploy [web|android|backend|all] [version]")
-    version = parts[1] if len(parts) > 1 else None
-    if version and not re.fullmatch(r"[0-9A-Za-z._-]{1,32}", version):
-        raise ValueError("الإصدار غير صالح")
-    return target, version
-
-
 def detect_code(*values: Any) -> str | None:
     text = " ".join(strip_html(value) for value in values if value)
     match = CODE_RE.search(text)
@@ -199,13 +171,13 @@ class PlatformError(Exception):
 
 
 class Platform:
-    def __init__(self, base_url: str, admin_token: str = "") -> None:
+    def __init__(self, base_url: str) -> None:
         self.base_url = base_url.rstrip("/")
-        self.admin_token = admin_token.strip()
         self.client = httpx.AsyncClient(
             base_url=self.base_url,
             timeout=httpx.Timeout(45.0, connect=10.0),
-            headers={"Accept": "application/json", "User-Agent": "TempMailPro-Telegram/2.0"},
+            limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+            headers={"Accept": "application/json", "User-Agent": "TempMailPro-Telegram/2.1"},
         )
 
     async def close(self) -> None:
@@ -217,18 +189,29 @@ class Platform:
         path: str,
         *,
         token: str | None = None,
-        admin: bool = False,
         **kwargs: Any,
     ) -> Any:
         headers = dict(kwargs.pop("headers", {}))
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        if admin and self.admin_token:
-            headers["X-Admin-Token"] = self.admin_token
-        try:
-            response = await self.client.request(method, path, headers=headers, **kwargs)
-        except httpx.HTTPError as exc:
-            raise PlatformError(f"تعذر الوصول إلى المنصة: {exc}", 0) from exc
+        attempts = GET_ATTEMPTS if method.upper() in {"GET", "HEAD"} else 1
+        response = None
+        for attempt in range(attempts):
+            try:
+                response = await self.client.request(method, path, headers=headers, **kwargs)
+            except httpx.TransportError as exc:
+                if attempt + 1 >= attempts:
+                    raise PlatformError(f"تعذر الوصول إلى المنصة: {exc}", 0) from exc
+                await asyncio.sleep(0.5 * (2**attempt))
+                continue
+            except httpx.HTTPError as exc:
+                raise PlatformError(f"تعذر الوصول إلى المنصة: {exc}", 0) from exc
+            if response.status_code in RETRYABLE_STATUS and attempt + 1 < attempts:
+                await asyncio.sleep(0.5 * (2**attempt))
+                continue
+            break
+        if response is None:
+            raise PlatformError("تعذر الوصول إلى المنصة", 0)
         if response.status_code >= 400:
             detail = ""
             try:
@@ -255,28 +238,6 @@ class Platform:
     async def release(self) -> dict[str, Any]:
         return await self.request("GET", "/api/v1/releases/latest")
 
-    async def deploy(self, target: str, version: str | None = None) -> dict[str, Any]:
-        payload = {"version": version} if version else {}
-        if target == "all":
-            return await self.request("POST", "/api/v1/deployments", json=payload, admin=True)
-        return await self.request(
-            "POST", f"/api/v1/deployments/{target}", json=payload, admin=True
-        )
-
-    async def deployment(self, deployment_id: int) -> dict[str, Any]:
-        return await self.request("GET", f"/api/v1/deployments/{deployment_id}")
-
-    async def deployment_logs(self, deployment_id: int) -> str:
-        return str(
-            await self.request(
-                "GET", f"/api/v1/deployments/{deployment_id}/logs", admin=True
-            )
-        )
-
-    async def backend_logs(self, tail: int = 200) -> str:
-        return str(
-            await self.request("GET", "/api/v1/backend/logs", params={"tail": tail}, admin=True)
-        )
 
     async def domains(self) -> list[str]:
         payload = await self.request("GET", "/api/v1/mail/domains?page=1")
@@ -330,12 +291,26 @@ class Platform:
         parsed = urllib.parse.urlsplit(url)
         if parsed.scheme not in {"http", "https"} or parsed.path != "/api/v1/attachment":
             raise PlatformError("رابط المرفق غير صالح", 400)
-        response = await self.client.get(
-            parsed.path,
-            params=urllib.parse.parse_qs(parsed.query),
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=httpx.Timeout(180.0, connect=10.0),
-        )
+        response = None
+        for attempt in range(GET_ATTEMPTS):
+            try:
+                response = await self.client.get(
+                    parsed.path,
+                    params=urllib.parse.parse_qs(parsed.query),
+                    headers={"Authorization": f"Bearer {token}"},
+                    timeout=httpx.Timeout(180.0, connect=10.0),
+                )
+            except httpx.TransportError as exc:
+                if attempt + 1 >= GET_ATTEMPTS:
+                    raise PlatformError(f"تعذر تنزيل المرفق: {exc}", 0) from exc
+                await asyncio.sleep(0.5 * (2**attempt))
+                continue
+            if response.status_code in RETRYABLE_STATUS and attempt + 1 < GET_ATTEMPTS:
+                await asyncio.sleep(0.5 * (2**attempt))
+                continue
+            break
+        if response is None:
+            raise PlatformError("تعذر تنزيل المرفق", 0)
         if response.status_code >= 400:
             detail = "تعذر تنزيل المرفق"
             try:
@@ -568,17 +543,23 @@ class OffsetStore:
 class Telegram:
     def __init__(self, token: str) -> None:
         self.token = token
-        self.client = httpx.AsyncClient(timeout=httpx.Timeout(70.0, connect=10.0))
+        self.client = httpx.AsyncClient(
+            timeout=httpx.Timeout(70.0, connect=10.0),
+            limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
+        )
 
     async def close(self) -> None:
         await self.client.aclose()
 
     async def call(self, method: str, **payload: Any) -> Any:
         payload = {key: value for key, value in payload.items() if value is not None}
-        response = await self.client.post(
-            f"https://api.telegram.org/bot{self.token}/{method}",
-            json=payload,
-        )
+        try:
+            response = await self.client.post(
+                f"https://api.telegram.org/bot{self.token}/{method}",
+                json=payload,
+            )
+        except httpx.TransportError as exc:
+            raise RuntimeError(f"تعذر الوصول إلى Telegram: {exc}") from exc
         try:
             data = response.json()
         except ValueError as exc:
@@ -641,22 +622,25 @@ class Telegram:
         mime: str = "application/vnd.android.package-archive",
     ) -> Any:
         with path.open("rb") as handle:
-            response = await self.client.post(
-                f"https://api.telegram.org/bot{self.token}/sendDocument",
-                data={
-                    "chat_id": str(chat_id),
-                    "caption": clip(caption, 900),
-                    "parse_mode": "HTML",
-                },
-                files={
-                    "document": (
-                        path.name,
-                        handle,
-                        mime,
-                    )
-                },
-                timeout=httpx.Timeout(300.0, connect=10.0),
-            )
+            try:
+                response = await self.client.post(
+                    f"https://api.telegram.org/bot{self.token}/sendDocument",
+                    data={
+                        "chat_id": str(chat_id),
+                        "caption": clip(caption, 900),
+                        "parse_mode": "HTML",
+                    },
+                    files={
+                        "document": (
+                            path.name,
+                            handle,
+                            mime,
+                        )
+                    },
+                    timeout=httpx.Timeout(300.0, connect=10.0),
+                )
+            except httpx.TransportError as exc:
+                raise RuntimeError(f"تعذر الوصول إلى Telegram: {exc}") from exc
         try:
             data = response.json()
         except ValueError as exc:
@@ -678,18 +662,10 @@ class Bot:
         self.platform = platform
         self.sessions = sessions
         self.offset_store = offset_store or OffsetStore()
-        self.admins = {
-            value
-            for value in re.split(r"[\s,]+", os.environ.get("TELEGRAM_ADMIN_IDS", ""))
-            if value.strip()
-        }
         self.tasks: set[asyncio.Task[Any]] = set()
         self.watchers: dict[int, asyncio.Task[Any]] = {}
         self.filters: dict[int, dict[str, Any]] = {}
         self.limiter = RateLimiter()
-
-    def is_admin(self, user_id: Any, chat_id: Any) -> bool:
-        return str(user_id) in self.admins or str(chat_id) in self.admins
 
     async def run(self) -> None:
         me = await self.tg.call("getMe")
@@ -727,6 +703,7 @@ class Bot:
             {"command": "search", "description": "البحث داخل الرسائل"},
             {"command": "read", "description": "قراءة رسالة برقمها"},
             {"command": "attachments", "description": "مرفقات رسالة"},
+            {"command": "readall", "description": "تعليم كل الرسائل كمقروءة"},
             {"command": "delete", "description": "حذف رسالة برقمها"},
             {"command": "accounts", "description": "إدارة الصناديق المحفوظة"},
             {"command": "switch", "description": "تبديل الصندوق النشط"},
@@ -740,24 +717,10 @@ class Bot:
             {"command": "site", "description": "رابط الموقع"},
             {"command": "apk", "description": "رابط تطبيق Android"},
             {"command": "apkfile", "description": "إرسال ملف APK عبر تلغرام"},
-            {"command": "admin", "description": "لوحة الإدارة (للمشرف)"},
-            {"command": "deploy", "description": "نشر خدمة (للمشرف)"},
-            {"command": "logs", "description": "سجل عملية نشر (للمشرف)"},
-            {"command": "backendlogs", "description": "سجل الخلفية (للمشرف)"},
             {"command": "help", "description": "المساعدة"},
         ]
-        public_commands = [
-            item for item in commands if item["command"] not in ADMIN_COMMANDS
-        ]
         try:
-            await self.tg.call("setMyCommands", commands=public_commands)
-            for admin in self.admins:
-                if admin.isdigit():
-                    await self.tg.call(
-                        "setMyCommands",
-                        commands=commands,
-                        scope={"type": "chat", "chat_id": int(admin)},
-                    )
+            await self.tg.call("setMyCommands", commands=commands)
         except RuntimeError as exc:
             LOG.warning("setMyCommands failed: %s", exc)
 
@@ -790,7 +753,6 @@ class Bot:
             "🌐 الموقع": "site",
             "📱 التطبيق": "apk",
             "🩺 الحالة": "status",
-            "⚙️ الإدارة": "admin",
             "⏹ إيقاف": "cancel",
             "🔄 تحديث": "messages",
         }
@@ -801,16 +763,19 @@ class Bot:
         await self.tg.send(chat_id, "استخدم الأزرار أو أرسل /help.", reply_markup=MAIN_KEYBOARD)
 
     async def command(self, chat_id: int, user: dict[str, Any], command: str, rest: str) -> None:
-        if command in {"start", "help", "menu"}:
-            await self.start(chat_id, user)
+        if not await self._rate_limited(chat_id, "commands", COMMAND_LIMIT, 60):
+            return
+        if command in {"start", "menu"}:
+            await self.start(chat_id)
+        elif command == "help":
+            await self.help(chat_id)
         elif command == "id":
             await self.tg.send(
                 chat_id,
                 "🆔 <b>بياناتك</b>\n"
                 f"Chat ID: <code>{chat_id}</code>\n"
                 f"User ID: <code>{esc(user.get('id'))}</code>\n"
-                f"Username: @{esc(user.get('username') or '—')}\n\n"
-                "لتفعيل أوامر النشر أضف الـUser ID إلى <code>TELEGRAM_ADMIN_IDS</code>.",
+                f"Username: @{esc(user.get('username') or '—')}",
             )
         elif command == "status":
             await self.status(chat_id)
@@ -846,6 +811,8 @@ class Bot:
             await self.read(chat_id, rest)
         elif command == "attachments":
             await self.attachments(chat_id, rest)
+        elif command == "readall":
+            await self.read_all(chat_id)
         elif command == "delete":
             await self.delete(chat_id, rest)
         elif command == "accounts":
@@ -860,21 +827,18 @@ class Bot:
             await self.watch(chat_id, rest)
         elif command == "cancel":
             await self.cancel(chat_id)
-        elif command == "admin":
-            await self.admin(chat_id, user)
-        elif command == "deploy":
-            await self.deploy(chat_id, user, rest)
-        elif command == "logs":
-            await self.logs(chat_id, user, rest)
-        elif command == "backendlogs":
-            await self.backendlogs(chat_id, user, rest)
         elif command == "versions":
             await self.versions(chat_id)
+        elif command in {"admin", "deploy", "logs", "backendlogs"}:
+            await self.tg.send(
+                chat_id,
+                "ℹ️ أُزيل قسم الإدارة من البوت. النشر والإدارة من لوحة الويب فقط.",
+                reply_markup=MAIN_KEYBOARD,
+            )
         else:
             await self.tg.send(chat_id, "أمر غير معروف. أرسل /help.", reply_markup=MAIN_KEYBOARD)
 
-    async def start(self, chat_id: int, user: dict[str, Any] | None = None) -> None:
-        user = user or {}
+    async def start(self, chat_id: int) -> None:
         await self.tg.send(
             chat_id,
             "👋 <b>TempMail Pro</b>\n"
@@ -884,14 +848,36 @@ class Bot:
             "• <b>البحث وغير المقروء</b> — /search كلمة و /unread.\n"
             "• <b>الحسابات</b> — التبديل بين الصناديق أو حذفها.\n"
             "• <b>مراقبة</b> — ينبّهك البوت عند وصول رسالة جديدة.\n"
-            "• <b>الإدارة</b> — النشر والسجلات للمشرف.\n\n"
+            "• <b>تعليم الكل مقروء</b> — /readall.\n\n"
             "استخدم الأزرار أدناه أو /help.",
-            reply_markup=self._menu_markup(chat_id, user),
+            reply_markup=self._menu_markup(chat_id),
         )
         await self.tg.send(chat_id, "⌨️ القائمة السريعة جاهزة.", reply_markup=MAIN_KEYBOARD)
 
-    def _menu_markup(self, chat_id: int, user: dict[str, Any] | None = None) -> dict[str, Any]:
-        user = user or {}
+    async def help(self, chat_id: int) -> None:
+        await self.tg.send(
+            chat_id,
+            "🧭 <b>أوامر TempMail Pro</b>\n\n"
+            "<b>الصناديق</b>\n"
+            "/new [name@domain] · /accounts · /switch · /remove · /domains\n\n"
+            "<b>الرسائل</b>\n"
+            "/messages [page] · /unread · /search query · /read id\n"
+            "/attachments id · /readall · /delete id\n\n"
+            "<b>المتابعة</b>\n"
+            "/watch [ثواني] · /cancel\n\n"
+            "<b>الخدمة</b>\n"
+            "/status · /backend · /versions · /site · /apk · /apkfile · /id\n\n"
+            "كل الأوامر تعمل بالعربية، والبحث يشمل الموضوع والمرسل والرمز.",
+            reply_markup={
+                "inline_keyboard": [
+                    [{"text": "📥 صندوق جديد", "callback_data": "new"}],
+                    [{"text": "📨 الرسائل", "callback_data": "messages:0"}, {"text": "🌐 النطاقات", "callback_data": "domains"}],
+                    [{"text": "🩺 الحالة", "callback_data": "status"}],
+                ]
+            },
+        )
+
+    def _menu_markup(self, chat_id: int) -> dict[str, Any]:
         rows = [
             [
                 {"text": "📥 صندوق جديد", "callback_data": "new"},
@@ -907,8 +893,6 @@ class Bot:
             ],
             [{"text": "🩺 الحالة", "callback_data": "status"}],
         ]
-        if self.is_admin(user.get("id"), chat_id):
-            rows.append([{"text": "⚙️ لوحة الإدارة", "callback_data": "admin"}])
         return {"inline_keyboard": rows}
 
     async def _link(self, chat_id: int, label: str, url: Any) -> None:
@@ -1387,6 +1371,8 @@ class Bot:
             {"text": "➡️", "callback_data": f"messages:{min(total_pages - 1, page + 1)}"},
         ]
         rows.append(nav)
+        if unread:
+            rows.append([{"text": "✅ تعليم الكل مقروء", "callback_data": "readall"}])
         rows.append(
             [
                 {"text": "🔔 مراقبة", "callback_data": "watch"},
@@ -1396,6 +1382,54 @@ class Bot:
         )
         await self._send_or_edit(
             chat_id, message_id, "\n".join(lines), reply_markup={"inline_keyboard": rows}
+        )
+
+    async def read_all(self, chat_id: int, via_callback: int | None = None) -> None:
+        if not await self._rate_limited(chat_id, "readall", 1, 45):
+            return
+        session = await self.sessions.get(chat_id)
+        if not session:
+            await self._send_or_edit(chat_id, via_callback, "لا يوجد صندوق بعد. أرسل /new.")
+            return
+        await self.tg.typing(chat_id)
+        try:
+            items = await self.platform.messages(session["token"])
+        except PlatformError as exc:
+            await self._send_or_edit(chat_id, via_callback, f"⚠️ تعذر جلب الرسائل: {esc(exc)}")
+            return
+        unread = [item for item in items if not item.get("seen") and item.get("id")]
+        if not unread:
+            await self._send_or_edit(
+                chat_id,
+                via_callback,
+                "✅ لا توجد رسائل غير مقروءة.",
+                reply_markup={"inline_keyboard": [[{"text": "📨 الرسائل", "callback_data": "messages:0"}]]},
+            )
+            return
+        batch = unread[:100]
+        updated = 0
+        failed = 0
+        for item in batch:
+            try:
+                await self.platform.mark_seen(session["token"], str(item["id"]))
+                updated += 1
+            except PlatformError:
+                failed += 1
+        lines = [f"✅ <b>تم تعليم {updated} رسالة كمقروءة</b>"]
+        if failed:
+            lines.append(f"⚠️ تعذر تحديث {failed} رسالة.")
+        if len(unread) > len(batch):
+            lines.append(f"بقي {len(unread) - len(batch)} رسالة؛ أعد المحاولة لاحقاً.")
+        await self._send_or_edit(
+            chat_id,
+            via_callback,
+            "\n".join(lines),
+            reply_markup={
+                "inline_keyboard": [
+                    [{"text": "📨 الرسائل", "callback_data": "messages:0"}],
+                    [{"text": "🔵 غير المقروء", "callback_data": "unread"}],
+                ]
+            },
         )
 
     async def read(self, chat_id: int, message_id: str, via_callback: int | None = None) -> None:
@@ -1708,161 +1742,6 @@ class Bot:
             reply_markup={"inline_keyboard": rows},
         )
 
-    async def admin(self, chat_id: int, user: dict[str, Any], message_id: int | None = None) -> None:
-        if not self.is_admin(user.get("id"), chat_id):
-            await self.tg.send(
-                chat_id,
-                "🔒 لوحة الإدارة للمشرف فقط.\n"
-                f"User ID الخاص بك: <code>{esc(user.get('id'))}</code>\n"
-                "أضفه إلى <code>TELEGRAM_ADMIN_IDS</code> ثم أعد تشغيل البوت.",
-            )
-            return
-        await self.tg.typing(chat_id)
-        try:
-            info = await self.platform.info()
-            deployments = await self.platform.deployments()
-        except PlatformError as exc:
-            await self.tg.send(chat_id, f"⚠️ تعذر قراءة لوحة الإدارة: {esc(exc)}")
-            return
-        backend = info.get("backend") or {}
-        targets = deployments.get("targets") or {}
-        lines = [
-            "⚙️ <b>لوحة الإدارة</b>",
-            f"الموقع: <code>{esc(info.get('site', {}).get('activeVersion') or '—')}</code>",
-            f"Android: <code>{esc(info.get('android', {}).get('activeVersion') or '—')}</code>",
-            f"الخلفية: <b>{esc(backend.get('status') or '—')}</b> / {esc(backend.get('health') or '—')}",
-            "",
-            "آخر عمليات:",
-        ]
-        labels = {"web": "الموقع", "android": "Android", "backend": "الخلفية"}
-        for target in ("web", "android", "backend"):
-            item = targets.get(target) or {}
-            lines.append(
-                f"• {labels[target]}: {esc(item.get('status') or '—')} #{esc(item.get('id') or '—')}"
-            )
-        await self._send_or_edit(
-            chat_id,
-            message_id,
-            "\n".join(lines),
-            reply_markup={
-                "inline_keyboard": [
-                    [{"text": "🌐 نشر الموقع", "callback_data": "deploy:web"}, {"text": "📱 نشر Android", "callback_data": "deploy:android"}],
-                    [{"text": "🐳 الخلفية", "callback_data": "deploy:backend"}, {"text": "🚀 نشر الكل", "callback_data": "deploy:all"}],
-                    [{"text": "🔄 تحديث", "callback_data": "admin:refresh"}, {"text": "📜 سجل الخلفية", "callback_data": "admin:logs"}],
-                    [{"text": "🩺 الحالة", "callback_data": "status"}],
-                ]
-            },
-        )
-
-    async def deploy(self, chat_id: int, user: dict[str, Any], rest: str) -> None:
-        if not self.is_admin(user.get("id"), chat_id):
-            await self.tg.send(
-                chat_id,
-                "🔒 أوامر النشر للمشرف فقط.\n"
-                f"User ID الخاص بك: <code>{esc(user.get('id'))}</code>\n"
-                "أضفه إلى <code>TELEGRAM_ADMIN_IDS</code> ثم أعد تشغيل البوت.",
-            )
-            return
-        try:
-            target, version = parse_deploy_args(rest)
-        except ValueError as exc:
-            await self.tg.send(chat_id, f"⚠️ {esc(exc)}")
-            return
-        if not await self._rate_limited(chat_id, "deploy", 3, 300):
-            return
-        await self.tg.typing(chat_id)
-        try:
-            result = await self.platform.deploy(target, version)
-        except PlatformError as exc:
-            await self.tg.send(chat_id, f"⚠️ تعذر بدء النشر: {esc(exc)}")
-            return
-        deployments = result.get("deployments") if isinstance(result, dict) else None
-        records = deployments or [result.get("deployment", result)]
-        lines = ["🚀 <b>بدأ النشر</b>"]
-        for record in records:
-            if not isinstance(record, dict) or not record.get("id"):
-                continue
-            deployment_id = int(record["id"])
-            lines.append(
-                f"#{deployment_id} — {esc(record.get('target'))} ({esc(record.get('status'))})"
-            )
-            task = asyncio.create_task(self.watch_deployment(chat_id, deployment_id))
-            self.tasks.add(task)
-            task.add_done_callback(self.tasks.discard)
-        await self.tg.send(chat_id, "\n".join(lines), reply_markup=MAIN_KEYBOARD)
-
-    async def watch_deployment(self, chat_id: int, deployment_id: int) -> None:
-        for _ in range(180):
-            await asyncio.sleep(4)
-            try:
-                record = await self.platform.deployment(deployment_id)
-            except PlatformError:
-                continue
-            status = str(record.get("status") or "")
-            if status in {"success", "failed", "cancelled"}:
-                emoji = "✅" if status == "success" else "❌"
-                lines = [
-                    f"{emoji} <b>انتهى النشر #{deployment_id}</b>",
-                    f"الهدف: {esc(record.get('target'))}",
-                    f"الحالة: <b>{esc(status)}</b>",
-                    f"المرحلة: {esc(record.get('stage'))}",
-                ]
-                if record.get("public_url"):
-                    lines.append(f"الرابط: <code>{esc(record.get('public_url'))}</code>")
-                if record.get("detail"):
-                    lines.append(esc(clip(str(record["detail"]), 500)))
-                await self.tg.send(
-                    chat_id,
-                    "\n".join(lines),
-                    reply_markup={
-                        "inline_keyboard": [
-                            [{"text": "📜 السجل", "callback_data": f"logs:{deployment_id}"}],
-                            [{"text": "⚙️ الإدارة", "callback_data": "admin"}],
-                        ]
-                    },
-                )
-                return
-
-    async def logs(self, chat_id: int, user: dict[str, Any], rest: str) -> None:
-        if not self.is_admin(user.get("id"), chat_id):
-            await self.tg.send(chat_id, "🔒 سجلات النشر للمشرف فقط.")
-            return
-        try:
-            deployment_id = int(rest.strip())
-        except ValueError:
-            await self.tg.send(chat_id, "أرسل: <code>/logs DEPLOYMENT_ID</code>")
-            return
-        try:
-            content = await self.platform.deployment_logs(deployment_id)
-        except PlatformError as exc:
-            await self.tg.send(chat_id, f"⚠️ {esc(exc)}")
-            return
-        await self.tg.send(
-            chat_id,
-            f"📜 <b>سجل #{deployment_id}</b>\n<pre>{esc(clip(content, 3500))}</pre>",
-        )
-
-    async def backendlogs(self, chat_id: int, user: dict[str, Any], rest: str, message_id: int | None = None) -> None:
-        if not self.is_admin(user.get("id"), chat_id):
-            await self.tg.send(chat_id, "🔒 سجلات الخلفية للمشرف فقط.")
-            return
-        try:
-            tail = int(rest.strip()) if rest.strip() else 200
-        except ValueError:
-            tail = 200
-        tail = max(10, min(tail, 500))
-        try:
-            content = await self.platform.backend_logs(tail)
-        except PlatformError as exc:
-            await self._send_or_edit(chat_id, message_id, f"⚠️ {esc(exc)}")
-            return
-        await self._send_or_edit(
-            chat_id,
-            message_id,
-            f"📜 <b>آخر {tail} سطر من الخلفية</b>\n<pre>{esc(clip(content, 3500))}</pre>",
-            reply_markup={"inline_keyboard": [[{"text": "⚙️ الإدارة", "callback_data": "admin"}]]},
-        )
-
     async def on_callback(self, callback: dict[str, Any]) -> None:
         callback_id = callback.get("id")
         data = str(callback.get("data") or "")
@@ -1875,9 +1754,11 @@ class Bot:
             await self.tg.answer(callback_id)
         if not chat_id:
             return
+        if not await self._rate_limited(chat_id, "callbacks", CALLBACK_LIMIT, 60):
+            return
         try:
             if data in {"menu", "start"}:
-                await self.start(chat_id, user)
+                await self.start(chat_id)
             elif data == "new":
                 await self.new_mailbox(chat_id, None)
             elif data == "accounts":
@@ -1889,6 +1770,10 @@ class Bot:
             elif data == "messages_all":
                 self.filters.pop(chat_id, None)
                 await self.messages(chat_id, 0, message_id)
+            elif data == "unread":
+                await self.show_messages(chat_id, 0, unread=True, message_id=message_id)
+            elif data == "readall":
+                await self.read_all(chat_id, message_id)
             elif data.startswith("messages:"):
                 try:
                     page = int(data.split(":", 1)[1])
@@ -1920,16 +1805,6 @@ class Bot:
                     await self._send_or_edit(chat_id, message_id, "⚠️ النطاق غير متاح.")
                 else:
                     await self.new_mailbox(chat_id, None, domain=domain, message_id=message_id)
-            elif data.startswith("deploy:"):
-                await self.deploy(chat_id, user, data.split(":", 1)[1])
-            elif data.startswith("logs:"):
-                await self.logs(chat_id, user, data.split(":", 1)[1])
-            elif data == "admin":
-                await self.admin(chat_id, user, message_id)
-            elif data == "admin:refresh":
-                await self.admin(chat_id, user, message_id)
-            elif data == "admin:logs":
-                await self.backendlogs(chat_id, user, "200", message_id)
             elif data == "watch":
                 await self.watch(chat_id)
             elif data == "cancel":
@@ -1942,6 +1817,12 @@ class Bot:
                 await self.apk_file(chat_id)
             elif data == "status":
                 await self.status(chat_id)
+            elif data in {"admin", "admin:refresh", "admin:logs"} or data.startswith(("deploy:", "logs:")):
+                await self._send_or_edit(
+                    chat_id,
+                    message_id,
+                    "ℹ️ أُزيل قسم الإدارة من البوت. النشر والإدارة من لوحة الويب فقط.",
+                )
             elif message_id:
                 await self.tg.edit(chat_id, message_id, "تم.")
         except Exception:
@@ -1972,7 +1853,7 @@ async def main() -> None:
     platform_url = os.environ.get("PLATFORM_INTERNAL_URL", "http://127.0.0.1:12000").strip()
     sessions = Sessions(SESSIONS_FILE)
     telegram = Telegram(token)
-    platform = Platform(platform_url, load_admin_token())
+    platform = Platform(platform_url)
     bot = Bot(telegram, platform, sessions, OffsetStore())
     try:
         await bot.run()

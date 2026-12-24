@@ -1,9 +1,10 @@
 import json
-import os
 import stat
 import tempfile
 import unittest
 from pathlib import Path
+
+import httpx
 
 from platform.bot import main as bot
 
@@ -88,24 +89,9 @@ class SessionsTest(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(await sessions.get(7))
 
 
-class AdminTest(unittest.TestCase):
-    def test_accepts_user_and_chat_ids(self):
-        previous = os.environ.get("TELEGRAM_ADMIN_IDS")
-        os.environ["TELEGRAM_ADMIN_IDS"] = "111, 222"
-        try:
-            with tempfile.TemporaryDirectory() as tmp:
-                user = bot.Bot(object(), object(), bot.Sessions(Path(tmp) / "s.json"))
-                self.assertTrue(user.is_admin(111, 0))
-                self.assertTrue(user.is_admin(0, 222))
-                self.assertFalse(user.is_admin(333, 444))
-        finally:
-            if previous is None:
-                os.environ.pop("TELEGRAM_ADMIN_IDS", None)
-            else:
-                os.environ["TELEGRAM_ADMIN_IDS"] = previous
 
 
-class AddressAndDeployArgsTest(unittest.TestCase):
+class AddressTest(unittest.TestCase):
     def test_bare_alias(self):
         self.assertEqual(bot.split_address(" User.Test "), ("user.test", None))
 
@@ -116,17 +102,6 @@ class AddressAndDeployArgsTest(unittest.TestCase):
         for value in ("", "a@b@c", "ab", "a@bad_domain", "a@localhost"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 bot.split_address(value)
-
-    def test_deploy_defaults_to_all(self):
-        self.assertEqual(bot.parse_deploy_args(""), ("all", None))
-
-    def test_deploy_target_and_version(self):
-        self.assertEqual(bot.parse_deploy_args("web 1.10.0"), ("web", "1.10.0"))
-
-    def test_deploy_rejects_unknown_target(self):
-        with self.assertRaises(ValueError):
-            bot.parse_deploy_args("desktop")
-
 
 class InstanceLockTest(unittest.TestCase):
     def test_second_lock_is_rejected(self):
@@ -226,6 +201,46 @@ class MultiAccountSessionsTest(unittest.IsolatedAsyncioTestCase):
                 )
 
 
+class PlatformRetryTest(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.platform = bot.Platform("https://platform.test")
+        await self.platform.client.aclose()
+
+    async def asyncTearDown(self):
+        await self.platform.client.aclose()
+
+    async def test_get_retries_transient_errors_then_succeeds(self):
+        calls = []
+
+        def handler(request):
+            calls.append(request.url.path)
+            if len(calls) < 3:
+                return httpx.Response(502, json={"detail": "temporarily down"})
+            return httpx.Response(200, json={"ok": True})
+
+        self.platform.client = httpx.AsyncClient(
+            base_url="https://platform.test",
+            transport=httpx.MockTransport(handler),
+        )
+        self.assertEqual(await self.platform.request("GET", "/health"), {"ok": True})
+        self.assertEqual(len(calls), 3)
+
+    async def test_post_does_not_retry(self):
+        calls = []
+
+        def handler(request):
+            calls.append(request.url.path)
+            return httpx.Response(502, json={"detail": "down"})
+
+        self.platform.client = httpx.AsyncClient(
+            base_url="https://platform.test",
+            transport=httpx.MockTransport(handler),
+        )
+        with self.assertRaises(bot.PlatformError):
+            await self.platform.request("POST", "/deploy")
+        self.assertEqual(len(calls), 1)
+
+
 class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
     class Telegram:
         def __init__(self):
@@ -305,39 +320,31 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
             return {"versionName": "1.10.0"}
 
     async def test_accounts_switch_and_inbox_rendering(self):
-        previous = os.environ.get("TELEGRAM_ADMIN_IDS")
-        os.environ["TELEGRAM_ADMIN_IDS"] = ""
-        try:
-            with tempfile.TemporaryDirectory() as tmp:
-                sessions = bot.Sessions(Path(tmp) / "sessions.json")
-                await sessions.put(1, {"address": "a@x.test", "password": "p", "token": "ta"})
-                await sessions.put(1, {"address": "b@x.test", "password": "p", "token": "tb"})
-                telegram = self.Telegram()
-                platform = self.Platform()
-                handler = bot.Bot(
-                    telegram,
-                    platform,
-                    sessions,
-                    bot.OffsetStore(Path(tmp) / "offset.json"),
-                )
-                await handler.accounts(1)
-                self.assertIn("a@x.test", telegram.sent[-1][1])
-                self.assertIn("acct:1", str(telegram.sent[-1][2]))
-                await handler.switch_account(1, "1")
-                self.assertEqual((await sessions.get(1))["address"], "a@x.test")
-                await handler.messages(1, 0)
-                text, markup = telegram.sent[-1][1], telegram.sent[-1][2]
-                self.assertIn("123450", text)
-                self.assertIn("1/2", text)
-                self.assertIn("messages:1", str(markup))
-                await handler.read(1, "m0")
-                self.assertIn("654321", telegram.sent[-1][1])
-                self.assertEqual(platform.seen, ["m0"])
-        finally:
-            if previous is None:
-                os.environ.pop("TELEGRAM_ADMIN_IDS", None)
-            else:
-                os.environ["TELEGRAM_ADMIN_IDS"] = previous
+        with tempfile.TemporaryDirectory() as tmp:
+            sessions = bot.Sessions(Path(tmp) / "sessions.json")
+            await sessions.put(1, {"address": "a@x.test", "password": "p", "token": "ta"})
+            await sessions.put(1, {"address": "b@x.test", "password": "p", "token": "tb"})
+            telegram = self.Telegram()
+            platform = self.Platform()
+            handler = bot.Bot(
+                telegram,
+                platform,
+                sessions,
+                bot.OffsetStore(Path(tmp) / "offset.json"),
+            )
+            await handler.accounts(1)
+            self.assertIn("a@x.test", telegram.sent[-1][1])
+            self.assertIn("acct:1", str(telegram.sent[-1][2]))
+            await handler.switch_account(1, "1")
+            self.assertEqual((await sessions.get(1))["address"], "a@x.test")
+            await handler.messages(1, 0)
+            text, markup = telegram.sent[-1][1], telegram.sent[-1][2]
+            self.assertIn("123450", text)
+            self.assertIn("1/2", text)
+            self.assertIn("messages:1", str(markup))
+            await handler.read(1, "m0")
+            self.assertIn("654321", telegram.sent[-1][1])
+            self.assertEqual(platform.seen, ["m0"])
 
     async def test_attachment_listing_and_delivery(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -357,6 +364,24 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
             await handler.attachment(1, "m0", "0")
             self.assertEqual(telegram.documents[-1][0], 1)
             self.assertEqual(telegram.documents[-1][3], "text/plain")
+
+    async def test_mark_all_read_and_help(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sessions = bot.Sessions(Path(tmp) / "sessions.json")
+            await sessions.put(1, {"address": "a@x.test", "password": "p", "token": "ta"})
+            telegram = self.Telegram()
+            platform = self.Platform()
+            handler = bot.Bot(
+                telegram,
+                platform,
+                sessions,
+                bot.OffsetStore(Path(tmp) / "offset.json"),
+            )
+            await handler.read_all(1)
+            self.assertEqual(len(platform.seen), 8)
+            self.assertIn("8", telegram.sent[-1][1])
+            await handler.help(1)
+            self.assertIn("/readall", telegram.sent[-1][1])
 
     async def test_message_search_and_unread_filters(self):
         with tempfile.TemporaryDirectory() as tmp:
