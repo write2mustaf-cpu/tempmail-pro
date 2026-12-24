@@ -449,7 +449,12 @@
     button.disabled = true;
     button.textContent = 'جارٍ بدء النشر…';
     try {
-      const payload = await api('/deployments', { method: 'POST', body: JSON.stringify({}) });
+      const versions = {};
+      $$('.target').forEach((card) => {
+        const value = $('[data-role="versionInput"]', card).value.trim();
+        if (value) versions[card.dataset.target] = value;
+      });
+      const payload = await api('/deployments', { method: 'POST', body: JSON.stringify({ versions }) });
       toast(`بدأ ${payload.deployments.length} عملية نشر`);
       await load();
     } catch (error) {

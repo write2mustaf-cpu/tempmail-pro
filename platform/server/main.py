@@ -252,6 +252,20 @@ async def deploy_target(target: str, request: Request) -> dict[str, Any]:
     return await _start(target, version)
 
 
+def deployment_versions(payload: Any) -> dict[str, str | None]:
+    if not isinstance(payload, dict):
+        return {target: None for target in TARGETS}
+    shared = payload.get("version")
+    per_target = payload.get("versions")
+    if not isinstance(per_target, dict):
+        per_target = {}
+    versions: dict[str, str | None] = {}
+    for target in TARGETS:
+        value = per_target.get(target, shared)
+        versions[target] = str(value).strip() if value not in (None, "") else None
+    return versions
+
+
 @app.post("/api/v1/deployments")
 async def deploy_all(request: Request) -> dict[str, Any]:
     payload: dict[str, Any] = {}
@@ -260,12 +274,12 @@ async def deploy_all(request: Request) -> dict[str, Any]:
             payload = await request.json()
         except json.JSONDecodeError:
             payload = {}
-    version = payload.get("version") if isinstance(payload, dict) else None
+    versions = deployment_versions(payload)
     started = []
     for target in TARGETS:
         if _locks[target].locked():
             continue
-        started.append(await _start(target, version))
+        started.append(await _start(target, versions[target]))
     if not started:
         raise HTTPException(status_code=409, detail="all deployments are already running")
     return {"deployments": [item["deployment"] for item in started]}
