@@ -24,20 +24,17 @@ def normalize_phone(value: object) -> str:
     raw = str(value or "").strip()
     if not raw:
         raise RegistrationError("رقم الهاتف فارغ.", "phone_empty")
-    cleaned = (
-        raw.replace(" ", "")
-        .replace("-", "")
-        .replace("(", "")
-        .replace(")", "")
-        .replace(".", "")
-    )
+    cleaned = re.sub(r"[\s\-().]", "", raw)
     if cleaned.startswith("00"):
         cleaned = "+" + cleaned[2:]
     if not cleaned.startswith("+"):
-        raise RegistrationError(
-            "يجب إرسال الرقم بالصيغة الدولية مع رمز الدولة، مثل +201234567890.",
-            "phone_international",
-        )
+        if cleaned.isdigit() and 7 <= len(cleaned) <= 15:
+            cleaned = "+" + cleaned
+        else:
+            raise RegistrationError(
+                "يجب إرسال الرقم بالصيغة الدولية مع رمز الدولة، مثل +201234567890.",
+                "phone_international",
+            )
     digits = cleaned[1:]
     if not digits.isdigit():
         raise RegistrationError("رقم الهاتف يحتوي على رموز غير صالحة.", "phone_characters")

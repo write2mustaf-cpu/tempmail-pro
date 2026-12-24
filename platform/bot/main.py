@@ -73,13 +73,13 @@ MAIN_KEYBOARD = {
 REGISTRATION_KEYBOARD = {
     "keyboard": [[{"text": "📱 تسجيل رقم الهاتف", "request_contact": True}]],
     "resize_keyboard": True,
-    "one_time_keyboard": True,
+    "is_persistent": True,
 }
 
 PHONE_UPDATE_KEYBOARD = {
     "keyboard": [[{"text": "📱 تحديث رقم الهاتف", "request_contact": True}]],
     "resize_keyboard": True,
-    "one_time_keyboard": True,
+    "is_persistent": True,
 }
 
 WELCOME_TEXT = (
@@ -836,6 +836,13 @@ class Bot:
             owner_id = int(contact.get("user_id") or 0)
         except (TypeError, ValueError):
             owner_id = 0
+        LOG.info(
+            "contact chat=%s user=%s has_owner=%s owner_match=%s",
+            chat_id,
+            user_id,
+            bool(owner_id),
+            owner_id == int(user_id),
+        )
         update = user_id in self.pending_phone_updates
         keyboard = PHONE_UPDATE_KEYBOARD if update else REGISTRATION_KEYBOARD
         if not update and self.registration.get(user_id) is not None:
@@ -1093,6 +1100,7 @@ class Bot:
             await self.tg.send(chat_id, "أمر غير معروف. أرسل /help.", reply_markup=MAIN_KEYBOARD)
 
     async def start(self, chat_id: int) -> None:
+        self.pending_phone_updates.discard(chat_id)
         await self.tg.send(
             chat_id,
             "👋 <b>TempMail Pro</b>\n"

@@ -9,6 +9,7 @@ class PhoneValidationTest(unittest.TestCase):
     def test_normalizes_international_numbers(self):
         self.assertEqual(normalize_phone("+20 123 456 7890"), "+201234567890")
         self.assertEqual(normalize_phone("00201234567890"), "+201234567890")
+        self.assertEqual(normalize_phone("201234567890"), "+201234567890")
         self.assertEqual(normalize_phone("+1 (555) 123-4567"), "+15551234567")
 
     def test_rejects_invalid_numbers(self):
