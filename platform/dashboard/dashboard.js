@@ -88,10 +88,14 @@
     const badge = $('#mailState');
     const provider = mail.activeProvider || 'unknown';
     const primary = mail.primary || {};
+    const linshi = mail.linshi || {};
     const count = (mail.domains || []).length;
+    const labels = { linshi: 'Linshi', guerrilla: 'Guerrilla', custom: 'نطاق مخصص', 'mail.tm': 'Mail.tm' };
     badge.className = 'status success';
-    badge.textContent = primary.active ? `Mail.tm · ${count}` : `${count} نطاقًا فعّالًا`;
-    if (primary.active) {
+    badge.textContent = `${labels[provider] || provider} · ${count}`;
+    if (provider === 'linshi') {
+      $('#mailSummary').textContent = `Linshi يوفّر ${count} نطاقًا نظيفًا يعمل الآن، ويُستخدم قبل نطاقات Guerrilla المحظورة في كثير من مواقع التسجيل.`;
+    } else if (primary.active) {
       $('#mailSummary').textContent = `Mail.tm يعلن ${primary.domains.length} نطاقًا نشطًا، والبريد يعمل عبره.`;
     } else if (provider === 'custom') {
       $('#mailSummary').textContent = 'البريد يعمل عبر نطاقك المخصص. المواقع تراه نطاقًا حقيقيًا، وتظهر رسائله في الموقع والتطبيق.';
@@ -100,8 +104,9 @@
     }
     $('#mailDetails').textContent = [
       `النطاقات الفعالة: ${(mail.domains || []).join(', ') || '—'}`,
+      linshi.error ? `ملاحظة Linshi: ${linshi.error}` : '',
       primary.error ? `ملاحظة Mail.tm: ${primary.error}` : '',
-      `آخر فحص: ${formatTime(primary.checkedAt)}`
+      `آخر فحص: ${formatTime(primary.checkedAt || linshi.checkedAt)}`
     ].filter(Boolean).join(' · ');
   }
 

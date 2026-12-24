@@ -55,7 +55,7 @@
 تستخدمه حين يطلب منك موقع أو تطبيق بريدًا إلكترونيًا للتسجيل، فتُدخل العنوان المؤقّت، تصلك رسالة التحقق داخل التطبيق،
 ثم تحذف العنوان فتُحذف رسائله معه.
 
-- **العنوان يُنشأ على خدمة [mail.tm](https://mail.tm) المفتوحة**، ويُحفظ مشفّرًا على جهازك عبر Android Keystore.
+- **العنوان يُنشأ عبر منصة المشروع ويُسلَّم على نطاق `linshi.xyz` النظيف**، ويُحفظ مشفّرًا على جهازك عبر Android Keystore.
 - **الرسائل تُجلب عند الطلب**، ولا تُخزَّن على أي خادم تابع للمشروع — لا يوجد خادم للمشروع أصلًا.
 - **لا إعلانات، لا تحليلات، لا متتبّعات، ولا أذونات زائدة** — الإنترنت وحالة الشبكة، وإذن الإشعارات إن شغّلتها، و`USE_BIOMETRIC`/`USE_FINGERPRINT` لقفل التطبيق. لا قراءة ملفات ولا كتابتها: النسخ الاحتياطي يمرّ عبر منتقي ملفات النظام.
 
@@ -65,8 +65,8 @@
 
 **TempMail Pro** is an Android client for a disposable inbox. Open the app, get a working address in one second,
 paste it wherever a sign-up form asks for an email, read the verification mail inside the app, then delete the
-address and every message with it. The address is created against the public [mail.tm](https://mail.tm) service;
-the credentials stay encrypted on your device through Android Keystore. There is no backend for this project,
+address and every message with it. The address is created through the project's mail API and delivered on the
+clean `linshi.xyz` domain; the credentials stay encrypted on your device through Android Keystore. There are
 no ads, no analytics and no tracking SDK.
 
 </div>
@@ -76,7 +76,7 @@ no ads, no analytics and no tracking SDK.
 | السؤال | الجواب |
 | :--- | :--- |
 | **هل هذا بديل للبريد الحقيقي؟** | لا. إنه صندوق مؤقّت للتحقق والتسجيل، لا للمراسلات المهمة. |
-| **هل تُقرأ رسائلي؟** | لا. الرسائل تُجلب مباشرة من mail.tm إلى جهازك، ولا يمرّ شيء عبر خادم يملكه المشروع. |
+| **هل تُقرأ رسائلي؟** | لا. الرسائل تُجلب عند الطلب عبر واجهة API المشروع، ولا تُخزَّن نسخة دائمة منها على الخادم. |
 | **هل يعمل دون اتصال؟** | لا، يحتاج إنترنت لجلب الرسائل، لكن الإعدادات والعنوان محفوظان محليًا. |
 
 </div>
