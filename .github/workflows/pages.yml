@@ -42,8 +42,11 @@ jobs:
             */api/v1) ;;
             *) api="$api/api/v1" ;;
           esac
-          version=$(sed -n 's/^[[:space:]]*versionName[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle | head -1)
-          version="${version:-0.0.0}"
+          version=$(tr -d '[:space:]' < platform/web/VERSION)
+          case "$version" in
+            [0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::platform/web/VERSION must contain a semantic version"; exit 1 ;;
+          esac
           build_id=$(date -u +%Y%m%d%H%M%S)
           built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           site_url="${PAGES_URL%/}/"
@@ -75,6 +78,7 @@ jobs:
           Sitemap: ${site_url}sitemap.xml
           ROBOTS
           test -f _site/index.html
+          test -f _site/VERSION
           test -f _site/assets/app.css
           test -f _site/assets/app.js
           test -f _site/assets/icon-32.png

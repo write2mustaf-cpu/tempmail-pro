@@ -131,7 +131,15 @@ def inbound_secret() -> str:
     return (db.get_setting("inbound_secret") or INBOUND_SECRET).strip()
 
 
-DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.12")
+def _web_version() -> str:
+    try:
+        value = (WEB_SOURCE_DIR / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        value = ""
+    return value or "1.9.12"
+
+
+DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION") or _web_version()
 DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.11")
 
 
