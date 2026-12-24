@@ -27,8 +27,16 @@ not depend on packages installed in a home directory that a sandbox reset may
 clear. Background form:
 
 ```bash
-setsid nohup platform/run.sh > platform/state/platform.log 2>&1 < /dev/null &
+platform/platformctl.sh start
+platform/platformctl.sh status
+platform/platformctl.sh restart
+platform/platformctl.sh logs 80
 ```
+
+`platformctl.sh` writes `platform/state/platform.pid`, verifies
+`/api/v1/health`, and discovers an existing uvicorn process if the PID file is
+missing. The dashboard and bot must both be running: the bot reports
+`تعذر جلب النطاقات` when the platform API is down.
 
 Configuration is environment-only (see `platform/server/config.py`):
 
