@@ -98,8 +98,8 @@ no ads, no analytics and no tracking SDK.
 | 📎 **مرفقات** | تنزيل مباشر للمرفقات حتى ٢٥ ميجابايت، مع قبول HTTPS فقط والتحقق من النطاق |
 | 🔐 **تشفير محلي** | العنوان وكلمة المرور مشفّران بـ AES-GCM عبر Android Keystore، ولا يغادران الجهاز |
 | 📋 **نسخ سريع** | زر نسخ بحجم لمس ٤٨dp، ونسخ تلقائي لرمز التحقق عند فتح الرسالة |
-| 🌐 **ترجمة على الجهاز** | زر ترجمة ينقل الرسالة وعنوانها إلى سبع لغات عبر ML Kit، بلا إنترنت بعد تنزيل النموذج، مع تبديل بين الأصل والترجمة |
-| 🌍 **ثلاث لغات** | العربية والإنجليزية والروسية، مع دعم كامل لاتجاه RTL |
+| 🌐 **ترجمة على الجهاز** | زر ترجمة ينقل الرسالة وعنوانها إلى عشر لغات عبر ML Kit، بلا إنترنت بعد تنزيل النموذج، مع تبديل بين الأصل والترجمة |
+| 🌍 **ثماني لغات** | العربية والإنجليزية والروسية والتركية والألمانية والصينية واليابانية والهندية، مع دعم كامل لاتجاه RTL |
 | 🎨 **Material 3** | وضع فاتح وداكن، وخطوط وأزرار ومسافات موحّدة في كل الشاشات |
 | 🧩 **ودجت الشاشة الرئيسية** | بطاقة ٤×٢ على شاشتك: عنوانك الحالي، وعدد غير المقروء، وزر نسخ وزر تحديث — بلا فتح التطبيق |
 | ♻️ **استعادة تلقائية** | إذا حذف الخادم عنوانك (401)، ينشئ التطبيق بديلًا على نطاق حيّ ويخبرك به — في الصندوق وشاشة الرسالة والإشعارات والودجت |
@@ -125,8 +125,8 @@ open the right inbox · an optional screen-lock gate in front of the inbox · a 
 and live preview · an on-device QR code for the address with copy, share and save · instant addresses with
 domain switching · searchable inbox with optional 15-second auto-refresh · attachment
 download over HTTPS only · AES-GCM credential storage in Android Keystore · 48dp copy target with automatic
-verification-code copy · on-device translation into seven languages with an original/translated toggle ·
-Arabic, English and Russian UI with full RTL · Material 3 light and dark themes · a 34 MB APK, mostly the
+verification-code copy · on-device translation into ten languages with an original/translated toggle ·
+Arabic, English, Russian, Turkish, German, Chinese, Japanese and Hindi UI with full RTL · Material 3 light and dark themes · a 34 MB APK, mostly the
 translation engine, that requests `INTERNET` and `ACCESS_NETWORK_STATE`, plus `POST_NOTIFICATIONS` only when
 you turn mail alerts on.
 
