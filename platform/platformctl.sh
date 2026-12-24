@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 PID_FILE="platform/state/platform.pid"
 LOG_FILE="platform/state/platform.log"
 HEALTH_URL="http://127.0.0.1:${PLATFORM_PORT:-12000}/api/v1/health"
+DOCKER_LOG="platform/state/docker.log"
 
 is_platform_pid() {
   local pid="$1"
@@ -37,11 +38,37 @@ healthy() {
   curl -fsS --max-time 3 "$HEALTH_URL" >/dev/null 2>&1
 }
 
+ensure_docker() {
+  if docker info >/dev/null 2>&1; then
+    return 0
+  fi
+  if sudo -n docker info >/dev/null 2>&1; then
+    return 0
+  fi
+  if ! command -v dockerd >/dev/null 2>&1; then
+    echo "Docker is not installed; backend deployments will be unavailable." >&2
+    return 1
+  fi
+  mkdir -p platform/state
+  echo "Starting Docker daemon..."
+  sudo -n dockerd > "$DOCKER_LOG" 2>&1 &
+  for _ in $(seq 1 30); do
+    sleep 0.5
+    if docker info >/dev/null 2>&1 || sudo -n docker info >/dev/null 2>&1; then
+      echo "Docker daemon ready."
+      return 0
+    fi
+  done
+  echo "Docker daemon did not become ready; backend deployments will need manual attention." >&2
+  return 1
+}
+
 start_platform() {
   if pid=$(running_pid); then
     echo "Platform already running (PID $pid)."
     return 0
   fi
+  ensure_docker || true
   rm -f "$PID_FILE"
   setsid nohup platform/run.sh > "$LOG_FILE" 2>&1 < /dev/null &
   launched=$!
@@ -103,8 +130,9 @@ case "${1:-start}" in
   restart) stop_platform; start_platform ;;
   status) status_platform ;;
   logs) tail -n "${2:-50}" "$LOG_FILE" ;;
+  docker) ensure_docker ;;
   *)
-    echo "Usage: platform/platformctl.sh {start|stop|restart|status|logs [lines]}" >&2
+    echo "Usage: platform/platformctl.sh {start|stop|restart|status|logs [lines]|docker}" >&2
     exit 2
     ;;
 esac
