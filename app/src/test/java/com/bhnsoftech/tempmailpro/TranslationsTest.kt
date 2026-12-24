@@ -55,6 +55,11 @@ class TranslationsTest {
                                 "string/language_ar",
                                 "string/language_en",
                                 "string/language_ru",
+                                "string/language_tr",
+                                "string/language_de",
+                                "string/language_zh",
+                                "string/language_ja",
+                                "string/language_hi",
                                 "string/label_facebook",
                             ) &&
                             translated[key] == value

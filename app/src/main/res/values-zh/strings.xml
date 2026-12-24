@@ -87,22 +87,19 @@
     <string name="just_now">现在</string>
     <string name="minutes_ago">%1$d 分钟前</string>
     <string name="no_body">（无内容）</string>
-    <string name="creating">正在创建地址...</string>
+    <string name="creating">正在创建地址…</string>
     <string name="auto_refresh_on">自动刷新已启用</string>
     <string name="auto_refresh_off">自动刷新已禁用</string>
     <string name="attachments">附件</string>
     <string name="download">下载</string>
     <string name="message">信息</string>
     <plurals name="unread_count">
-        <item quantity="one">%1$d 未读</item>
         <item quantity="other">%1$d 未读</item>
     </plurals>
     <plurals name="messages_count">
-        <item quantity="one">%1$d 消息</item>
         <item quantity="other">%1$d 消息</item>
     </plurals>
     <plurals name="attachment_count">
-        <item quantity="one">%1$d 附件</item>
         <item quantity="other">%1$d 附件</item>
     </plurals>
     <string name="copy_code">复制代码</string>
@@ -121,7 +118,7 @@
     <string name="translate">翻译</string>
     <string name="show_original">显示原件</string>
     <string name="translating">翻译…</string>
-    <string name="preparing_translation">准备语言模型...</string>
+    <string name="preparing_translation">准备语言模型…</string>
     <string name="translate_failed">翻译失败。再试一次。</string>
     <string name="translate_same_language">此消息已采用所选语言</string>
     <string name="translate_target">翻译语言</string>

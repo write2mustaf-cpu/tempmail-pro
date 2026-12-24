@@ -63,7 +63,7 @@
     <string name="no_messages">इनबॉक्स खाली है</string>
     <string name="no_messages_hint">आने वाली मेल यहां स्वचालित रूप से दिखाई देती है</string>
     <string name="no_results">कोई भी संदेश आपकी खोज से मेल नहीं खाता</string>
-    <string name="loading">लोड हो रहा है...</string>
+    <string name="loading">लोड हो रहा है…</string>
     <string name="error_generic">कुछ गलत हो गया</string>
     <string name="error_too_large">यह अटैचमेंट 25 एमबी से बड़ा है</string>
     <string name="error_message_gone">यह संदेश अब सर्वर पर नहीं है - हो सकता है कि इसे हटा दिया गया हो या इसकी समय सीमा समाप्त हो गई हो</string>
@@ -87,7 +87,7 @@
     <string name="just_now">अब</string>
     <string name="minutes_ago">%1$d मिनट पहले</string>
     <string name="no_body">(कोई सामग्री नहीं)</string>
-    <string name="creating">पता बनाया जा रहा है...</string>
+    <string name="creating">पता बनाया जा रहा है…</string>
     <string name="auto_refresh_on">स्वतः ताज़ा सक्षम</string>
     <string name="auto_refresh_off">स्वतः ताज़ा करना अक्षम किया गया</string>
     <string name="attachments">संलग्नक</string>
@@ -120,8 +120,8 @@
     <string name="copy_code_done">कॉपी किया गया ✓</string>
     <string name="translate">अनुवाद</string>
     <string name="show_original">मूल दिखाएं</string>
-    <string name="translating">अनुवाद हो रहा है...</string>
-    <string name="preparing_translation">भाषा मॉडल तैयार किया जा रहा है...</string>
+    <string name="translating">अनुवाद हो रहा है…</string>
+    <string name="preparing_translation">भाषा मॉडल तैयार किया जा रहा है…</string>
     <string name="translate_failed">अनुवाद विफल. पुनः प्रयास करें।</string>
     <string name="translate_same_language">यह संदेश पहले से ही चयनित भाषा में है</string>
     <string name="translate_target">अनुवाद भाषा</string>
@@ -139,7 +139,7 @@
     <string name="random_username">यादृच्छिक</string>
     <string name="full_address_label">आपका पूरा पता</string>
     <string name="create_address">बनाएं</string>
-    <string name="creating_address">बनाया जा रहा है...</string>
+    <string name="creating_address">बनाया जा रहा है…</string>
     <string name="username_rule_error">केवल छोटे अक्षरों, अंकों, बिंदु, अंडरस्कोर या हाइफ़न का उपयोग करें</string>
     <string name="username_length_error">नाम में %1$d से %2$d अक्षर होने चाहिए</string>
     <string name="username_taken">यह नाम लिया गया है, इनमें से कोई एक आज़माएं</string>

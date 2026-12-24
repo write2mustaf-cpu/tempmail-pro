@@ -94,15 +94,12 @@
     <string name="download">ダウンロード</string>
     <string name="message">メッセージ</string>
     <plurals name="unread_count">
-        <item quantity="one">%1$d 未読</item>
         <item quantity="other">%1$d 未読</item>
     </plurals>
     <plurals name="messages_count">
-        <item quantity="one">%1$d メッセージ</item>
         <item quantity="other">%1$d 個のメッセージ</item>
     </plurals>
     <plurals name="attachment_count">
-        <item quantity="one">%1$d 添付ファイル</item>
         <item quantity="other">%1$d 個の添付ファイル</item>
     </plurals>
     <string name="copy_code">コードをコピーする</string>
