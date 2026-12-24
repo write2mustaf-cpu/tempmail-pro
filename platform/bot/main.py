@@ -656,6 +656,7 @@ class Bot:
         }
         self.tasks: set[asyncio.Task[Any]] = set()
         self.watchers: dict[int, asyncio.Task[Any]] = {}
+        self.filters: dict[int, dict[str, Any]] = {}
         self.limiter = RateLimiter()
 
     def is_admin(self, user_id: Any, chat_id: Any) -> bool:
@@ -693,6 +694,8 @@ class Bot:
             {"command": "start", "description": "بدء البوت والقائمة"},
             {"command": "new", "description": "إنشاء صندوق بريد جديد"},
             {"command": "messages", "description": "عرض الرسائل"},
+            {"command": "unread", "description": "عرض غير المقروء فقط"},
+            {"command": "search", "description": "البحث داخل الرسائل"},
             {"command": "read", "description": "قراءة رسالة برقمها"},
             {"command": "delete", "description": "حذف رسالة برقمها"},
             {"command": "accounts", "description": "إدارة الصناديق المحفوظة"},
@@ -791,7 +794,14 @@ class Bot:
                 except ValueError:
                     await self.tg.send(chat_id, "أرسل: <code>/messages [رقم الصفحة]</code>")
                     return
-            await self.messages(chat_id, page)
+            await self.show_messages(chat_id, page)
+        elif command == "unread":
+            await self.show_messages(chat_id, 0, unread=True)
+        elif command == "search":
+            if not rest.strip():
+                await self.tg.send(chat_id, "أرسل: <code>/search كلمة البحث</code>")
+                return
+            await self.show_messages(chat_id, 0, query=rest.strip()[:80])
         elif command == "read":
             await self.read(chat_id, rest)
         elif command == "delete":
@@ -829,6 +839,7 @@ class Bot:
             "بوت الصندوق المؤقت، مرتبط بنفس خدمات الموقع والتطبيق.\n\n"
             "• <b>صندوق جديد</b> — عنوان بريد مؤقت، ويمكنك حفظ عدة صناديق.\n"
             "• <b>الرسائل</b> — الوارد، رموز التحقق، والتنقل بين الصفحات.\n"
+            "• <b>البحث وغير المقروء</b> — /search كلمة و /unread.\n"
             "• <b>الحسابات</b> — التبديل بين الصناديق أو حذفها.\n"
             "• <b>مراقبة</b> — ينبّهك البوت عند وصول رسالة جديدة.\n"
             "• <b>الإدارة</b> — النشر والسجلات للمشرف.\n\n"
@@ -1047,6 +1058,7 @@ class Bot:
         except ValueError as exc:
             await self.tg.send(chat_id, f"⚠️ {esc(exc)}")
             return
+        self.filters.pop(chat_id, None)
         await self._send_or_edit(
             chat_id,
             message_id,
@@ -1131,6 +1143,7 @@ class Bot:
                 "⚠️ لم أجد هذا الصندوق. استخدم رقمه في /accounts أو العنوان الكامل.",
             )
             return
+        self.filters.pop(chat_id, None)
         await self.tg.send(
             chat_id,
             "✅ <b>تم تبديل الصندوق النشط</b>\n"
@@ -1176,6 +1189,7 @@ class Bot:
         except PlatformError as exc:
             note = f"\n⚠️ تعذر حذفه من المزود: {esc(exc)}"
         await self.sessions.remove(chat_id, resolved["address"])
+        self.filters.pop(chat_id, None)
         current = await self.sessions.get(chat_id)
         suffix = f"\nالصندوق النشط الآن: <code>{esc(current['address'])}</code>" if current else "\nلا توجد صناديق متبقية."
         await self._send_or_edit(
@@ -1190,6 +1204,19 @@ class Bot:
         if isinstance(value, dict):
             return str(value.get("address") or ""), str(value.get("name") or "")
         return str(value or ""), ""
+
+    async def show_messages(
+        self,
+        chat_id: int,
+        page: int = 0,
+        *,
+        query: str = "",
+        unread: bool = False,
+        message_id: int | None = None,
+    ) -> None:
+        query = query.strip()[:80]
+        self.filters[chat_id] = {"query": query, "unread": unread}
+        await self.messages(chat_id, page, message_id)
 
     async def messages(self, chat_id: int, page: int = 0, message_id: int | None = None) -> None:
         session = await self.sessions.get(chat_id)
@@ -1222,15 +1249,44 @@ class Bot:
                 await self._send_or_edit(chat_id, message_id, f"⚠️ تعذر جلب الرسائل: {esc(exc)}")
             return
 
-        total_pages = max(1, (len(items) + INBOX_PAGE_SIZE - 1) // INBOX_PAGE_SIZE)
+        filter_state = self.filters.get(chat_id) or {}
+        query = str(filter_state.get("query") or "").strip()
+        unread_only = bool(filter_state.get("unread"))
+        needle = query.casefold()
+
+        def matches(item: dict[str, Any]) -> bool:
+            if unread_only and item.get("seen"):
+                return False
+            if not needle:
+                return True
+            address, name = self._sender(item.get("from"))
+            haystack = " ".join(
+                str(value or "")
+                for value in (
+                    item.get("subject"),
+                    item.get("intro"),
+                    address,
+                    name,
+                    detect_code(item.get("subject"), item.get("intro")),
+                )
+            ).casefold()
+            return needle in haystack
+
+        visible = [item for item in items if matches(item)]
+        total_pages = max(1, (len(visible) + INBOX_PAGE_SIZE - 1) // INBOX_PAGE_SIZE)
         page = max(0, min(page, total_pages - 1))
         start = page * INBOX_PAGE_SIZE
-        page_items = items[start : start + INBOX_PAGE_SIZE]
+        page_items = visible[start : start + INBOX_PAGE_SIZE]
         unread = sum(1 for item in items if not item.get("seen"))
+        title = "📨 <b>الرسائل</b>"
+        if query:
+            title = f"🔎 <b>بحث: {esc(query)}</b>"
+        elif unread_only:
+            title = "🔵 <b>غير المقروء</b>"
         header = [
-            "📨 <b>الرسائل</b>",
+            title,
             f"<code>{esc(session['address'])}</code>",
-            f"الإجمالي: <b>{len(items)}</b> — غير مقروء: <b>{unread}</b>",
+            f"الإجمالي: <b>{len(items)}</b> — المعروض: <b>{len(visible)}</b> — غير مقروء: <b>{unread}</b>",
         ]
         if not items:
             await self._send_or_edit(
@@ -1242,6 +1298,21 @@ class Bot:
                         [{"text": "🔄 تحديث", "callback_data": "messages:0"}],
                         [{"text": "🔔 مراقبة 90 ث", "callback_data": "watch"}],
                         [{"text": "📥 صندوق جديد", "callback_data": "new"}],
+                        [{"text": "📋 الحسابات", "callback_data": "accounts"}],
+                    ]
+                },
+            )
+            return
+        if not visible:
+            empty = "🎉 لا رسائل غير مقروءة." if unread_only else "🔎 لا توجد نتائج مطابقة."
+            await self._send_or_edit(
+                chat_id,
+                message_id,
+                "\n".join(header) + f"\n\n{empty}",
+                reply_markup={
+                    "inline_keyboard": [
+                        [{"text": "🔄 تحديث", "callback_data": "messages:0"}],
+                        [{"text": "📨 كل الرسائل", "callback_data": "messages_all"}],
                         [{"text": "📋 الحسابات", "callback_data": "accounts"}],
                     ]
                 },
@@ -1277,6 +1348,7 @@ class Bot:
         rows.append(
             [
                 {"text": "🔔 مراقبة", "callback_data": "watch"},
+                {"text": "📨 كل الرسائل", "callback_data": "messages_all"},
                 {"text": "📋 الحسابات", "callback_data": "accounts"},
             ]
         )
@@ -1653,6 +1725,9 @@ class Bot:
             elif data == "domains":
                 await self.domains(chat_id, message_id)
             elif data == "messages":
+                await self.messages(chat_id, 0, message_id)
+            elif data == "messages_all":
+                self.filters.pop(chat_id, None)
                 await self.messages(chat_id, 0, message_id)
             elif data.startswith("messages:"):
                 try:

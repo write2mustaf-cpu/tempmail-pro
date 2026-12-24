@@ -328,6 +328,34 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
             else:
                 os.environ["TELEGRAM_ADMIN_IDS"] = previous
 
+    async def test_message_search_and_unread_filters(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sessions = bot.Sessions(Path(tmp) / "sessions.json")
+            await sessions.put(1, {"address": "a@x.test", "password": "p", "token": "ta"})
+            telegram = self.Telegram()
+            handler = bot.Bot(
+                telegram,
+                self.Platform(),
+                sessions,
+                bot.OffsetStore(Path(tmp) / "offset.json"),
+            )
+            await handler.show_messages(1, query="123459")
+            text, markup = telegram.sent[-1][1], telegram.sent[-1][2]
+            self.assertIn("بحث", text)
+            self.assertIn("123459", text)
+            self.assertIn("read:m9", str(markup))
+
+            await handler.show_messages(1, unread=True)
+            text, markup = telegram.sent[-1][1], telegram.sent[-1][2]
+            self.assertIn("غير المقروء", text)
+            self.assertIn("read:m7", str(markup))
+            self.assertNotIn("read:m8", str(markup))
+
+            await handler.show_messages(1, query="no-such-message")
+            text, markup = telegram.sent[-1][1], telegram.sent[-1][2]
+            self.assertIn("لا توجد نتائج", text)
+            self.assertIn("messages_all", str(markup))
+
     async def test_apk_file_delivery_uses_local_artifact(self):
         previous = bot.local_apk_path
         try:
