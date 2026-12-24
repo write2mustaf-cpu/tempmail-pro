@@ -100,6 +100,7 @@ no ads, no analytics and no tracking SDK.
 | 📋 **نسخ سريع** | زر نسخ بحجم لمس ٤٨dp، ونسخ تلقائي لرمز التحقق عند فتح الرسالة |
 | 🌐 **ترجمة على الجهاز** | زر ترجمة ينقل الرسالة وعنوانها إلى عشر لغات عبر ML Kit، بلا إنترنت بعد تنزيل النموذج، مع تبديل بين الأصل والترجمة |
 | 🌍 **ثماني لغات** | العربية والإنجليزية والروسية والتركية والألمانية والصينية واليابانية والهندية، **مضمّنة جميعها داخل APK**، مع دعم كامل لاتجاه RTL |
+| 🌐 **نسخة ويب متكاملة** | نفس الصندوق والمرشّحات والبحث ورمز QR والإعدادات، بثماني لغات أيضًا، وتعمل على الهاتف واللوحي والحاسوب |
 | 🎨 **Material 3** | وضع فاتح وداكن، وخطوط وأزرار ومسافات موحّدة في كل الشاشات |
 | 🧩 **ودجت الشاشة الرئيسية** | بطاقة ٤×٢ على شاشتك: عنوانك الحالي، وعدد غير المقروء، وزر نسخ وزر تحديث — بلا فتح التطبيق |
 | ♻️ **استعادة تلقائية** | إذا حذف الخادم عنوانك (401)، ينشئ التطبيق بديلًا على نطاق حيّ ويخبرك به — في الصندوق وشاشة الرسالة والإشعارات والودجت |
@@ -296,6 +297,7 @@ the same key, so newer versions install over older ones without losing your save
 | **بيانات التحديث** | يقرأ التطبيق [`الإصدارات`](https://api.github.com/repos/write2mustaf-cpu/tempmail-pro/releases/latest) مباشرة؛ وملف `version.json` مرفق للتحقق اليدوي والأدوات |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي (CN=TempMail Pro) |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
+| **Appteka** | [TempMail Pro 1.9.13](https://appteka.store/app/8e6r352839) — نسخة مستقلة عن GitHub، مع حفظ كل الإصدارات السابقة |
 
 <a href="../../releases/download/v1.9.13/TempMailPro-1.9.13.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.9.13-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.9.13"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
@@ -777,7 +779,7 @@ cd tempmail-pro
 | :--- | :--- | :--- |
 | الموقع | [`/site/`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/site/) | تجميع `platform/web/` في نسخة مؤرَّخة، التحقق من الملفات، وحساب بصمة SHA-256 |
 | الموقع عبر المستودع | [write2mustaf-cpu.github.io/tempmail-pro](https://write2mustaf-cpu.github.io/tempmail-pro/) | نشر تلقائي لمجلد `platform/web/` عبر GitHub Pages، ويقرأ عنوان الـAPI من متغيّر المستودع `TEMPMAIL_API_BASE` |
-| تطبيق Android | [`/downloads/android/TempMailPro-1.9.3.apk`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/downloads/android/TempMailPro-1.9.3.apk) | مطابقة البصمة مع `dist/SHA256SUMS` وفحص بنية الـ APK قبل النشر |
+| تطبيق Android | [`/downloads/android/TempMailPro-1.9.13.apk`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/downloads/android/TempMailPro-1.9.13.apk) | مطابقة البصمة مع `dist/SHA256SUMS` وفحص بنية الـ APK قبل النشر |
 | الخدمات الخلفية | [work-2](https://work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev) | `docker pull` ثم `docker run` مع متغيّرات البيئة والمنفذ 12001، ثم فحص `/healthz` |
 | لوحة النشر | [`/deploy/`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/deploy/) | حالة كل هدف، السجلات، إعادة البناء، وإدارة الإصدارات |
 | واجهة API | [`/api/v1/mail`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/api/v1/mail/domains) | واجهة بريد موحّدة بين الموقع والتطبيق بنفس عقد mail.tm |
