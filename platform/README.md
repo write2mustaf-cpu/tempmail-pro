@@ -68,6 +68,10 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `MAIL_SEND_MAX_RECIPIENTS` | `5` | recipients per message |
 | `MAIL_SEND_MAX_BYTES` | `65536` | text + HTML size limit |
 | `PLATFORM_STATE_DIR` | `platform/state` | artifacts, logs, SQLite file |
+| `TELEGRAM_WEBAPP_URL` | active `/site/` URL | optional override for the official OPEN menu button |
+| `TELEGRAM_INITDATA_MAX_AGE` | `86400` | maximum accepted `auth_date` age in seconds |
+| `TELEGRAM_SESSION_TTL` | `2592000` | signed WebApp session lifetime in seconds |
+| `TELEGRAM_SESSION_SECRET` | derived from bot token | optional dedicated session signing secret |
 
 ## API
 
@@ -83,6 +87,8 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `GET` | `/api/v1/backend` | container status / health |
 | `GET` | `/api/v1/backend/logs?tail=200` | `docker logs` |
 | `GET`/`POST` | `/api/v1/backend/env` | read / save `-e` variables |
+| `POST` | `/api/v1/telegram/auth` | validate WebApp `initData` and return a signed 30-day session |
+| `GET` | `/api/v1/telegram/me` | restore a Telegram session from `Authorization: Bearer ...` |
 | `GET` | `/api/v1/app/config` | config handed to web and app builds |
 | `GET` | `/api/v1/releases/latest` | release manifest |
 | `GET` | `/api/v1/qr?data=...` | QR SVG generated locally |
@@ -103,7 +109,31 @@ Configuration is environment-only (see `platform/server/config.py`):
 
 Interactive schema: `/docs`.
 
-### Custom website domain
+### Telegram Mini App / OPEN button
+
+On startup the bot calls the official Bot API `setChatMenuButton` with a
+`web_app` button whose text is `OPEN` and whose URL is the active website
+(`/site/`). Telegram renders it next to the message field in private chats,
+using Telegram's own blue/white button chrome; no inline keyboard is used.
+Set `TELEGRAM_WEBAPP_URL` only when the public site URL must be overridden.
+
+The website loads the official Telegram Web App SDK from
+`platform/web/assets/telegram-web-app.js` (vendored so the strict CSP stays
+self-only), calls `ready()` and `expand()`, and posts `Telegram.WebApp.initData`
+to `/api/v1/telegram/auth`. The server recomputes the HMAC-SHA256 signature
+with the bot token, checks `auth_date`, rejects tampered or expired data, and
+returns a compact HMAC-signed session for `localStorage`/`/telegram/me`. The
+topbar chip shows the verified Telegram name and whether that Telegram account
+is already registered with the bot. Normal browser visits keep the anonymous
+website experience.
+
+`/site/` responses deliberately omit `X-Frame-Options` and send
+`Content-Security-Policy: frame-ancestors 'self' https://telegram.org
+https://*.telegram.org` so Telegram Desktop can embed the Mini App; every
+other route keeps `X-Frame-Options: DENY`. HTTPS is mandatory. The bot's
+`setChatMenuButton` call is idempotent and is repeated after every restart.
+
+## Custom website domain
 
 `SITE_PUBLIC_URL` (or the dashboard field saved through `POST /api/v1/site`)
 changes the website link, canonical URL, Open Graph URL and the URL written

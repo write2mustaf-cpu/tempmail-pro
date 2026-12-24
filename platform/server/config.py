@@ -40,6 +40,11 @@ BACKEND_PUBLIC_URL = os.environ.get(
 SITE_PUBLIC_URL = os.environ.get("SITE_PUBLIC_URL", PUBLIC_BASE_URL).rstrip("/")
 SITE_URL = f"{SITE_PUBLIC_URL}/site/"
 
+# Telegram Mini App. The bot sets the official menu button to this URL; the
+# server verifies WebApp initData before trusting the Telegram identity.
+TELEGRAM_INITDATA_MAX_AGE = int(os.environ.get("TELEGRAM_INITDATA_MAX_AGE", "86400"))
+TELEGRAM_SESSION_TTL = int(os.environ.get("TELEGRAM_SESSION_TTL", str(30 * 24 * 60 * 60)))
+
 
 def site_origin() -> str:
     """Website origin, preferring the dashboard setting over the environment."""

@@ -1,10 +1,12 @@
 /* Offline shell for the public site. Mail and API responses are never cached. */
-const CACHE = 'tempmailpro-shell-v4';
+const CACHE = 'tempmailpro-shell-v5';
 const SHELL = [
   './',
   './index.html',
   './assets/app.css',
   './assets/app.js',
+  './assets/telegram-web-app.js',
+  './assets/telegram.js',
   './manifest.webmanifest',
   './build.json',
   './assets/icon.svg',

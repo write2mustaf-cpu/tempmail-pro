@@ -247,6 +247,7 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
             self.sent = []
             self.edited = []
             self.documents = []
+            self.calls = []
 
         async def send(self, chat_id, text, *, reply_markup=None):
             self.sent.append((chat_id, text, reply_markup))
@@ -262,6 +263,10 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
 
         async def answer(self, callback_id, text=""):
             pass
+
+        async def call(self, method, **payload):
+            self.calls.append((method, payload))
+            return True
 
     class Platform:
         def __init__(self):
@@ -326,6 +331,9 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
 
         async def release(self):
             return {"versionName": "1.10.0"}
+
+        async def info(self):
+            return {"site": {"url": "https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/site/"}}
 
     async def test_accounts_switch_and_inbox_rendering(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -503,6 +511,24 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
             message["contact"] = contact
         return message
 
+
+
+    async def test_configure_installs_official_open_menu_button(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            telegram = self.Telegram()
+            handler = bot.Bot(
+                telegram,
+                self.Platform(),
+                bot.Sessions(Path(tmp) / "sessions.json"),
+                bot.OffsetStore(Path(tmp) / "offset.json"),
+                bot.RegistrationStore(Path(tmp) / "registrations.db"),
+            )
+            await handler.configure()
+            buttons = [payload for method, payload in telegram.calls if method == "setChatMenuButton"]
+            self.assertEqual(len(buttons), 1)
+            self.assertEqual(buttons[0]["menu_button"]["type"], "web_app")
+            self.assertEqual(buttons[0]["menu_button"]["text"], "OPEN")
+            self.assertTrue(buttons[0]["menu_button"]["web_app"]["url"].startswith("https://"))
 
     async def test_profile_and_json_export(self):
         with tempfile.TemporaryDirectory() as tmp:

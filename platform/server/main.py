@@ -24,7 +24,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, deployer, inbound as inbound_mail, outbound, providers, security
+from . import config, db, deployer, inbound as inbound_mail, outbound, providers, security, telegram_auth
 from .multi import engine as multi_engine
 from .multi.base import ProviderError
 
@@ -98,8 +98,17 @@ def _secure_response(response: Response, request: Request) -> Response:
         response.headers.setdefault(
             "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
         )
-    if request.url.path.startswith("/api/v1/security"):
+    path = request.url.path
+    if path.startswith("/api/v1/security") or path.startswith("/api/v1/telegram"):
         response.headers.setdefault("Cache-Control", "no-store")
+    if path == "/site" or path.startswith("/site/"):
+        # Telegram Desktop renders Mini Apps in an iframe. Keep framing closed
+        # everywhere else while allowing the official Telegram clients.
+        if "X-Frame-Options" in response.headers:
+            del response.headers["X-Frame-Options"]
+        response.headers["Content-Security-Policy"] = (
+            "frame-ancestors 'self' https://telegram.org https://*.telegram.org"
+        )
     return response
 
 
@@ -254,8 +263,55 @@ def app_config() -> dict[str, Any]:
         "features": [
             "addresses", "inbox", "categories", "verification-codes", "attachments", "qr",
             "domain-health", "domain-stats", "domain-quarantine", "provider-health",
+            "telegram-webapp",
             *(["custom-domains"] if providers.custom_domains() else []),
         ],
+    }
+
+
+@app.post("/api/v1/telegram/auth")
+async def telegram_webapp_auth(request: Request) -> dict[str, Any]:
+    """Validate Telegram WebApp initData and return a compact signed session."""
+    try:
+        payload = await request.json()
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=422, detail="invalid JSON") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=422, detail="expected an object")
+    init_data = str(payload.get("initData") or payload.get("init_data") or "")
+    if not telegram_auth.bot_token():
+        raise HTTPException(status_code=503, detail="Telegram authentication is not configured")
+    try:
+        validated = telegram_auth.validate_init_data(
+            init_data, max_age=config.TELEGRAM_INITDATA_MAX_AGE
+        )
+    except telegram_auth.TelegramAuthError as exc:
+        raise HTTPException(status_code=401, detail="invalid Telegram initData") from exc
+    user = validated["user"]
+    session = telegram_auth.issue_session(user, ttl=config.TELEGRAM_SESSION_TTL)
+    return {
+        "ok": True,
+        "user": user,
+        "session": session,
+        "registration": telegram_auth.registration_for(user["id"]),
+        "authDate": validated["authDate"],
+    }
+
+
+@app.get("/api/v1/telegram/me")
+def telegram_webapp_me(request: Request) -> dict[str, Any]:
+    authorization = request.headers.get("authorization", "")
+    token = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
+    try:
+        session = telegram_auth.verify_session(token)
+    except telegram_auth.TelegramAuthError as exc:
+        raise HTTPException(status_code=401, detail="invalid Telegram session") from exc
+    user = session["user"]
+    return {
+        "ok": True,
+        "user": user,
+        "expiresAt": session["expiresAt"],
+        "registration": telegram_auth.registration_for(user["id"]),
     }
 
 

@@ -36,6 +36,9 @@ OFFSET_FILE = STATE_DIR / "telegram_offset.json"
 PID_FILE = STATE_DIR / "telegram-bot.pid"
 REGISTRATION_DB = STATE_DIR / "bot_users.db"
 LOCK_FILE = STATE_DIR / "telegram-bot.lock"
+DEFAULT_WEBAPP_URL = (
+    "https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/site/"
+)
 
 LOG = logging.getLogger("tempmailpro.bot")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -771,6 +774,34 @@ class Bot:
             await self.tg.call("setMyCommands", commands=commands)
         except RuntimeError as exc:
             LOG.warning("setMyCommands failed: %s", exc)
+        await self.configure_menu_button()
+
+    async def configure_menu_button(self) -> None:
+        """Install the official Telegram OPEN mini-app button for private chats."""
+        url = os.environ.get("TELEGRAM_WEBAPP_URL", "").strip()
+        if not url:
+            try:
+                info = await self.platform.info()
+                url = str((info.get("site") or {}).get("url") or "").strip()
+            except Exception as exc:
+                LOG.warning("could not resolve Telegram WebApp URL: %s", exc)
+        if not url:
+            url = DEFAULT_WEBAPP_URL
+        if not url.startswith("https://") or len(url) > 512:
+            LOG.warning("Telegram WebApp URL is missing or not HTTPS: %r", url)
+            return
+        try:
+            await self.tg.call(
+                "setChatMenuButton",
+                menu_button={
+                    "type": "web_app",
+                    "text": "OPEN",
+                    "web_app": {"url": url},
+                },
+            )
+            LOG.info("Telegram OPEN menu button configured: %s", url)
+        except RuntimeError as exc:
+            LOG.warning("setChatMenuButton failed: %s", exc)
 
     async def dispatch(self, update: dict[str, Any]) -> None:
         message = update.get("message") or {}
