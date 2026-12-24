@@ -286,18 +286,18 @@ the same key, so newer versions install over older ones without losing your save
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.9.3**
+### ⬇️ أحدث إصدار: **1.9.13**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.9.3.apk`](../../releases/download/v1.9.3/TempMailPro-1.9.3.apk) |
-| **الحجم** | 36,515,139 بايت (34.82 ميجابايت) |
-| **SHA-256** | `4c70d8cdb8e4e51927aef2e71b06c8a515e774b41c4196c8816c52c0cbae3dbe` — ونفسه في ملف [`SHA256SUMS`](../../releases/download/v1.9.3/SHA256SUMS) المرفق مع الإصدار |
+| **الملف** | [`TempMailPro-1.9.13.apk`](../../releases/download/v1.9.13/TempMailPro-1.9.13.apk) |
+| **الحجم** | 36,629,555 بايت (34.93 ميجابايت) |
+| **SHA-256** | `5d752f15906f865e0eb6a4ae0b7358dba3b34d93c645c74c0c6e2715e38d3188` — ونفسه في ملف [`SHA256SUMS`](../../releases/download/v1.9.13/SHA256SUMS) المرفق مع الإصدار |
 | **بيانات التحديث** | يقرأ التطبيق [`الإصدارات`](https://api.github.com/repos/write2mustaf-cpu/tempmail-pro/releases/latest) مباشرة؛ وملف `version.json` مرفق للتحقق اليدوي والأدوات |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي (CN=TempMail Pro) |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
 
-<a href="../../releases/download/v1.9.3/TempMailPro-1.9.3.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.9.3-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.9.3"></a>
+<a href="../../releases/download/v1.9.13/TempMailPro-1.9.13.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.9.13-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.9.13"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
