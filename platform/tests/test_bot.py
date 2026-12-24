@@ -268,6 +268,11 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
             self.seen = []
             self.created = []
             self.deleted = []
+            self.deleted_messages = []
+            self.logins = []
+        async def login(self, address, password):
+            self.logins.append((address, password))
+            return "fresh-token"
 
         async def messages(self, token):
             return [
@@ -298,6 +303,9 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
 
         async def mark_seen(self, token, message_id):
             self.seen.append(message_id)
+
+        async def delete_message(self, token, message_id):
+            self.deleted_messages.append(message_id)
 
         async def attachment(self, token, url):
             return b"hello", "text/plain"
@@ -364,6 +372,48 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
             await handler.attachment(1, "m0", "0")
             self.assertEqual(telegram.documents[-1][0], 1)
             self.assertEqual(telegram.documents[-1][3], "text/plain")
+
+    async def test_clear_requires_confirmation_and_deletes_all(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sessions = bot.Sessions(Path(tmp) / "sessions.json")
+            await sessions.put(1, {"address": "a@x.test", "password": "p", "token": "ta"})
+            telegram = self.Telegram()
+            platform = self.Platform()
+            handler = bot.Bot(
+                telegram,
+                platform,
+                sessions,
+                bot.OffsetStore(Path(tmp) / "offset.json"),
+            )
+            await handler.clear(1)
+            self.assertEqual(platform.deleted_messages, [])
+            self.assertIn("/clear confirm", telegram.sent[-1][1])
+            await handler.clear(1, "confirm")
+            self.assertEqual(len(platform.deleted_messages), 10)
+            self.assertIn("10", telegram.sent[-1][1])
+
+    async def test_expired_session_is_renewed_before_showing_inbox(self):
+        class ExpiringPlatform(self.Platform):
+            async def messages(self, token):
+                if token == "old-token":
+                    raise bot.PlatformError("expired", 401)
+                return await super().messages(token)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            sessions = bot.Sessions(Path(tmp) / "sessions.json")
+            await sessions.put(1, {"address": "a@x.test", "password": "secret", "token": "old-token"})
+            telegram = self.Telegram()
+            platform = ExpiringPlatform()
+            handler = bot.Bot(
+                telegram,
+                platform,
+                sessions,
+                bot.OffsetStore(Path(tmp) / "offset.json"),
+            )
+            await handler.messages(1, 0)
+            self.assertEqual(platform.logins, [("a@x.test", "secret")])
+            self.assertEqual((await sessions.get(1))["token"], "fresh-token")
+            self.assertIn("123450", telegram.sent[-1][1])
 
     async def test_mark_all_read_and_help(self):
         with tempfile.TemporaryDirectory() as tmp:

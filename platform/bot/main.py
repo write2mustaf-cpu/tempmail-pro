@@ -17,7 +17,7 @@ import tempfile
 import time
 import urllib.parse
 from pathlib import Path
-from typing import Any
+from typing import Any, Awaitable, Callable
 
 import httpx
 
@@ -238,7 +238,6 @@ class Platform:
     async def release(self) -> dict[str, Any]:
         return await self.request("GET", "/api/v1/releases/latest")
 
-
     async def domains(self) -> list[str]:
         payload = await self.request("GET", "/api/v1/mail/domains?page=1")
         return [
@@ -271,6 +270,10 @@ class Platform:
             json={"address": address, "password": password},
         )
         address = str(created.get("address") or address).lower()
+        token = await self.login(address, password)
+        return {"address": address, "password": password, "token": token}
+
+    async def login(self, address: str, password: str) -> str:
         session = await self.request(
             "POST",
             "/api/v1/mail/token",
@@ -279,7 +282,7 @@ class Platform:
         token = str(session.get("token") or "")
         if not token:
             raise PlatformError("تعذر إنشاء جلسة للصندوق", 502)
-        return {"address": address, "password": password, "token": token}
+        return token
 
     async def messages(self, token: str) -> list[dict[str, Any]]:
         return members(await self.request("GET", "/api/v1/mail/messages", token=token))
@@ -705,6 +708,7 @@ class Bot:
             {"command": "attachments", "description": "مرفقات رسالة"},
             {"command": "readall", "description": "تعليم كل الرسائل كمقروءة"},
             {"command": "delete", "description": "حذف رسالة برقمها"},
+            {"command": "clear", "description": "حذف كل رسائل الصندوق بعد تأكيد"},
             {"command": "accounts", "description": "إدارة الصناديق المحفوظة"},
             {"command": "switch", "description": "تبديل الصندوق النشط"},
             {"command": "remove", "description": "حذف صندوق محفوظ"},
@@ -815,6 +819,8 @@ class Bot:
             await self.read_all(chat_id)
         elif command == "delete":
             await self.delete(chat_id, rest)
+        elif command == "clear":
+            await self.clear(chat_id, rest)
         elif command == "accounts":
             await self.accounts(chat_id)
         elif command == "switch":
@@ -862,7 +868,7 @@ class Bot:
             "/new [name@domain] · /accounts · /switch · /remove · /domains\n\n"
             "<b>الرسائل</b>\n"
             "/messages [page] · /unread · /search query · /read id\n"
-            "/attachments id · /readall · /delete id\n\n"
+            "/attachments id · /readall · /delete id · /clear\n\n"
             "<b>المتابعة</b>\n"
             "/watch [ثواني] · /cancel\n\n"
             "<b>الخدمة</b>\n"
@@ -1045,6 +1051,38 @@ class Bot:
         if not allowed:
             await self.tg.send(chat_id, f"⏳ محاولات كثيرة. انتظر {retry} ثانية ثم أعد المحاولة.")
         return allowed
+
+    async def _renew_session(self, chat_id: int, session: dict[str, Any]) -> dict[str, Any] | None:
+        address = str(session.get("address") or "")
+        password = str(session.get("password") or "")
+        if not address or not password:
+            return None
+        try:
+            token = await self.platform.login(address, password)
+        except PlatformError:
+            return None
+        session["token"] = token
+        try:
+            await self.sessions.put(chat_id, session)
+        except ValueError:
+            return None
+        return session
+
+    async def _mailbox_call(
+        self,
+        chat_id: int,
+        session: dict[str, Any],
+        call: Callable[[str], Awaitable[Any]],
+    ) -> Any:
+        try:
+            return await call(str(session["token"]))
+        except PlatformError as exc:
+            if exc.status != 401:
+                raise
+            renewed = await self._renew_session(chat_id, session)
+            if renewed is None:
+                raise
+            return await call(str(renewed["token"]))
 
     async def new_mailbox(
         self,
@@ -1256,7 +1294,7 @@ class Bot:
             return
         await self.tg.typing(chat_id)
         try:
-            items = await self.platform.messages(session["token"])
+            items = await self._mailbox_call(chat_id, session, self.platform.messages)
         except PlatformError as exc:
             if exc.status == 401:
                 await self.sessions.remove(chat_id, session["address"])
@@ -1393,7 +1431,7 @@ class Bot:
             return
         await self.tg.typing(chat_id)
         try:
-            items = await self.platform.messages(session["token"])
+            items = await self._mailbox_call(chat_id, session, self.platform.messages)
         except PlatformError as exc:
             await self._send_or_edit(chat_id, via_callback, f"⚠️ تعذر جلب الرسائل: {esc(exc)}")
             return
@@ -1411,7 +1449,9 @@ class Bot:
         failed = 0
         for item in batch:
             try:
-                await self.platform.mark_seen(session["token"], str(item["id"]))
+                await self._mailbox_call(
+                    chat_id, session, lambda token: self.platform.mark_seen(token, str(item["id"]))
+                )
                 updated += 1
             except PlatformError:
                 failed += 1
@@ -1432,6 +1472,7 @@ class Bot:
             },
         )
 
+
     async def read(self, chat_id: int, message_id: str, via_callback: int | None = None) -> None:
         message_id = (message_id or "").strip()
         if not message_id:
@@ -1443,12 +1484,16 @@ class Bot:
             return
         await self.tg.typing(chat_id)
         try:
-            message = await self.platform.message(session["token"], message_id)
+            message = await self._mailbox_call(
+                chat_id, session, lambda token: self.platform.message(token, message_id)
+            )
         except PlatformError as exc:
             await self.tg.send(chat_id, f"⚠️ تعذر قراءة الرسالة: {esc(exc)}")
             return
         try:
-            await self.platform.mark_seen(session["token"], message_id)
+            await self._mailbox_call(
+                chat_id, session, lambda token: self.platform.mark_seen(token, message_id)
+            )
         except PlatformError:
             pass
         sender_address, sender_name = self._sender(message.get("from"))
@@ -1496,7 +1541,9 @@ class Bot:
             await self.tg.send(chat_id, "لا يوجد صندوق بعد. أرسل /new.")
             return
         try:
-            message = await self.platform.message(session["token"], message_id)
+            message = await self._mailbox_call(
+                chat_id, session, lambda token: self.platform.message(token, message_id)
+            )
         except PlatformError as exc:
             await self._send_or_edit(chat_id, via_callback, f"⚠️ {esc(exc)}")
             return
@@ -1552,7 +1599,9 @@ class Bot:
             await self.tg.send(chat_id, "لا يوجد صندوق بعد.")
             return
         try:
-            message = await self.platform.message(session["token"], message_id)
+            message = await self._mailbox_call(
+                chat_id, session, lambda token: self.platform.message(token, message_id)
+            )
         except PlatformError as exc:
             await self._send_or_edit(chat_id, via_callback, f"⚠️ {esc(exc)}")
             return
@@ -1572,7 +1621,9 @@ class Bot:
             return
         await self.tg.typing(chat_id, "upload_document")
         try:
-            content, media_type = await self.platform.attachment(session["token"], url)
+            content, media_type = await self._mailbox_call(
+                chat_id, session, lambda token: self.platform.attachment(token, url)
+            )
         except PlatformError as exc:
             await self._send_or_edit(chat_id, via_callback, f"⚠️ {esc(exc)}")
             return
@@ -1605,7 +1656,9 @@ class Bot:
             await self.tg.send(chat_id, "لا يوجد صندوق بعد.")
             return
         try:
-            await self.platform.delete_message(session["token"], message_id)
+            await self._mailbox_call(
+                chat_id, session, lambda token: self.platform.delete_message(token, message_id)
+            )
         except PlatformError as exc:
             await self.tg.send(chat_id, f"⚠️ تعذر الحذف: {esc(exc)}")
             return
@@ -1615,6 +1668,71 @@ class Bot:
             "🗑 تم حذف الرسالة.",
             reply_markup={"inline_keyboard": [[{"text": "📨 الرسائل", "callback_data": "messages:0"}]]},
         )
+
+
+    async def clear(
+        self,
+        chat_id: int,
+        rest: str = "",
+        via_callback: int | None = None,
+    ) -> None:
+        if rest.strip().lower() != "confirm":
+            await self._send_or_edit(
+                chat_id,
+                via_callback,
+                "🗑 <b>حذف كل رسائل الصندوق</b>\n"
+                "لا يمكن التراجع. الصندوق نفسه يبقى محفوظًا.\n\n"
+                "أرسل <code>/clear confirm</code> للتأكيد.",
+                reply_markup={
+                    "inline_keyboard": [
+                        [{"text": "🗑 نعم، احذف الكل", "callback_data": "clear:confirm"}],
+                        [{"text": "⬅️ إلغاء", "callback_data": "messages:0"}],
+                    ]
+                },
+            )
+            return
+        if not await self._rate_limited(chat_id, "clear", 1, 120):
+            return
+        session = await self.sessions.get(chat_id)
+        if not session:
+            await self._send_or_edit(chat_id, via_callback, "لا يوجد صندوق بعد. أرسل /new.")
+            return
+        await self.tg.typing(chat_id)
+        try:
+            items = await self._mailbox_call(chat_id, session, self.platform.messages)
+        except PlatformError as exc:
+            await self._send_or_edit(chat_id, via_callback, f"⚠️ تعذر جلب الرسائل: {esc(exc)}")
+            return
+        batch = [item for item in items if item.get("id")][:100]
+        deleted = 0
+        failed = 0
+        for item in batch:
+            try:
+                await self._mailbox_call(
+                    chat_id,
+                    session,
+                    lambda token: self.platform.delete_message(token, str(item["id"])),
+                )
+                deleted += 1
+            except PlatformError:
+                failed += 1
+        lines = [f"🗑 <b>تم حذف {deleted} رسالة</b>"]
+        if failed:
+            lines.append(f"⚠️ تعذر حذف {failed} رسالة.")
+        if len(items) > len(batch):
+            lines.append(f"بقي {len(items) - len(batch)} رسالة؛ أعد التنفيذ لاحقاً.")
+        await self._send_or_edit(
+            chat_id,
+            via_callback,
+            "\n".join(lines),
+            reply_markup={
+                "inline_keyboard": [
+                    [{"text": "📨 الرسائل", "callback_data": "messages:0"}],
+                    [{"text": "📋 الحسابات", "callback_data": "accounts"}],
+                ]
+            },
+        )
+
 
     async def watch(self, chat_id: int, rest: str = "") -> None:
         session = await self.sessions.get(chat_id)
@@ -1632,7 +1750,7 @@ class Bot:
         if previous:
             previous.cancel()
         try:
-            items = await self.platform.messages(session["token"])
+            items = await self._mailbox_call(chat_id, session, self.platform.messages)
         except PlatformError as exc:
             await self.tg.send(chat_id, f"⚠️ تعذر بدء المراقبة: {esc(exc)}")
             return
@@ -1645,7 +1763,7 @@ class Bot:
             reply_markup={"inline_keyboard": [[{"text": "⏹ إيقاف", "callback_data": "cancel"}]]},
         )
         task = asyncio.create_task(
-            self._watch_loop(chat_id, session["address"], session["token"], baseline, seconds)
+            self._watch_loop(chat_id, session["address"], baseline, seconds)
         )
         self.tasks.add(task)
         self.watchers[chat_id] = task
@@ -1655,7 +1773,6 @@ class Bot:
         self,
         chat_id: int,
         address: str,
-        token: str,
         baseline: set[str],
         seconds: int,
     ) -> None:
@@ -1667,7 +1784,7 @@ class Bot:
                 if not session or session.get("address") != address:
                     return
                 try:
-                    items = await self.platform.messages(token)
+                    items = await self._mailbox_call(chat_id, session, self.platform.messages)
                 except PlatformError as exc:
                     if exc.status == 401:
                         await self.sessions.remove(chat_id, address)
@@ -1680,7 +1797,9 @@ class Bot:
                     message_id = str(item.get("id") or "")
                     detail: dict[str, Any] = {}
                     try:
-                        detail = await self.platform.message(token, message_id)
+                        detail = await self._mailbox_call(
+                            chat_id, session, lambda token: self.platform.message(token, message_id)
+                        )
                     except PlatformError:
                         detail = item
                     subject = str(detail.get("subject") or item.get("subject") or "(بدون موضوع)")
@@ -1774,6 +1893,8 @@ class Bot:
                 await self.show_messages(chat_id, 0, unread=True, message_id=message_id)
             elif data == "readall":
                 await self.read_all(chat_id, message_id)
+            elif data == "clear:confirm":
+                await self.clear(chat_id, "confirm", message_id)
             elif data.startswith("messages:"):
                 try:
                     page = int(data.split(":", 1)[1])

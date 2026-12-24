@@ -170,6 +170,8 @@ a full mailbox console, not a separate data store:
 - inbox search (`/search`) and an unread-only view (`/unread`) that preserve their filter while paging;
 - attachment listing and direct delivery as Telegram documents (49 MB cap);
 - one-tap mark-all-read with a result summary;
+- automatic re-login when a mailbox token expires (the saved password is used once, then the new token is persisted);
+- confirmed `/clear` to remove every message in the active mailbox while keeping the mailbox;
 - APK delivery inside Telegram, using the exact artifact published by the platform;
 - destructive actions behind confirmation, with per-chat rate limits and global command throttling;
 - automatic retries for transient GET failures (3 attempts with backoff) without retrying safe-to-repeat POSTs;
@@ -221,6 +223,7 @@ Commands:
 | `/readall` | Mark every unread message as read |
 | `/help` | Grouped command reference |
 | `/delete ID` | Delete a message |
+| `/clear confirm` | Delete every message in the active mailbox after confirmation |
 | `/accounts` | List saved mailboxes and switch/delete |
 | `/switch ID\|address` | Select the active mailbox |
 | `/remove [ID\|address]` | Delete a saved mailbox after confirmation |
