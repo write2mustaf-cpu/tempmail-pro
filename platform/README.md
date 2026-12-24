@@ -169,6 +169,10 @@ a full mailbox console, not a separate data store:
 - address creation on a chosen domain (`/new name@domain` or the domain buttons);
 - inbox search (`/search`) and an unread-only view (`/unread`) that preserve their filter while paging;
 - attachment listing and direct delivery as Telegram documents (49 MB cap);
+- mandatory phone registration before any command, button, or callback can run;
+- a server-side registration middleware gate (not just hidden UI) that accepts only the sender's own Telegram contact;
+- persistent registration in `platform/state/bot_users.db` with a unique phone number, status, and verification state;
+- account self-service: update the registered phone, review the privacy policy, or delete the registration and saved mailboxes;
 - one-tap mark-all-read with a result summary;
 - automatic re-login when a mailbox token expires (the saved password is used once, then the new token is persisted);
 - confirmed `/clear` to remove every message in the active mailbox while keeping the mailbox;
@@ -209,6 +213,23 @@ PLATFORM_INTERNAL_URL=http://127.0.0.1:12000
 The bot has no deployment/admin commands and never reads or sends the platform
 admin token. Administration stays in the web dashboard.
 
+### Mandatory phone registration
+
+Every update passes through the registration gate in `Bot.dispatch` before any
+message handler or callback runs. The gate accepts a Telegram `request_contact`
+reply only when `contact.user_id` equals the sender's `from.id`, then validates
+the number as E.164 and stores it in `platform/state/bot_users.db` (mode `0600`).
+The stored fields are the Telegram user ID, chat ID, international phone number,
+registration timestamp, verification flag, account status, and update timestamp.
+A phone number can belong to only one Telegram account.
+
+Unregistered users receive the welcome/registration keyboard for `/start`, and
+the locked-access prompt for every other command, button, or callback. Registered
+users keep their registration across bot restarts; `/phone` replaces the number
+after another self-contact share, and `/privacy` or `/deleteaccount confirm`
+lets them review or remove their data. Registration attempts are rate-limited to
+five per ten minutes per chat.
+
 Commands:
 
 | Command | Purpose |
@@ -222,6 +243,9 @@ Commands:
 | `/attachments ID` | List and send message attachments |
 | `/readall` | Mark every unread message as read |
 | `/help` | Grouped command reference |
+| `/phone` | Re-share the sender's own contact to update the registered phone |
+| `/privacy` | Show the privacy policy and the currently stored registration data |
+| `/deleteaccount confirm` | Delete the registration, phone number, and saved mailboxes |
 | `/delete ID` | Delete a message |
 | `/clear confirm` | Delete every message in the active mailbox after confirmation |
 | `/accounts` | List saved mailboxes and switch/delete |

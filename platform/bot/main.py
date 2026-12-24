@@ -21,12 +21,19 @@ from typing import Any, Awaitable, Callable
 
 import httpx
 
+from platform.bot.registration import (
+    RegistrationError,
+    RegistrationStore,
+    mask_phone,
+)
+
 ROOT = Path(__file__).resolve().parents[2]
 STATE_DIR = ROOT / "platform" / "state"
 ENV_FILE = STATE_DIR / "telegram.env"
 SESSIONS_FILE = STATE_DIR / "telegram_sessions.json"
 OFFSET_FILE = STATE_DIR / "telegram_offset.json"
 PID_FILE = STATE_DIR / "telegram-bot.pid"
+REGISTRATION_DB = STATE_DIR / "bot_users.db"
 LOCK_FILE = STATE_DIR / "telegram-bot.lock"
 
 LOG = logging.getLogger("tempmailpro.bot")
@@ -57,10 +64,33 @@ MAIN_KEYBOARD = {
         [{"text": "📥 صندوق جديد"}, {"text": "📨 الرسائل"}],
         [{"text": "📋 الحسابات"}, {"text": "🌐 النطاقات"}],
         [{"text": "🌐 الموقع"}, {"text": "📱 التطبيق"}, {"text": "🩺 الحالة"}],
+        [{"text": "📱 رقمي"}, {"text": "🔐 الخصوصية"}],
     ],
     "resize_keyboard": True,
     "is_persistent": True,
 }
+
+REGISTRATION_KEYBOARD = {
+    "keyboard": [[{"text": "📱 تسجيل رقم الهاتف", "request_contact": True}]],
+    "resize_keyboard": True,
+    "one_time_keyboard": True,
+}
+
+PHONE_UPDATE_KEYBOARD = {
+    "keyboard": [[{"text": "📱 تحديث رقم الهاتف", "request_contact": True}]],
+    "resize_keyboard": True,
+    "one_time_keyboard": True,
+}
+
+WELCOME_TEXT = (
+    "مرحباً بك في البوت 👋\n\n"
+    "لاستخدام خدمات البوت، يجب عليك تسجيل رقم هاتفك أولاً لتفعيل حسابك."
+)
+LOCK_TEXT = (
+    "🔒 <b>الوصول مقفل</b>\n\n"
+    "يجب تسجيل رقم هاتفك أولاً لاستخدام أي وظيفة في البوت.\n"
+    "اضغط الزر أدناه لمشاركة رقمك بشكل آمن عبر Telegram."
+)
 
 
 def load_env() -> None:
@@ -660,14 +690,17 @@ class Bot:
         platform: Platform,
         sessions: Sessions,
         offset_store: OffsetStore | None = None,
+        registration: RegistrationStore | None = None,
     ) -> None:
         self.tg = telegram
         self.platform = platform
         self.sessions = sessions
         self.offset_store = offset_store or OffsetStore()
+        self.registration = registration or RegistrationStore(REGISTRATION_DB)
         self.tasks: set[asyncio.Task[Any]] = set()
         self.watchers: dict[int, asyncio.Task[Any]] = {}
         self.filters: dict[int, dict[str, Any]] = {}
+        self.pending_phone_updates: set[int] = set()
         self.limiter = RateLimiter()
 
     async def run(self) -> None:
@@ -709,6 +742,7 @@ class Bot:
             {"command": "readall", "description": "تعليم كل الرسائل كمقروءة"},
             {"command": "delete", "description": "حذف رسالة برقمها"},
             {"command": "clear", "description": "حذف كل رسائل الصندوق بعد تأكيد"},
+            {"command": "phone", "description": "تحديث رقم الهاتف المسجل"},
             {"command": "accounts", "description": "إدارة الصناديق المحفوظة"},
             {"command": "switch", "description": "تبديل الصندوق النشط"},
             {"command": "remove", "description": "حذف صندوق محفوظ"},
@@ -721,6 +755,8 @@ class Bot:
             {"command": "site", "description": "رابط الموقع"},
             {"command": "apk", "description": "رابط تطبيق Android"},
             {"command": "apkfile", "description": "إرسال ملف APK عبر تلغرام"},
+            {"command": "privacy", "description": "سياسة الخصوصية وبياناتي"},
+            {"command": "deleteaccount", "description": "حذف حسابي وبياناتي"},
             {"command": "help", "description": "المساعدة"},
         ]
         try:
@@ -729,17 +765,221 @@ class Bot:
             LOG.warning("setMyCommands failed: %s", exc)
 
     async def dispatch(self, update: dict[str, Any]) -> None:
-        if "message" in update:
-            await self.on_message(update["message"])
-        elif "callback_query" in update:
-            await self.on_callback(update["callback_query"])
+        message = update.get("message") or {}
+        callback = update.get("callback_query") or {}
+        user = message.get("from") or callback.get("from") or {}
+        user_id = int(user.get("id") or 0)
+        callback_message = callback.get("message") or {}
+        source_chat = message.get("chat") or callback_message.get("chat") or {}
+        chat_id = int(source_chat.get("id") or user_id)
+        if not user_id:
+            return
+        try:
+            registered = self.registration.is_registered(user_id)
+        except Exception:
+            LOG.exception("registration lookup failed user=%s", user_id)
+            if chat_id:
+                await self.tg.send(
+                    chat_id,
+                    "⚠️ تعذر التحقق من حالة التسجيل. حاول لاحقاً.",
+                    reply_markup=REGISTRATION_KEYBOARD,
+                )
+            return
+        if not registered:
+            await self.on_unregistered(message, callback, user_id, chat_id)
+            return
+        if message:
+            await self.on_message(message)
+        elif callback:
+            await self.on_callback(callback)
+
+    async def on_unregistered(
+        self,
+        message: dict[str, Any],
+        callback: dict[str, Any],
+        user_id: int,
+        chat_id: int,
+    ) -> None:
+        if not chat_id:
+            return
+        contact = message.get("contact")
+        if isinstance(contact, dict):
+            await self.register_contact(chat_id, user_id, contact)
+            return
+        text = (message.get("text") or "").strip()
+        if callback.get("id"):
+            await self.tg.answer(str(callback["id"]))
+        if text.startswith("/start") or text.startswith("/register") or text == "📱 تسجيل رقم الهاتف":
+            await self.tg.send(
+                chat_id,
+                WELCOME_TEXT,
+                reply_markup=REGISTRATION_KEYBOARD,
+            )
+        elif text.startswith("/privacy"):
+            await self.privacy(chat_id, user_id)
+        else:
+            await self.tg.send(
+                chat_id,
+                LOCK_TEXT,
+                reply_markup=REGISTRATION_KEYBOARD,
+            )
+
+    async def register_contact(
+        self,
+        chat_id: int,
+        user_id: int,
+        contact: dict[str, Any],
+    ) -> None:
+        if not await self._rate_limited(chat_id, "register", 5, 600):
+            return
+        try:
+            owner_id = int(contact.get("user_id") or 0)
+        except (TypeError, ValueError):
+            owner_id = 0
+        update = user_id in self.pending_phone_updates
+        keyboard = PHONE_UPDATE_KEYBOARD if update else REGISTRATION_KEYBOARD
+        if not update and self.registration.get(user_id) is not None:
+            await self.tg.send(
+                chat_id,
+                "ℹ️ حسابك مسجل بالفعل. استخدم /phone لتحديث رقم الهاتف.",
+                reply_markup=MAIN_KEYBOARD,
+            )
+            return
+        if owner_id != int(user_id):
+            await self.tg.send(
+                chat_id,
+                "⚠️ يجب مشاركة رقم هاتفك الشخصي من زر Telegram، وليس رقم شخص آخر.",
+                reply_markup=keyboard,
+            )
+            return
+        try:
+            if update:
+                record = self.registration.update_phone(user_id, contact.get("phone_number"))
+            else:
+                record = self.registration.register(
+                    user_id, chat_id, contact.get("phone_number")
+                )
+        except RegistrationError as exc:
+            await self.tg.send(chat_id, f"⚠️ {esc(exc)}", reply_markup=keyboard)
+            return
+        except Exception:
+            LOG.exception("registration failed user=%s", user_id)
+            await self.tg.send(
+                chat_id,
+                "⚠️ تعذر إتمام التسجيل. حاول لاحقاً.",
+                reply_markup=keyboard,
+            )
+            return
+        phone = str(record.get("phone") or "")
+        self.pending_phone_updates.discard(user_id)
+        if update:
+            await self.tg.send(
+                chat_id,
+                "✅ <b>تم تحديث رقم هاتفك بنجاح!</b>\n\n"
+                f"الرقم المسجل: <code>{esc(mask_phone(phone))}</code>",
+                reply_markup=MAIN_KEYBOARD,
+            )
+            return
+        await self.tg.send(
+            chat_id,
+            "✅ <b>تم تسجيل رقم هاتفك بنجاح!</b>\n\n"
+            "أهلاً بك، أصبح بإمكانك الآن استخدام جميع خدمات البوت.",
+        )
+        await self.start(chat_id)
+
+    async def phone(self, chat_id: int, user_id: int) -> None:
+        record = self.registration.get(user_id)
+        if record is None:
+            await self.tg.send(chat_id, WELCOME_TEXT, reply_markup=REGISTRATION_KEYBOARD)
+            return
+        self.pending_phone_updates.add(user_id)
+        await self.tg.send(
+            chat_id,
+            "📱 <b>تحديث رقم الهاتف</b>\n\n"
+            f"الرقم الحالي: <code>{esc(mask_phone(str(record.get('phone') or '')))}</code>\n"
+            "اضغط الزر أدناه لمشاركة رقمك الجديد عبر Telegram.",
+            reply_markup=PHONE_UPDATE_KEYBOARD,
+        )
+
+    async def privacy(self, chat_id: int, user_id: int) -> None:
+        record = self.registration.get(user_id)
+        lines = [
+            "🔐 <b>سياسة الخصوصية</b>",
+            "",
+            "يحفظ البوت: معرّف Telegram، رقم الهاتف بصيغته الدولية، تاريخ التسجيل، "
+            "حالة التحقق، وحالة الحساب.",
+            "لا تُشارك بياناتك مع أطراف ثالثة، وتُستخدم فقط لتفعيل الوصول إلى خدمات البوت.",
+            "يمكنك تحديث رقمك أو حذف حسابك وبياناتك في أي وقت.",
+        ]
+        rows = []
+        if record is not None:
+            lines += [
+                "",
+                "بياناتك الحالية:",
+                f"Telegram ID: <code>{user_id}</code>",
+                f"الهاتف: <code>{esc(mask_phone(str(record.get('phone') or '')))}</code>",
+                f"تاريخ التسجيل: <code>{esc(record.get('registered_at'))}</code>",
+            ]
+            rows.append([{"text": "📱 تحديث رقم الهاتف", "callback_data": "reg:phone"}])
+            rows.append([{"text": "🗑 حذف حسابي وبياناتي", "callback_data": "reg:delete"}])
+        await self.tg.send(
+            chat_id,
+            "\n".join(lines),
+            reply_markup={"inline_keyboard": rows} if rows else REGISTRATION_KEYBOARD,
+        )
+
+    async def delete_account(
+        self,
+        chat_id: int,
+        user_id: int,
+        rest: str = "",
+        via_callback: int | None = None,
+    ) -> None:
+        if rest.strip().lower() != "confirm":
+            await self._send_or_edit(
+                chat_id,
+                via_callback,
+                "🗑 <b>حذف الحساب والبيانات</b>\n\n"
+                "سيتم حذف تسجيل رقم الهاتف وجميع الصناديق المحفوظة نهائياً.\n"
+                "أرسل <code>/deleteaccount confirm</code> للتأكيد.",
+                reply_markup={
+                    "inline_keyboard": [
+                        [{"text": "🗑 نعم، احذف حسابي", "callback_data": "reg:delete:confirm"}],
+                        [{"text": "⬅️ إلغاء", "callback_data": "menu"}],
+                    ]
+                },
+            )
+            return
+        await self._delete_account_data(chat_id, user_id)
+
+    async def _delete_account_data(self, chat_id: int, user_id: int) -> None:
+        self.registration.delete(user_id)
+        self.pending_phone_updates.discard(user_id)
+        await self.sessions.delete(chat_id)
+        self.filters.pop(chat_id, None)
+        watcher = self.watchers.pop(chat_id, None)
+        if watcher:
+            watcher.cancel()
+        await self.tg.send(
+            chat_id,
+            "✅ <b>تم حذف حسابك وبياناتك بنجاح.</b>\n\n"
+            "لم يعد رقم هاتفك أو صناديقك محفوظة في البوت. "
+            "يمكنك التسجيل من جديد عند الحاجة.",
+            reply_markup=REGISTRATION_KEYBOARD,
+        )
 
     async def on_message(self, message: dict[str, Any]) -> None:
         text = (message.get("text") or "").strip()
         chat = message.get("chat") or {}
         chat_id = int(chat.get("id") or 0)
         user = message.get("from") or {}
-        if not text or not chat_id:
+        if not chat_id:
+            return
+        contact = message.get("contact")
+        if isinstance(contact, dict):
+            await self.register_contact(chat_id, int(user.get("id") or 0), contact)
+            return
+        if not text:
             return
 
         if text.startswith("/"):
@@ -759,6 +999,8 @@ class Bot:
             "🩺 الحالة": "status",
             "⏹ إيقاف": "cancel",
             "🔄 تحديث": "messages",
+            "📱 رقمي": "phone",
+            "🔐 الخصوصية": "privacy",
         }
         command = labels.get(text)
         if command:
@@ -821,6 +1063,12 @@ class Bot:
             await self.delete(chat_id, rest)
         elif command == "clear":
             await self.clear(chat_id, rest)
+        elif command == "phone":
+            await self.phone(chat_id, int(user.get("id") or 0))
+        elif command == "privacy":
+            await self.privacy(chat_id, int(user.get("id") or 0))
+        elif command == "deleteaccount":
+            await self.delete_account(chat_id, int(user.get("id") or 0), rest)
         elif command == "accounts":
             await self.accounts(chat_id)
         elif command == "switch":
@@ -871,6 +1119,8 @@ class Bot:
             "/attachments id · /readall · /delete id · /clear\n\n"
             "<b>المتابعة</b>\n"
             "/watch [ثواني] · /cancel\n\n"
+            "<b>الحساب</b>\n"
+            "/phone · /privacy · /deleteaccount\n\n"
             "<b>الخدمة</b>\n"
             "/status · /backend · /versions · /site · /apk · /apkfile · /id\n\n"
             "كل الأوامر تعمل بالعربية، والبحث يشمل الموضوع والمرسل والرمز.",
@@ -1895,6 +2145,12 @@ class Bot:
                 await self.read_all(chat_id, message_id)
             elif data == "clear:confirm":
                 await self.clear(chat_id, "confirm", message_id)
+            elif data == "reg:phone":
+                await self.phone(chat_id, int(user.get("id") or 0))
+            elif data == "reg:delete":
+                await self.delete_account(chat_id, int(user.get("id") or 0), "", message_id)
+            elif data == "reg:delete:confirm":
+                await self._delete_account_data(chat_id, int(user.get("id") or 0))
             elif data.startswith("messages:"):
                 try:
                     page = int(data.split(":", 1)[1])
@@ -1975,7 +2231,8 @@ async def main() -> None:
     sessions = Sessions(SESSIONS_FILE)
     telegram = Telegram(token)
     platform = Platform(platform_url)
-    bot = Bot(telegram, platform, sessions, OffsetStore())
+    registration = RegistrationStore(REGISTRATION_DB)
+    bot = Bot(telegram, platform, sessions, OffsetStore(), registration)
     try:
         await bot.run()
     finally:

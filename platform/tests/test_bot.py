@@ -339,6 +339,7 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
                 platform,
                 sessions,
                 bot.OffsetStore(Path(tmp) / "offset.json"),
+                bot.RegistrationStore(Path(tmp) / "registrations.db"),
             )
             await handler.accounts(1)
             self.assertIn("a@x.test", telegram.sent[-1][1])
@@ -364,6 +365,7 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
                 self.Platform(),
                 sessions,
                 bot.OffsetStore(Path(tmp) / "offset.json"),
+                bot.RegistrationStore(Path(tmp) / "registrations.db"),
             )
             await handler.attachments(1, "m0")
             text, markup = telegram.sent[-1][1], telegram.sent[-1][2]
@@ -384,6 +386,7 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
                 platform,
                 sessions,
                 bot.OffsetStore(Path(tmp) / "offset.json"),
+                bot.RegistrationStore(Path(tmp) / "registrations.db"),
             )
             await handler.clear(1)
             self.assertEqual(platform.deleted_messages, [])
@@ -409,6 +412,7 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
                 platform,
                 sessions,
                 bot.OffsetStore(Path(tmp) / "offset.json"),
+                bot.RegistrationStore(Path(tmp) / "registrations.db"),
             )
             await handler.messages(1, 0)
             self.assertEqual(platform.logins, [("a@x.test", "secret")])
@@ -426,6 +430,7 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
                 platform,
                 sessions,
                 bot.OffsetStore(Path(tmp) / "offset.json"),
+                bot.RegistrationStore(Path(tmp) / "registrations.db"),
             )
             await handler.read_all(1)
             self.assertEqual(len(platform.seen), 8)
@@ -443,6 +448,7 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
                 self.Platform(),
                 sessions,
                 bot.OffsetStore(Path(tmp) / "offset.json"),
+                bot.RegistrationStore(Path(tmp) / "registrations.db"),
             )
             await handler.show_messages(1, query="123459")
             text, markup = telegram.sent[-1][1], telegram.sent[-1][2]
@@ -476,12 +482,150 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
                     platform,
                     sessions,
                     bot.OffsetStore(Path(tmp) / "offset.json"),
+                    bot.RegistrationStore(Path(tmp) / "registrations.db"),
                 )
                 await handler.apk_file(1)
                 self.assertEqual(telegram.documents[-1][1], apk)
                 self.assertIn("1.10.0", telegram.documents[-1][2])
         finally:
             bot.local_apk_path = previous
+
+
+    def _message(self, user_id, text="", contact=None):
+        message = {
+            "message_id": 1,
+            "from": {"id": user_id},
+            "chat": {"id": user_id, "type": "private"},
+        }
+        if text:
+            message["text"] = text
+        if contact is not None:
+            message["contact"] = contact
+        return message
+
+    async def test_unregistered_users_are_locked_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            telegram = self.Telegram()
+            platform = self.Platform()
+            handler = bot.Bot(
+                telegram,
+                platform,
+                bot.Sessions(Path(tmp) / "sessions.json"),
+                bot.OffsetStore(Path(tmp) / "offset.json"),
+                bot.RegistrationStore(Path(tmp) / "registrations.db"),
+            )
+            await handler.dispatch({"message": self._message(7, "/new")})
+            self.assertIn("الوصول مقفل", telegram.sent[-1][1])
+            self.assertEqual(platform.created, [])
+            await handler.dispatch({"message": self._message(7, "/start")})
+            self.assertIn("مرحباً بك", telegram.sent[-1][1])
+            self.assertTrue(telegram.sent[-1][2]["keyboard"][0][0]["request_contact"])
+            await handler.dispatch({"message": self._message(7, "📨 الرسائل")})
+            self.assertIn("الوصول مقفل", telegram.sent[-1][1])
+            await handler.dispatch(
+                {
+                    "callback_query": {
+                        "id": "cb-lock",
+                        "from": {"id": 7},
+                        "message": {"message_id": 2, "chat": {"id": 7}},
+                        "data": "messages:0",
+                    }
+                }
+            )
+            self.assertIn("الوصول مقفل", telegram.sent[-1][1])
+            self.assertEqual(telegram.edited, [])
+
+    async def test_only_own_contact_registers_and_unlocks_bot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            telegram = self.Telegram()
+            platform = self.Platform()
+            store = bot.RegistrationStore(Path(tmp) / "registrations.db")
+            handler = bot.Bot(
+                telegram,
+                platform,
+                bot.Sessions(Path(tmp) / "sessions.json"),
+                bot.OffsetStore(Path(tmp) / "offset.json"),
+                store,
+            )
+            await handler.dispatch(
+                {
+                    "message": self._message(
+                        7,
+                        contact={"user_id": 8, "phone_number": "+201234567890"},
+                    )
+                }
+            )
+            self.assertFalse(store.is_registered(7))
+            self.assertIn("رقم هاتفك الشخصي", telegram.sent[-1][1])
+
+            await handler.dispatch(
+                {
+                    "message": self._message(
+                        7,
+                        contact={"user_id": 7, "phone_number": "+201234567890"},
+                    )
+                }
+            )
+            self.assertTrue(store.is_registered(7))
+            self.assertTrue(any("تم تسجيل رقم هاتفك بنجاح" in item[1] for item in telegram.sent))
+            self.assertIn("القائمة السريعة", telegram.sent[-1][1])
+
+            await handler.dispatch({"message": self._message(7, "/new")})
+            self.assertEqual(len(platform.created), 1)
+
+    async def test_phone_update_delete_and_duplicate_phone_protection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            telegram = self.Telegram()
+            platform = self.Platform()
+            sessions = bot.Sessions(Path(tmp) / "sessions.json")
+            store = bot.RegistrationStore(Path(tmp) / "registrations.db")
+            store.register(7, 7, "+201234567890")
+            handler = bot.Bot(
+                telegram,
+                platform,
+                sessions,
+                bot.OffsetStore(Path(tmp) / "offset.json"),
+                store,
+            )
+            await handler.dispatch({"message": self._message(7, "/phone")})
+            self.assertTrue(telegram.sent[-1][2]["keyboard"][0][0]["request_contact"])
+            await handler.dispatch(
+                {
+                    "message": self._message(
+                        7,
+                        contact={"user_id": 7, "phone_number": "+201234567891"},
+                    )
+                }
+            )
+            self.assertEqual(store.get(7)["phone"], "+201234567891")
+
+            await handler.dispatch(
+                {
+                    "message": self._message(
+                        9,
+                        contact={"user_id": 9, "phone_number": "+201234567891"},
+                    )
+                }
+            )
+            self.assertFalse(store.is_registered(9))
+            self.assertIn("حساب آخر", telegram.sent[-1][1])
+
+            await sessions.put(7, {"address": "a@x.test", "password": "p", "token": "t"})
+            await handler.dispatch({"message": self._message(7, "/deleteaccount")})
+            self.assertIn("حذف الحساب والبيانات", telegram.sent[-1][1])
+            await handler.dispatch(
+                {
+                    "callback_query": {
+                        "id": "cb-1",
+                        "from": {"id": 7},
+                        "message": {"message_id": 3, "chat": {"id": 7}},
+                        "data": "reg:delete:confirm",
+                    }
+                }
+            )
+            self.assertFalse(store.is_registered(7))
+            self.assertIsNone(await sessions.get(7))
+            self.assertIn("تم حذف حسابك", telegram.sent[-1][1])
 
     async def test_new_mailbox_accepts_selected_domain(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -493,6 +637,7 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
                 platform,
                 sessions,
                 bot.OffsetStore(Path(tmp) / "offset.json"),
+                bot.RegistrationStore(Path(tmp) / "registrations.db"),
             )
             await handler.new_mailbox(1, "chosen@example.test")
             self.assertEqual(platform.created[-1], ("chosen", "example.test"))
