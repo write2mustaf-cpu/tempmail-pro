@@ -152,7 +152,15 @@ the platform deliberately does not pretend to compile without them.
 
 ## Telegram bot
 
-The bot uses the same platform API as the website and the Android client.
+The bot uses the same platform API as the website and the Android client. It is
+a full mailbox and deployment console, not a separate data store:
+
+- multiple mailboxes per chat with an active-account switcher;
+- paginated inbox with unread state and verification-code previews;
+- manual refresh plus a 30–300 second watcher that alerts on a new message;
+- address creation on a chosen domain (`/new name@domain` or the domain buttons);
+- destructive actions behind confirmation, with per-chat rate limits;
+- an admin panel for web/Android/backend/all deployments, versions, and logs.
 
 ```bash
 # token is read from platform/state/telegram.env
@@ -162,7 +170,8 @@ platform/run-bot.sh
 The bot keeps the last confirmed Telegram update in
 `platform/state/telegram_offset.json`, so restarting it does not replay old
 commands. Both that file and the mailbox sessions file are written with mode
-`0600`.
+`0600`. Legacy single-mailbox session entries are migrated automatically on the
+next write.
 
 Run the bot tests with:
 
@@ -176,23 +185,34 @@ Private environment file (ignored by git):
 TELEGRAM_BOT_TOKEN=...
 PLATFORM_INTERNAL_URL=http://127.0.0.1:12000
 TELEGRAM_ADMIN_IDS=123456789
+# Optional: falls back to PLATFORM_ADMIN_TOKEN in platform/state/admin.env
+PLATFORM_ADMIN_TOKEN=...
 ```
 
 Commands:
 
 | Command | Purpose |
 | --- | --- |
-| `/start` | Welcome and main keyboard |
-| `/new [alias]` | Create a temporary mailbox |
-| `/messages` | List inbox messages |
+| `/start`, `/menu` | Welcome, inline menu and main keyboard |
+| `/new [alias\|address@domain]` | Create a temporary mailbox |
+| `/messages [page]` | Paginated inbox with codes and unread counts |
 | `/read ID` | Read a message and extract its verification code |
 | `/delete ID` | Delete a message |
+| `/accounts` | List saved mailboxes and switch/delete |
+| `/switch ID\|address` | Select the active mailbox |
+| `/remove [ID\|address]` | Delete a saved mailbox after confirmation |
+| `/domains` | List available domains and create on one |
+| `/watch [30-300]` | Alert when a new message arrives |
+| `/cancel` | Stop the active watcher |
 | `/site` | Public website URL |
 | `/apk` | Android APK URL |
 | `/status` | Website, APK, backend and deployment status |
 | `/backend` | Backend container health |
-| `/deploy [web\|android\|backend\|all]` | Start a real deployment (admin only) |
+| `/versions` | Published web and APK versions |
+| `/admin` | Deployment console and latest status (admin only) |
+| `/deploy [web\|android\|backend\|all] [version]` | Start a real deployment (admin only) |
 | `/logs ID` | Deployment log (admin only) |
+| `/backendlogs [lines]` | Backend container log (admin only) |
 | `/id` | Show your Telegram IDs for admin setup |
 
 ### Outbound mail

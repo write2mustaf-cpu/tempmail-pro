@@ -105,5 +105,220 @@ class AdminTest(unittest.TestCase):
                 os.environ["TELEGRAM_ADMIN_IDS"] = previous
 
 
+class AddressAndDeployArgsTest(unittest.TestCase):
+    def test_bare_alias(self):
+        self.assertEqual(bot.split_address(" User.Test "), ("user.test", None))
+
+    def test_full_address(self):
+        self.assertEqual(bot.split_address("Name@Example.COM"), ("name", "example.com"))
+
+    def test_rejects_invalid_addresses(self):
+        for value in ("", "a@b@c", "ab", "a@bad_domain", "a@localhost"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                bot.split_address(value)
+
+    def test_deploy_defaults_to_all(self):
+        self.assertEqual(bot.parse_deploy_args(""), ("all", None))
+
+    def test_deploy_target_and_version(self):
+        self.assertEqual(bot.parse_deploy_args("web 1.10.0"), ("web", "1.10.0"))
+
+    def test_deploy_rejects_unknown_target(self):
+        with self.assertRaises(ValueError):
+            bot.parse_deploy_args("desktop")
+
+
+class RateLimiterTest(unittest.TestCase):
+    def test_fixed_window_and_retry(self):
+        now = [0.0]
+        limiter = bot.RateLimiter(lambda: now[0])
+        self.assertEqual(limiter.allow("chat", 2, 10), (True, 0))
+        self.assertEqual(limiter.allow("chat", 2, 10), (True, 0))
+        self.assertEqual(limiter.allow("chat", 2, 10), (False, 10))
+        now[0] = 10.0
+        self.assertEqual(limiter.allow("chat", 2, 10), (True, 0))
+
+    def test_keys_are_independent(self):
+        limiter = bot.RateLimiter(lambda: 0.0)
+        self.assertTrue(limiter.allow("a", 1, 10)[0])
+        self.assertTrue(limiter.allow("b", 1, 10)[0])
+
+
+class MultiAccountSessionsTest(unittest.IsolatedAsyncioTestCase):
+    async def test_legacy_entry_is_migrated_and_extended(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sessions.json"
+            path.write_text(
+                json.dumps(
+                    {
+                        "7": {
+                            "address": "first@example.test",
+                            "password": "p",
+                            "token": "t1",
+                            "updatedAt": 100,
+                        }
+                    }
+                )
+            )
+            sessions = bot.Sessions(path)
+            self.assertEqual((await sessions.get(7))["address"], "first@example.test")
+            await sessions.put(
+                7, {"address": "second@example.test", "password": "p", "token": "t2"}
+            )
+            stored = json.loads(path.read_text())["7"]
+            self.assertEqual(stored["active"], "second@example.test")
+            self.assertEqual(set(stored["accounts"]), {"first@example.test", "second@example.test"})
+            self.assertEqual(len(await sessions.all(7)), 2)
+
+    async def test_switch_and_remove_active_account(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sessions = bot.Sessions(Path(tmp) / "sessions.json")
+            await sessions.put(1, {"address": "a@x.test", "password": "p", "token": "ta"})
+            await sessions.put(1, {"address": "b@x.test", "password": "p", "token": "tb"})
+            self.assertEqual((await sessions.get(1))["address"], "b@x.test")
+            selected = await sessions.activate(1, "1")
+            self.assertEqual(selected["address"], "a@x.test")
+            active = await sessions.remove(1, "a@x.test")
+            self.assertEqual(active["address"], "b@x.test")
+            self.assertIsNone(await sessions.remove(1, "b@x.test"))
+            self.assertIsNone(await sessions.get(1))
+
+    async def test_resolve_rejects_ambiguous_prefix(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sessions = bot.Sessions(Path(tmp) / "sessions.json")
+            await sessions.put(1, {"address": "same1@x.test", "password": "p", "token": "a"})
+            await sessions.put(1, {"address": "same2@x.test", "password": "p", "token": "b"})
+            accounts = await sessions.all(1)
+            self.assertIsNone(bot.Sessions.resolve(accounts, "same"))
+
+    async def test_account_cap_is_enforced_for_new_addresses(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sessions = bot.Sessions(Path(tmp) / "sessions.json")
+            for index in range(bot.MAX_ACCOUNTS):
+                await sessions.put(
+                    1,
+                    {
+                        "address": f"box{index}@x.test",
+                        "password": "p",
+                        "token": f"t{index}",
+                    },
+                )
+            with self.assertRaises(ValueError):
+                await sessions.put(
+                    1, {"address": "overflow@x.test", "password": "p", "token": "to"}
+                )
+
+
+class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
+    class Telegram:
+        def __init__(self):
+            self.sent = []
+            self.edited = []
+
+        async def send(self, chat_id, text, *, reply_markup=None):
+            self.sent.append((chat_id, text, reply_markup))
+
+        async def edit(self, chat_id, message_id, text, *, reply_markup=None):
+            self.edited.append((chat_id, message_id, text, reply_markup))
+
+        async def typing(self, chat_id):
+            pass
+
+        async def answer(self, callback_id, text=""):
+            pass
+
+    class Platform:
+        def __init__(self):
+            self.seen = []
+            self.created = []
+            self.deleted = []
+
+        async def messages(self, token):
+            return [
+                {
+                    "id": f"m{index}",
+                    "subject": f"Code 12345{index}",
+                    "from": {"address": "sender@example.test", "name": "Sender"},
+                    "seen": index > 7,
+                }
+                for index in range(10)
+            ]
+
+        async def message(self, token, message_id):
+            return {
+                "id": message_id,
+                "subject": "Your verification code",
+                "from": {"address": "sender@example.test", "name": "Sender"},
+                "text": "Your code is 654321",
+            }
+
+        async def mark_seen(self, token, message_id):
+            self.seen.append(message_id)
+
+        async def create_mailbox(self, alias, domain):
+            self.created.append((alias, domain))
+            return {
+                "address": f"{alias or 'random'}@{domain or 'euploading.com'}",
+                "password": "p",
+                "token": "t",
+            }
+
+        async def delete_mailbox(self, token, address):
+            self.deleted.append(address)
+
+        async def domains(self):
+            return ["euploading.com", "example.test"]
+
+    async def test_accounts_switch_and_inbox_rendering(self):
+        previous = os.environ.get("TELEGRAM_ADMIN_IDS")
+        os.environ["TELEGRAM_ADMIN_IDS"] = ""
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                sessions = bot.Sessions(Path(tmp) / "sessions.json")
+                await sessions.put(1, {"address": "a@x.test", "password": "p", "token": "ta"})
+                await sessions.put(1, {"address": "b@x.test", "password": "p", "token": "tb"})
+                telegram = self.Telegram()
+                platform = self.Platform()
+                handler = bot.Bot(
+                    telegram,
+                    platform,
+                    sessions,
+                    bot.OffsetStore(Path(tmp) / "offset.json"),
+                )
+                await handler.accounts(1)
+                self.assertIn("a@x.test", telegram.sent[-1][1])
+                self.assertIn("acct:1", str(telegram.sent[-1][2]))
+                await handler.switch_account(1, "1")
+                self.assertEqual((await sessions.get(1))["address"], "a@x.test")
+                await handler.messages(1, 0)
+                text, markup = telegram.sent[-1][1], telegram.sent[-1][2]
+                self.assertIn("123450", text)
+                self.assertIn("1/2", text)
+                self.assertIn("messages:1", str(markup))
+                await handler.read(1, "m0")
+                self.assertIn("654321", telegram.sent[-1][1])
+                self.assertEqual(platform.seen, ["m0"])
+        finally:
+            if previous is None:
+                os.environ.pop("TELEGRAM_ADMIN_IDS", None)
+            else:
+                os.environ["TELEGRAM_ADMIN_IDS"] = previous
+
+    async def test_new_mailbox_accepts_selected_domain(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sessions = bot.Sessions(Path(tmp) / "sessions.json")
+            telegram = self.Telegram()
+            platform = self.Platform()
+            handler = bot.Bot(
+                telegram,
+                platform,
+                sessions,
+                bot.OffsetStore(Path(tmp) / "offset.json"),
+            )
+            await handler.new_mailbox(1, "chosen@example.test")
+            self.assertEqual(platform.created[-1], ("chosen", "example.test"))
+            self.assertEqual((await sessions.get(1))["address"], "chosen@example.test")
+
+
 if __name__ == "__main__":
     unittest.main()
