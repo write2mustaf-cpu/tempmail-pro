@@ -46,6 +46,7 @@ PREFERRED_DOMAINS = ("euploading.com", "punkproof.com", "deltajohnsons.com", "ma
 DEPLOY_TARGETS = {"web", "android", "backend", "all"}
 INBOX_PAGE_SIZE = 8
 MAX_ACCOUNTS = 10
+ADMIN_COMMANDS = {"admin", "deploy", "logs", "backendlogs"}
 MAX_UPLOAD_BYTES = 49 * 1024 * 1024
 APK_VERSION_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$")
 
@@ -716,8 +717,18 @@ class Bot:
             {"command": "backendlogs", "description": "سجل الخلفية (للمشرف)"},
             {"command": "help", "description": "المساعدة"},
         ]
+        public_commands = [
+            item for item in commands if item["command"] not in ADMIN_COMMANDS
+        ]
         try:
-            await self.tg.call("setMyCommands", commands=commands)
+            await self.tg.call("setMyCommands", commands=public_commands)
+            for admin in self.admins:
+                if admin.isdigit():
+                    await self.tg.call(
+                        "setMyCommands",
+                        commands=commands,
+                        scope={"type": "chat", "chat_id": int(admin)},
+                    )
         except RuntimeError as exc:
             LOG.warning("setMyCommands failed: %s", exc)
 
