@@ -89,10 +89,13 @@
     const provider = mail.activeProvider || 'unknown';
     const primary = mail.primary || {};
     const linshi = mail.linshi || {};
+    const health = mail.health || {};
+    const records = mail.domainRecords || [];
     const count = (mail.domains || []).length;
+    const quarantined = Number(health.quarantined || 0);
     const labels = { linshi: 'Linshi', guerrilla: 'Guerrilla', custom: 'نطاق مخصص', 'mail.tm': 'Mail.tm' };
-    badge.className = 'status success';
-    badge.textContent = `${labels[provider] || provider} · ${count}`;
+    badge.className = quarantined ? 'status running' : 'status success';
+    badge.textContent = `${labels[provider] || provider} · ${count}${quarantined ? ` · ${quarantined} معزول` : ''}`;
     if (provider === 'linshi') {
       $('#mailSummary').textContent = `Linshi يوفّر ${count} نطاقًا نظيفًا يعمل الآن، ويُستخدم قبل نطاقات Guerrilla المحظورة في كثير من مواقع التسجيل.`;
     } else if (primary.active) {
@@ -102,11 +105,19 @@
     } else {
       $('#mailSummary').textContent = 'النطاقات تعمل الآن عبر مزوّد متوافق مع Mail.tm. لا يعلن Mail.tm نطاقًا حاليًا، وتتم العودة إليه تلقائيًا عند توفره.';
     }
+    const ranked = records
+      .slice()
+      .sort((left, right) => (Number(right.score) || 0) - (Number(left.score) || 0))
+      .slice(0, 4)
+      .map((record) => `${record.domain} (${Math.round(Number(record.score) || 0)})`);
     $('#mailDetails').textContent = [
       `النطاقات الفعالة: ${(mail.domains || []).join(', ') || '—'}`,
+      mail.recommendedDomain ? `المُوصى به: ${mail.recommendedDomain}` : '',
+      ranked.length ? `الأعلى موثوقية: ${ranked.join('، ')}` : '',
+      linshi.api && linshi.api.error ? `ملاحظة Linshi API: ${linshi.api.error}` : '',
       linshi.error ? `ملاحظة Linshi: ${linshi.error}` : '',
       primary.error ? `ملاحظة Mail.tm: ${primary.error}` : '',
-      `آخر فحص: ${formatTime(primary.checkedAt || linshi.checkedAt)}`
+      `آخر فحص: ${formatTime(primary.checkedAt || (linshi.api && linshi.api.checkedAt) || linshi.checkedAt)}`
     ].filter(Boolean).join(' · ');
   }
 

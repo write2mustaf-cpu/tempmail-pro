@@ -158,6 +158,8 @@
     token: null,
     domains: [],
     domainStatus: {},
+    domainScores: {},
+    domainSources: {},
     filter: 'all',
     search: '',
     loading: false,
@@ -396,10 +398,11 @@
   }
 
   function domainRank(record) {
-    if (!record) return 3;
+    if (!record) return 4;
+    if (record.quarantined === true || record.status === 'quarantined') return 4;
     if (record.healthy === true || record.status === 'healthy') return 0;
     if (record.status === 'degraded') return 2;
-    if (record.status === 'unreachable' || record.isActive === false) return 3;
+    if (record.status === 'unreachable' || record.isActive === false) return 4;
     return 1;
   }
 
@@ -491,11 +494,12 @@
       const records = members(payload)
         .map((entry) => (typeof entry === 'string' ? { domain: entry } : entry || {}))
         .map((entry) => ({ ...entry, domain: normalizeDomain(entry.domain) }))
-        .filter((entry) => entry.domain && entry.isActive !== false)
-        .sort((left, right) => domainRank(left) - domainRank(right));
+        .filter((entry) => entry.domain && entry.isActive !== false && entry.quarantined !== true)
+        .sort((left, right) => domainRank(left) - domainRank(right) || (Number(right.score) || 0) - (Number(left.score) || 0));
       if (records.length) {
         state.domains = uniqueDomains(records);
         state.domainStatus = Object.fromEntries(records.map((entry) => [entry.domain, domainRank(entry)]));
+        state.domainScores = Object.fromEntries(records.map((entry) => [entry.domain, Number(entry.score) || 0]));
         state.domainSources = Object.fromEntries(records.map((entry) => [entry.domain, entry.source]));
         writeDomainCache(state.domains);
       }
@@ -566,7 +570,7 @@
     addCandidate(customDomain);
     const clean = domains.filter((domain) => domainPriority(domain) === 0);
     const rest = domains.filter((domain) => domainPriority(domain) !== 0);
-    shuffle(clean).forEach(addCandidate);
+    clean.forEach(addCandidate);
     shuffle(rest.filter((domain) => domain !== currentDomain)).forEach(addCandidate);
     shuffle(rest).forEach(addCandidate);
 

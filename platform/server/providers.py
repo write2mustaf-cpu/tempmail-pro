@@ -47,6 +47,31 @@ class MailNotFound(Exception):
     """A message id that does not belong to the authenticated mailbox."""
 
 
+def _domain_of(address: str) -> str | None:
+    clean = (address or "").strip().lower()
+    if clean.count("@") != 1:
+        return None
+    return domain_service.normalize(clean.split("@", 1)[1])
+
+
+def _record_success(address: str) -> None:
+    domain = _domain_of(address)
+    if domain:
+        try:
+            db.record_domain_success(domain)
+        except Exception:
+            pass
+
+
+def _record_failure(address: str, error: BaseException | str | None) -> None:
+    domain = _domain_of(address)
+    if domain:
+        try:
+            db.record_domain_failure(domain, str(error or "")[:240])
+        except Exception:
+            pass
+
+
 # `primary` is the last good Mail.tm answer. A transient upstream failure must
 # never erase domains that worked a minute ago.
 _domain_cache: dict[str, Any] = {"at": 0.0, "primary": [], "error": None, "stale": False}
@@ -243,16 +268,22 @@ def _linshi_detail(raw: dict[str, Any], address: str) -> dict[str, Any]:
 async def _linshi_fetch(address: str) -> list[dict[str, Any]]:
     local = address.split("@", 1)[0]
     url = f"{LINSHI_API}/api/mails/{urllib.parse.quote(local, safe='')}"
-    async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
-        response = await client.get(url, headers=LINSHI_HEADERS)
-    response.raise_for_status()
     try:
-        payload = response.json()
-    except json.JSONDecodeError as exc:
-        raise RuntimeError(f"linshi returned non-JSON: {response.text[:200]}") from exc
-    if not isinstance(payload, list):
-        raise RuntimeError("linshi returned an unexpected inbox payload")
-    return [entry for entry in payload if isinstance(entry, dict)]
+        async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
+            response = await client.get(url, headers=LINSHI_HEADERS)
+        response.raise_for_status()
+        try:
+            payload = response.json()
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f"linshi returned non-JSON: {response.text[:200]}") from exc
+        if not isinstance(payload, list):
+            raise RuntimeError("linshi returned an unexpected inbox payload")
+        entries = [entry for entry in payload if isinstance(entry, dict)]
+        _record_success(address)
+        return entries
+    except (httpx.HTTPError, RuntimeError) as exc:
+        _record_failure(address, exc)
+        raise
 
 
 async def _linshi_find(address: str, message_id: str) -> dict[str, Any]:
@@ -353,9 +384,11 @@ async def domain_inventory(force: bool = False) -> dict[str, Any]:
             sources[domain] = "guerrilla"
     records = domain_service.records(candidates, sources)
     checked_at = time.time()
+    active = [record for record in records if record["isActive"]]
     return {
         "domains": [record["domain"] for record in records],
         "records": records,
+        "recommended": active[0]["domain"] if active else None,
         "primary": primary_domains,
         "custom": custom,
         "linshi": LINSHI_DOMAINS,
@@ -367,27 +400,60 @@ async def domain_inventory(force: bool = False) -> dict[str, Any]:
     }
 
 
+_linshi_probe: dict[str, Any] = {"at": 0.0, "payload": {}}
+
+
+async def linshi_api_health(force: bool = False) -> dict[str, Any]:
+    """Probe the Linshi inbox endpoint without creating a mailbox."""
+    now = time.time()
+    if not force and _linshi_probe["at"] and now - _linshi_probe["at"] < 60:
+        return dict(_linshi_probe["payload"])
+    started = time.monotonic()
+    payload: dict[str, Any] = {
+        "active": False,
+        "status": "unreachable",
+        "latencyMs": None,
+        "error": None,
+        "checkedAt": _iso(now),
+    }
+    try:
+        async with httpx.AsyncClient(timeout=min(config.MAIL_UPSTREAM_TIMEOUT, 10)) as client:
+            response = await client.get(f"{LINSHI_API}/api/mails/probe", headers=LINSHI_HEADERS)
+        payload["latencyMs"] = round((time.monotonic() - started) * 1000)
+        if response.status_code == 200 and isinstance(response.json(), list):
+            payload.update(active=True, status="healthy")
+        else:
+            payload.update(status="degraded", error=f"HTTP {response.status_code}")
+    except (httpx.HTTPError, ValueError) as exc:
+        payload.update(error=str(exc)[:160], latencyMs=round((time.monotonic() - started) * 1000))
+    _linshi_probe["at"] = now
+    _linshi_probe["payload"] = payload
+    return dict(payload)
+
+
 async def provider_status(force: bool = False) -> dict[str, Any]:
     inventory = await domain_inventory(force=force)
-    if inventory["custom"]:
-        active_provider = "custom"
-    elif inventory["linshi"]:
-        active_provider = "linshi"
-    elif inventory["primary"]:
-        active_provider = "mail.tm"
-    else:
-        active_provider = "guerrilla"
+    linshi_api = await linshi_api_health(force=force)
+    by_source: dict[str, list[dict[str, Any]]] = {}
+    for record in inventory["records"]:
+        by_source.setdefault(record["source"], []).append(record)
+    recommended = next((record for record in inventory["records"] if record["isActive"]), None)
+    active_provider = recommended["source"] if recommended else "none"
+    linshi_active = any(record["isActive"] for record in by_source.get("linshi", []))
+    primary_active = any(record["isActive"] for record in by_source.get("mail.tm", []))
+    custom_active = any(record["isActive"] for record in by_source.get("custom", []))
     return {
         "activeProvider": active_provider,
         "domains": inventory["domains"],
         "domainRecords": inventory["records"],
+        "recommendedDomain": inventory["recommended"],
         "health": inventory["health"],
         "checkedAt": inventory["checkedAt"],
         "stale": inventory["stale"],
         "primary": {
             "base": config.MAIL_API_BASE,
             "domains": inventory["primary"],
-            "active": bool(inventory["primary"]),
+            "active": primary_active,
             "error": inventory["error"],
             "checkedAt": _iso(_domain_cache["at"]),
             "configuredDomains": config.MAILTM_DOMAINS,
@@ -396,31 +462,102 @@ async def provider_status(force: bool = False) -> dict[str, Any]:
         "custom": {
             "domains": inventory["custom"],
             "configured": bool(inventory["custom"]),
+            "active": custom_active,
             "inboundUrl": f"{config.PUBLIC_BASE_URL}/api/v1/inbound",
         },
-        "linshi": {"domains": inventory["linshi"], "active": bool(inventory["linshi"])},
+        "linshi": {
+            "domains": inventory["linshi"],
+            "active": linshi_active,
+            "api": linshi_api,
+        },
         "fallback": {"provider": "guerrilla", "domains": GUERRILLA_DOMAINS},
         "capabilities": [
-            "domains", "accounts", "token", "messages", "message-detail",
-            "message-delete", "message-seen", "attachments", "otp", "custom-domains",
-            "clean-domains",
+            "domains", "domain-detail", "domain-best", "domain-health",
+            "domain-refresh", "domain-stats", "domain-quarantine",
+            "accounts", "token", "messages", "message-detail", "message-delete",
+            "message-seen", "attachments", "otp", "custom-domains", "clean-domains",
         ],
     }
 
 
+async def provider_catalog(force: bool = False) -> dict[str, Any]:
+    status = await provider_status(force=force)
+    return {
+        "activeProvider": status["activeProvider"],
+        "recommendedDomain": status["recommendedDomain"],
+        "providers": [
+            {
+                "id": "custom",
+                "name": "Custom domains",
+                "configured": status["custom"]["configured"],
+                "domains": status["custom"]["domains"],
+                "active": bool(status["custom"].get("active")),
+            },
+            {
+                "id": "linshi",
+                "name": "Linshi",
+                "active": status["linshi"]["active"],
+                "domains": status["linshi"]["domains"],
+                "health": status["linshi"]["api"],
+            },
+            {
+                "id": "mail.tm",
+                "name": "Mail.tm",
+                "active": bool(status["primary"]["active"]),
+                "domains": status["primary"]["domains"],
+                "health": {
+                    "status": "healthy" if status["primary"]["active"] else "degraded",
+                    "error": status["primary"]["error"],
+                    "checkedAt": status["primary"]["checkedAt"],
+                    "stale": status["primary"]["stale"],
+                },
+            },
+            {
+                "id": "guerrilla",
+                "name": "Guerrilla Mail",
+                "active": status["activeProvider"] == "guerrilla",
+                "domains": status["fallback"]["domains"],
+                "blocklisted": True,
+            },
+        ],
+        "health": status["health"],
+        "capabilities": status["capabilities"],
+        "checkedAt": status["checkedAt"],
+    }
+
+
+async def best_domain(force: bool = False) -> dict[str, Any]:
+    inventory = await domain_inventory(force=force)
+    for record in inventory["records"]:
+        if record["isActive"]:
+            return {"domain": record["domain"], "record": record, "checkedAt": inventory["checkedAt"]}
+    return {"domain": None, "record": None, "checkedAt": inventory["checkedAt"]}
+
+
+async def domain_detail(name: str, force: bool = False) -> dict[str, Any] | None:
+    domain = domain_service.normalize(name)
+    if not domain:
+        return None
+    inventory = await domain_inventory(force=force)
+    for record in inventory["records"]:
+        if record["domain"] == domain:
+            return {
+                "domain": domain,
+                "record": record,
+                "recommended": inventory["recommended"] == domain,
+                "checkedAt": inventory["checkedAt"],
+            }
+    return None
+
+
 async def domain_health(force: bool = False) -> dict[str, Any]:
     inventory = await domain_inventory(force=force)
-    if inventory["custom"]:
-        active_provider = "custom"
-    elif inventory["linshi"]:
-        active_provider = "linshi"
-    elif inventory["primary"]:
-        active_provider = "mail.tm"
-    else:
-        active_provider = "guerrilla"
+    recommended = next((record for record in inventory["records"] if record["isActive"]), None)
+    active_provider = recommended["source"] if recommended else "none"
     return {
         "activeProvider": active_provider,
         "domains": inventory["records"],
+        "recommendedDomain": inventory["recommended"],
         "summary": inventory["health"],
         "checkedAt": inventory["checkedAt"],
         "stale": inventory["stale"],
@@ -428,32 +565,38 @@ async def domain_health(force: bool = False) -> dict[str, Any]:
 
 
 async def available_domains() -> list[str]:
-    return (await domain_inventory())["domains"]
+    inventory = await domain_inventory()
+    return [record["domain"] for record in inventory["records"] if record["isActive"]]
 
 
 async def _guerrilla_account(address: str) -> dict[str, str]:
-    created = await guerrilla({"f": "get_email_address"})
-    sid = created.get("sid_token")
-    if not sid:
-        raise RuntimeError("guerrilla did not return a session")
-    local = address.split("@")[0]
-    renamed_ok = False
-    if re.fullmatch(r"[A-Za-z0-9._-]{3,24}", local):
-        try:
-            renamed = await guerrilla({"f": "set_email_user", "email_user": local, "sid_token": sid})
-            if renamed.get("email_addr"):
-                created = renamed
-                renamed_ok = True
-        except (httpx.HTTPError, RuntimeError):
-            pass
-    final = created.get("email_addr") or address
-    requested_domain = address.split("@")[-1].lower()
-    visible = f"{local}@{requested_domain}" if renamed_ok and requested_domain in GUERRILLA_DOMAINS else final
-    # Save the requested alias first so message.to shows the address the user chose.
-    db.save_mail_session(visible, "guerrilla", sid)
-    if final.lower() != visible.lower():
-        db.save_mail_session(final, "guerrilla", sid)
-    return {"id": visible, "address": visible, "sid": sid}
+    try:
+        created = await guerrilla({"f": "get_email_address"})
+        sid = created.get("sid_token")
+        if not sid:
+            raise RuntimeError("guerrilla did not return a session")
+        local = address.split("@")[0]
+        renamed_ok = False
+        if re.fullmatch(r"[A-Za-z0-9._-]{3,24}", local):
+            try:
+                renamed = await guerrilla({"f": "set_email_user", "email_user": local, "sid_token": sid})
+                if renamed.get("email_addr"):
+                    created = renamed
+                    renamed_ok = True
+            except (httpx.HTTPError, RuntimeError):
+                pass
+        final = created.get("email_addr") or address
+        requested_domain = address.split("@")[-1].lower()
+        visible = f"{local}@{requested_domain}" if renamed_ok and requested_domain in GUERRILLA_DOMAINS else final
+        # Save the requested alias first so message.to shows the address the user chose.
+        db.save_mail_session(visible, "guerrilla", sid)
+        if final.lower() != visible.lower():
+            db.save_mail_session(final, "guerrilla", sid)
+        _record_success(visible)
+        return {"id": visible, "address": visible, "sid": sid}
+    except (httpx.HTTPError, RuntimeError) as exc:
+        _record_failure(address, exc)
+        raise
 
 
 def _new_custom_session(address: str) -> str:
@@ -464,11 +607,13 @@ def _new_custom_session(address: str) -> str:
 
 async def _create_custom_account(address: str) -> dict[str, Any]:
     _new_custom_session(address)
+    _record_success(address)
     return {"id": address, "address": address, "provider": "custom"}
 
 
 def _create_linshi_account(address: str) -> dict[str, Any]:
     db.save_mail_session(address, "linshi", linshi_token(address))
+    _record_success(address)
     return {"id": address, "address": address, "provider": "linshi"}
 
 
@@ -482,16 +627,22 @@ async def create_account(address: str, password: str) -> dict[str, Any]:
     domain = address.split("@")[-1].lower()
     domains = await mailtm_domains()
     if domains and domain in domains:
-        async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
-            response = await client.post(
-                f"{config.MAIL_API_BASE}/accounts",
-                json={"address": address, "password": password},
-                headers={"Accept": "application/json", "User-Agent": AGENT},
-            )
-        if response.status_code < 300:
-            payload = response.json()
-            db.save_mail_session(payload.get("address", address), "mail.tm", password)
-            return payload
+        try:
+            async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
+                response = await client.post(
+                    f"{config.MAIL_API_BASE}/accounts",
+                    json={"address": address, "password": password},
+                    headers={"Accept": "application/json", "User-Agent": AGENT},
+                )
+            if response.status_code < 300:
+                payload = response.json()
+                db.save_mail_session(payload.get("address", address), "mail.tm", password)
+                _record_success(address)
+                return payload
+            _record_failure(address, f"mail.tm HTTP {response.status_code}")
+        except httpx.HTTPError as exc:
+            _record_failure(address, exc)
+            raise
     created = await _guerrilla_account(address)
     return {"id": created["id"], "address": created["address"], "provider": "guerrilla"}
 
@@ -501,6 +652,7 @@ async def issue_token(address: str, password: str) -> dict[str, Any]:
     if custom:
         session = db.get_mail_session(custom)
         token = session["secret"] if session and session["provider"] == "custom" else _new_custom_session(custom)
+        _record_success(custom)
         return {"id": custom, "token": token}
     linshi = _linshi_address(address)
     if linshi:
@@ -508,20 +660,28 @@ async def issue_token(address: str, password: str) -> dict[str, Any]:
         token = session["secret"] if session and session["provider"] == "linshi" else linshi_token(linshi)
         if not session:
             db.save_mail_session(linshi, "linshi", token)
+        _record_success(linshi)
         return {"id": linshi, "token": token}
     session = db.get_mail_session(address)
     if session and session["provider"] == "guerrilla":
+        _record_success(address)
         return {"id": address, "token": token_for(session["secret"])}
     domains = await mailtm_domains()
     if domains and address.split("@")[-1].lower() in domains:
-        async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
-            response = await client.post(
-                f"{config.MAIL_API_BASE}/token",
-                json={"address": address, "password": password},
-                headers={"Accept": "application/json", "User-Agent": AGENT},
-            )
-        if response.status_code < 300:
-            return response.json()
+        try:
+            async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
+                response = await client.post(
+                    f"{config.MAIL_API_BASE}/token",
+                    json={"address": address, "password": password},
+                    headers={"Accept": "application/json", "User-Agent": AGENT},
+                )
+            if response.status_code < 300:
+                _record_success(address)
+                return response.json()
+            _record_failure(address, f"mail.tm HTTP {response.status_code}")
+        except httpx.HTTPError as exc:
+            _record_failure(address, exc)
+            raise
     created = await _guerrilla_account(address)
     return {"id": created["address"], "token": token_for(created["sid"])}
 
@@ -625,9 +785,13 @@ async def list_messages(sid: str) -> list[dict[str, Any]]:
             for raw in rows
             if _linshi_message_id(raw) not in hidden
         ]
-    payload = await guerrilla({"f": "get_email_list", "offset": 0, "limit": 20, "sid_token": sid})
     session = db.find_mail_session_by_secret(sid)
     address = session["address"] if session else ""
+    try:
+        payload = await guerrilla({"f": "get_email_list", "offset": 0, "limit": 20, "sid_token": sid})
+    except (httpx.HTTPError, RuntimeError) as exc:
+        _record_failure(address, exc)
+        raise
     entries = payload.get("list", []) if isinstance(payload, dict) else []
     return [_summary(entry, address) for entry in entries]
 
@@ -667,9 +831,13 @@ async def message_detail(sid: str, message_id: str) -> dict[str, Any]:
                 if isinstance(item, dict)
             ],
         }
-    payload = await guerrilla({"f": "fetch_email", "email_id": message_id, "sid_token": sid})
     session = db.find_mail_session_by_secret(sid)
     address = session["address"] if session else ""
+    try:
+        payload = await guerrilla({"f": "fetch_email", "email_id": message_id, "sid_token": sid})
+    except (httpx.HTTPError, RuntimeError) as exc:
+        _record_failure(address, exc)
+        raise
     body = payload.get("mail_body") or ""
     attachments = payload.get("attachments") or []
     if not attachments and isinstance(payload.get("att_info"), list):

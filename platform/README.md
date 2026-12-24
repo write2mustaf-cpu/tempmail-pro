@@ -67,7 +67,14 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `GET` | `/api/v1/app/config` | config handed to web and app builds |
 | `GET` | `/api/v1/releases/latest` | release manifest |
 | `GET` | `/api/v1/qr?data=...` | QR SVG generated locally |
-| `GET` | `/api/v1/mail/status` | active provider, Mail.tm/custom domains, fallback and capabilities |
+| `GET` | `/api/v1/mail/status` | active provider, ranked domains, `recommendedDomain`, health and capabilities |
+| `GET` | `/api/v1/mail/providers` | provider catalog with Linshi/Mail.tm health and blocklist flags |
+| `GET` | `/api/v1/mail/domains` | ranked domain records with health, source, score and usage stats |
+| `GET` | `/api/v1/mail/domains/health` | DNS MX health plus `healthy/degraded/unknown/unreachable/quarantined` summary |
+| `GET` | `/api/v1/mail/domains/best` | the single best domain right now (`503` when none is usable) |
+| `GET` | `/api/v1/mail/domains/{domain}` | one domain with stats, health and quarantine reason |
+| `POST` | `/api/v1/mail/domains/refresh` | force a DNS refresh and re-rank |
+| `POST` | `/api/v1/mail/domains/{domain}/check` | force a health check for one domain |
 | `GET`/`POST` | `/api/v1/mail/custom` | read / set owned mail domains and the inbound secret |
 | `POST` | `/api/v1/inbound` | raw MIME webhook for Cloudflare Email Routing (bearer secret) |
 | `*` | `/api/v1/mail/{path}` | shared mail API (mail.tm shape) |
@@ -102,15 +109,21 @@ returned only when it is generated or explicitly set.
 
 `/api/v1/mail/*` mirrors the mail.tm contract the Android client already uses
 (`/domains`, `/accounts`, `/token`, `/messages`, `/messages/{id}`, `PATCH seen`,
-`DELETE`). `GET /api/v1/mail/status` reports the decision: Mail.tm is used
-whenever `/domains` publishes an active domain; otherwise Guerrilla Mail is
-normalised to the same fields. At the time of writing Mail.tm returns
-`hydra:totalItems: 0`, so the live provider is Guerrilla and `/domains`
-returns 11 verified aliases (starting with `guerrillamailblock.com`); they all
-deliver to the same Guerrilla mailbox. The empty-domain result is cached for
-60 seconds, so the platform switches back automatically when
-Mail.tm recovers. `MAILTM_DOMAINS` is an escape hatch for an operator who knows
-a domain Mail.tm still accepts while its public domain list is empty.
+`DELETE`). `GET /api/v1/mail/status` reports the decision: a configured custom
+domain wins, then the clean `linshi.xyz` provider, then Mail.tm when
+`/domains` publishes an active domain, then Guerrilla Mail normalised to the
+same fields. The Linshi inbox endpoint is probed separately, so a DNS record
+alone cannot make a dead provider look active.
+
+`/domains` records are ranked by DNS health, source priority and observed
+provider success. The platform records every account/token result and every
+Linshi inbox fetch; three consecutive failures quarantine a domain for 30
+minutes, and a later success clears the quarantine immediately. Quarantined
+domains stay visible in the API with `quarantined: true` and `isActive: false`
+instead of disappearing silently. The Mail.tm empty-domain result is cached for
+60 seconds, so the platform switches back automatically when Mail.tm recovers.
+`MAILTM_DOMAINS` is an escape hatch for an operator who knows a domain Mail.tm
+still accepts while its public domain list is empty.
 
 Message detail responses include an `otp` field extracted from the subject and
 body next to verification keywords, and the same routing supports attachments,

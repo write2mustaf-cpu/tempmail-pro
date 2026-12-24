@@ -48,6 +48,38 @@ class RankingTests(unittest.TestCase):
         self.assertTrue(record["healthy"])
         self.assertEqual("10 mail.example.", record["mx"][0])
 
+    def test_clean_sources_win_health_ties(self):
+        domains._HEALTH["clean.example"] = {"status": "healthy", "checkedAt": 1}
+        domains._HEALTH["blocked.example"] = {"status": "healthy", "checkedAt": 1}
+        ranked = domains.rank(
+            ["blocked.example", "clean.example"],
+            {"blocked.example": "guerrilla", "clean.example": "linshi"},
+            {},
+        )
+        self.assertEqual(["clean.example", "blocked.example"], ranked)
+
+    def test_quarantined_domains_rank_last(self):
+        domains._HEALTH["clean.example"] = {"status": "healthy", "checkedAt": 1}
+        domains._HEALTH["broken.example"] = {"status": "healthy", "checkedAt": 1}
+        stats = {"broken.example": {"quarantined": True, "consecutive_failures": 3}}
+        self.assertEqual(
+            ["clean.example", "broken.example"],
+            domains.rank(["broken.example", "clean.example"], {}, stats),
+        )
+
+    def test_reliability_breaks_ties_inside_a_source(self):
+        domains._HEALTH["a.example"] = {"status": "healthy", "checkedAt": 1}
+        domains._HEALTH["b.example"] = {"status": "healthy", "checkedAt": 1}
+        stats = {
+            "a.example": {"successes": 1, "failures": 3, "consecutive_failures": 0},
+            "b.example": {"successes": 9, "failures": 1, "consecutive_failures": 0},
+        }
+        self.assertEqual(
+            ["b.example", "a.example"],
+            domains.rank(["a.example", "b.example"], {"a.example": "linshi", "b.example": "linshi"}, stats),
+        )
+        self.assertGreater(domains.score("b.example", "healthy", stats["b.example"]), domains.score("a.example", "healthy", stats["a.example"]))
+
 
 if __name__ == "__main__":
     unittest.main()

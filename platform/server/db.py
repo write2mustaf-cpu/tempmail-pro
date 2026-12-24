@@ -57,6 +57,16 @@ CREATE TABLE IF NOT EXISTS mail_tombstones (
     created_at TEXT NOT NULL,
     PRIMARY KEY (address, message_id)
 );
+CREATE TABLE IF NOT EXISTS domain_stats (
+    domain               TEXT PRIMARY KEY,
+    successes            INTEGER NOT NULL DEFAULT 0,
+    failures             INTEGER NOT NULL DEFAULT 0,
+    consecutive_failures INTEGER NOT NULL DEFAULT 0,
+    last_error           TEXT,
+    last_success_at      TEXT,
+    last_failure_at      TEXT,
+    quarantine_until     TEXT
+);
 CREATE INDEX IF NOT EXISTS idx_deployments_target ON deployments(target, id DESC);
 CREATE INDEX IF NOT EXISTS idx_custom_messages_recipient ON custom_messages(recipient, id DESC);
 """
@@ -204,6 +214,85 @@ def clear_tombstones(address: str) -> None:
     with _lock:
         conn.execute("DELETE FROM mail_tombstones WHERE address = ?", (address,))
         conn.commit()
+
+
+def record_domain_success(domain: str) -> None:
+    conn = connect()
+    with _lock:
+        conn.execute(
+            "INSERT INTO domain_stats (domain, successes, last_success_at)"
+            " VALUES (?, 1, datetime('now'))"
+            " ON CONFLICT(domain) DO UPDATE SET"
+            " successes = successes + 1, consecutive_failures = 0,"
+            " last_error = NULL, quarantine_until = NULL, last_success_at = datetime('now')",
+            (domain,),
+        )
+        conn.commit()
+
+
+def record_domain_failure(
+    domain: str,
+    error: str | None = None,
+    *,
+    quarantine_after: int = 3,
+    quarantine_minutes: int = 30,
+) -> None:
+    conn = connect()
+    with _lock:
+        conn.execute(
+            "INSERT INTO domain_stats"
+            " (domain, failures, consecutive_failures, last_error, last_failure_at, quarantine_until)"
+            " VALUES (?, 1, 1, ?, datetime('now'),"
+            "  CASE WHEN 1 >= ? THEN datetime('now', ?) END)"
+            " ON CONFLICT(domain) DO UPDATE SET"
+            " failures = failures + 1,"
+            " consecutive_failures = consecutive_failures + 1,"
+            " last_error = excluded.last_error,"
+            " last_failure_at = datetime('now'),"
+            " quarantine_until = CASE"
+            "   WHEN consecutive_failures + 1 >= ? THEN datetime('now', ?)"
+            "   ELSE quarantine_until END",
+            (
+                domain,
+                (error or "")[:240] or None,
+                max(1, quarantine_after),
+                f"+{max(1, quarantine_minutes)} minutes",
+                max(1, quarantine_after),
+                f"+{max(1, quarantine_minutes)} minutes",
+            ),
+        )
+        conn.commit()
+
+
+def domain_stats(domains: list[str]) -> dict[str, dict[str, Any]]:
+    if not domains:
+        return {}
+    placeholders = ",".join("?" for _ in domains)
+    conn = connect()
+    with _lock:
+        rows = conn.execute(
+            f"SELECT * FROM domain_stats WHERE domain IN ({placeholders})", domains
+        ).fetchall()
+        now = conn.execute("SELECT datetime('now') AS now").fetchone()["now"]
+    result: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        item = dict(row)
+        item["quarantined"] = bool(
+            item.get("quarantine_until") and str(item["quarantine_until"]) > str(now)
+        )
+        result[str(item["domain"])] = item
+    return result
+
+
+def reset_domain_stats(domain: str | None = None) -> int:
+    conn = connect()
+    with _lock:
+        if domain:
+            cur = conn.execute("DELETE FROM domain_stats WHERE domain = ?", (domain,))
+        else:
+            cur = conn.execute("DELETE FROM domain_stats")
+        conn.commit()
+        return cur.rowcount
 
 
 def set_log_path(deployment_id: int, path: str) -> None:

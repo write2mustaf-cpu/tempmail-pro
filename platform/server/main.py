@@ -164,6 +164,7 @@ def app_config() -> dict[str, Any]:
         "backendUrl": config.BACKEND_PUBLIC_URL,
         "features": [
             "addresses", "inbox", "categories", "verification-codes", "attachments", "qr",
+            "domain-health", "domain-stats", "domain-quarantine", "provider-health",
             *(["custom-domains"] if providers.custom_domains() else []),
         ],
     }
@@ -419,6 +420,60 @@ async def mail_proxy(path: str, request: Request) -> Response:
         if path == "status" and method == "GET":
             return JSONResponse(await providers.provider_status())
 
+        if path in {"providers", "provider"} and method == "GET":
+            force = request.query_params.get("refresh", "").strip().lower() in {"1", "true", "yes"}
+            payload = await providers.provider_catalog(force=force)
+            return JSONResponse(
+                payload,
+                headers={
+                    "X-Mail-Provider": payload["activeProvider"],
+                    "X-Mail-Recommended": payload.get("recommendedDomain") or "",
+                    "Cache-Control": "public, max-age=30, stale-while-revalidate=300",
+                },
+            )
+
+        if path in {"domains/best", "domains/recommended"} and method == "GET":
+            force = request.query_params.get("refresh", "").strip().lower() in {"1", "true", "yes"}
+            payload = await providers.best_domain(force=force)
+            if not payload.get("domain"):
+                raise HTTPException(status_code=503, detail="no usable mail domain")
+            return JSONResponse(
+                payload,
+                headers={
+                    "X-Mail-Domain": payload["domain"],
+                    "Cache-Control": "public, max-age=30, stale-while-revalidate=300",
+                },
+            )
+
+        if path == "domains/refresh" and method == "POST":
+            payload = await providers.domain_health(force=True)
+            return JSONResponse(
+                payload,
+                headers={
+                    "X-Mail-Provider": payload["activeProvider"],
+                    "X-Mail-Recommended": payload.get("recommendedDomain") or "",
+                },
+            )
+
+        if path.startswith("domains/") and path.endswith("/check") and method == "POST":
+            name = path[len("domains/"):-len("/check")].strip("/")
+            detail = await providers.domain_detail(name, force=True)
+            if detail is None:
+                raise HTTPException(status_code=404, detail="unknown domain")
+            return JSONResponse(detail)
+
+        if (
+            path.startswith("domains/")
+            and path.count("/") == 1
+            and method == "GET"
+            and path.split("/", 1)[1] not in {"health", "best", "recommended", "refresh"}
+        ):
+            name = path.split("/", 1)[1]
+            detail = await providers.domain_detail(name)
+            if detail is None:
+                raise HTTPException(status_code=404, detail="unknown domain")
+            return JSONResponse(detail)
+
         if path in {"domains", "domains/health"} and method == "GET":
             force = request.query_params.get("refresh", "").strip().lower() in {"1", "true", "yes"}
             if path == "domains/health":
@@ -428,6 +483,7 @@ async def mail_proxy(path: str, request: Request) -> Response:
                     headers={
                         "Cache-Control": "public, max-age=30, stale-while-revalidate=300",
                         "X-Mail-Provider": payload["activeProvider"],
+                        "X-Mail-Recommended": payload.get("recommendedDomain") or "",
                     },
                 )
             status = await providers.provider_status(force=force)
@@ -439,6 +495,7 @@ async def mail_proxy(path: str, request: Request) -> Response:
                 records,
                 headers={
                     "X-Mail-Provider": status["activeProvider"],
+                    "X-Mail-Recommended": status.get("recommendedDomain") or "",
                     "X-Mail-Domains-Source": (
                         "custom" if (status.get("custom") or {}).get("configured")
                         else ("linshi" if (status.get("linshi") or {}).get("active")
@@ -446,6 +503,7 @@ async def mail_proxy(path: str, request: Request) -> Response:
                     ),
                     "X-Mail-Domains-Count": str(len(records)),
                     "X-Mail-Domains-Healthy": str(health.get("healthy", 0)),
+                    "X-Mail-Domains-Quarantined": str(health.get("quarantined", 0)),
                     "X-Mail-Domains-Checked": str(status.get("checkedAt") or ""),
                     "X-Mail-Domains-Stale": "1" if status.get("stale") else "0",
                     "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
