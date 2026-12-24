@@ -222,6 +222,9 @@
     <string name="category_other">अन्य</string>
     <string name="category_all">सभी</string>
     <string name="category_chip_label">%1$s (%2$d)</string>
+    <string name="filter_unread">अपठित</string>
+    <string name="no_unread">कोई अपठित संदेश नहीं</string>
+    <string name="no_unread_hint">सब पढ़ लिया गया। नए मेल यहाँ दिखेंगे।</string>
     <string name="recovering_address">एक नया पता</string>
     <string name="recovered_address">यह पता अब सर्वर पर मौजूद नहीं है - हमने आपके लिए एक नया पता बनाया है: %1$s</string>
     <string name="error_session_expired">यह पता सर्वर से चला गया है और हम इसे बदल नहीं सके। एक नया पता बनाएं.</string>

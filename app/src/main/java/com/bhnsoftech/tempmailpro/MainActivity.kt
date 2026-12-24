@@ -69,6 +69,7 @@ class MainActivity : AppCompatActivity() {
     private var loading = false
     private var recovering = false
     private var query = ""
+    private var unreadOnly = false
 
     private val autoRefreshTask =
         object : Runnable {
@@ -552,33 +553,67 @@ class MainActivity : AppCompatActivity() {
     private var selectedCategory: Category? = null
 
     /**
-     * Rebuilds the chip row from the current inbox. The chips only exist while the feature is on, so turning it
-     * off also drops any category selection and shows everything again.
+     * Rebuilds the chip row from the current inbox. Unread stays available even when category labels
+     * are off, while "All" always clears both filters.
      */
     private fun bindCategoryFilters() {
-        if (!prefs.categories || all.isEmpty()) {
+        val unread = all.count { !it.seen }
+        if (unreadOnly && unread == 0) unreadOnly = false
+        if (!prefs.categories) selectedCategory = null
+        val showUnread = unread > 0
+        val showCategories = prefs.categories && all.isNotEmpty()
+        if (!showUnread && !showCategories) {
             categoryFilters.visibility = View.GONE
             categoryChips.removeAllViews()
             selectedCategory = null
+            unreadOnly = false
             return
         }
-        val counts = Categories.counts(all)
-        if (selectedCategory != null && counts[selectedCategory] == 0) selectedCategory = null
+        if (showCategories) {
+            val counts = Categories.counts(all)
+            if (selectedCategory != null && counts[selectedCategory] == 0) selectedCategory = null
+        }
         categoryFilters.visibility = View.VISIBLE
         categoryChips.removeAllViews()
-        addCategoryChip(getString(R.string.category_all), null, all.size)
-        Category.entries.forEach { category ->
-            val count = counts[category] ?: 0
-            if (count > 0) addCategoryChip(getString(category.labelRes), category, count)
+        addFilterChip(getString(R.string.category_all), all.size, selectedCategory == null && !unreadOnly) {
+            selectedCategory = null
+            unreadOnly = false
+            refreshFilterSelection()
+        }
+        if (showUnread) {
+            addFilterChip(getString(R.string.filter_unread), unread, unreadOnly) {
+                selectedCategory = null
+                unreadOnly = true
+                refreshFilterSelection()
+            }
+        }
+        if (showCategories) {
+            val counts = Categories.counts(all)
+            Category.entries.forEach { category ->
+                val count = counts[category] ?: 0
+                if (count > 0) {
+                    addFilterChip(getString(category.labelRes), count, selectedCategory == category) {
+                        selectedCategory = category
+                        unreadOnly = false
+                        refreshFilterSelection()
+                    }
+                }
+            }
         }
     }
 
-    private fun addCategoryChip(
+    private fun refreshFilterSelection() {
+        bindCategoryFilters()
+        applyFilter()
+        listView.scrollToPosition(0)
+    }
+
+    private fun addFilterChip(
         label: String,
-        category: Category?,
         count: Int,
+        selected: Boolean,
+        onClick: () -> Unit,
     ) {
-        val selected = selectedCategory == category
         val chip =
             MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                 text = getString(R.string.category_chip_label, label, count)
@@ -589,12 +624,7 @@ class MainActivity : AppCompatActivity() {
                 insetBottom = 0
                 cornerRadius = resources.getDimensionPixelSize(R.dimen.chip_corner)
                 setTextAppearance(R.style.TextAppearance_TempMailPro_FilterChip)
-                setOnClickListener {
-                    selectedCategory = category
-                    bindCategoryFilters()
-                    applyFilter()
-                    listView.scrollToPosition(0)
-                }
+                setOnClickListener { onClick() }
             }
         val tint =
             if (selected) {
@@ -622,6 +652,7 @@ class MainActivity : AppCompatActivity() {
     private fun toggleCategories() {
         prefs.categories = !prefs.categories
         adapter.showCategories = prefs.categories
+        if (!prefs.categories) selectedCategory = null
         bindCategoryFilters()
         applyFilter()
         snackbar(getString(if (prefs.categories) R.string.categories_on else R.string.categories_off))
@@ -859,27 +890,32 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyFilter() {
-        val scoped = Categories.filter(all, selectedCategory)
         val filtered =
-            if (query.isBlank()) {
-                ArrayList(scoped)
-            } else {
-                scoped.filter { item ->
-                    item.subject.contains(query, true) ||
-                        item.senderName.contains(query, true) ||
-                        item.senderAddress.contains(query, true) ||
-                        item.intro.contains(query, true) ||
-                        (prefs.categories && getString(Categories.of(item).labelRes).contains(query, true))
-                }
-            }
+            InboxFilter.apply(
+                messages = all,
+                category = selectedCategory,
+                unreadOnly = unreadOnly,
+                query = query,
+                categoriesEnabled = prefs.categories,
+                categoryLabel = { getString(it.labelRes) },
+            )
         adapter.submit(filtered)
         val isEmpty = filtered.isEmpty()
         emptyView.visibility = if (isEmpty) View.VISIBLE else View.GONE
         listView.visibility = if (isEmpty) View.INVISIBLE else View.VISIBLE
         if (isEmpty) {
-            emptyTitle.text = getString(if (query.isBlank()) R.string.no_messages else R.string.no_results)
+            emptyTitle.text =
+                getString(
+                    when {
+                        query.isNotBlank() -> R.string.no_results
+                        unreadOnly -> R.string.no_unread
+                        else -> R.string.no_messages
+                    },
+                )
             emptyHint.visibility = if (query.isBlank()) View.VISIBLE else View.GONE
-            if (query.isBlank()) emptyHint.text = getString(R.string.no_messages_hint)
+            if (query.isBlank()) {
+                emptyHint.text = getString(if (unreadOnly) R.string.no_unread_hint else R.string.no_messages_hint)
+            }
         }
     }
 

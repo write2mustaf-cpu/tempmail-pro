@@ -219,6 +219,9 @@
     <string name="category_other">他の</string>
     <string name="category_all">全て</string>
     <string name="category_chip_label">%1$s (%2$d)</string>
+    <string name="filter_unread">未読</string>
+    <string name="no_unread">未読メッセージはありません</string>
+    <string name="no_unread_hint">すべて読みました。新しいメールはここに表示されます。</string>
     <string name="recovering_address">新しい住所</string>
     <string name="recovered_address">このアドレスはサーバー上に存在しません。新しいアドレスを作成しました: %1$s</string>
     <string name="error_session_expired">このアドレスはサーバーから削除されており、置き換えることができませんでした。新しいアドレスを作成します。</string>

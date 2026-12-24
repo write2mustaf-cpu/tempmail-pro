@@ -100,7 +100,8 @@ class CategoriesContractTest {
 
     @Test
     fun searchAlsoFindsTheLabel() {
-        assertTrue(main.contains("getString(Categories.of(item).labelRes).contains(query, true)"))
-        assertTrue(main.contains("prefs.categories && getString(Categories.of(item).labelRes)"))
+        val filter = File("src/main/java/com/bhnsoftech/tempmailpro/InboxFilter.kt").readText()
+        assertTrue(filter.contains("categoryLabel(Categories.of(message)).contains(query, true)"))
+        assertTrue(main.contains("categoriesEnabled = prefs.categories"))
     }
 }
