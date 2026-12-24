@@ -242,8 +242,8 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
         async def typing(self, chat_id, action="typing"):
             pass
 
-        async def send_document(self, chat_id, path, caption=""):
-            self.documents.append((chat_id, path, caption))
+        async def send_document(self, chat_id, path, caption="", mime=""):
+            self.documents.append((chat_id, path, caption, mime))
 
         async def answer(self, callback_id, text=""):
             pass
@@ -271,10 +271,21 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
                 "subject": "Your verification code",
                 "from": {"address": "sender@example.test", "name": "Sender"},
                 "text": "Your code is 654321",
+                "attachments": [
+                    {
+                        "filename": "code.txt",
+                        "size": 5,
+                        "contentType": "text/plain",
+                        "downloadUrl": "https://example.test/api/v1/attachment?url=x",
+                    }
+                ],
             }
 
         async def mark_seen(self, token, message_id):
             self.seen.append(message_id)
+
+        async def attachment(self, token, url):
+            return b"hello", "text/plain"
 
         async def create_mailbox(self, alias, domain):
             self.created.append((alias, domain))
@@ -327,6 +338,25 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
                 os.environ.pop("TELEGRAM_ADMIN_IDS", None)
             else:
                 os.environ["TELEGRAM_ADMIN_IDS"] = previous
+
+    async def test_attachment_listing_and_delivery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sessions = bot.Sessions(Path(tmp) / "sessions.json")
+            await sessions.put(1, {"address": "a@x.test", "password": "p", "token": "ta"})
+            telegram = self.Telegram()
+            handler = bot.Bot(
+                telegram,
+                self.Platform(),
+                sessions,
+                bot.OffsetStore(Path(tmp) / "offset.json"),
+            )
+            await handler.attachments(1, "m0")
+            text, markup = telegram.sent[-1][1], telegram.sent[-1][2]
+            self.assertIn("code.txt", str(markup))
+            self.assertIn("att:m0:0", str(markup))
+            await handler.attachment(1, "m0", "0")
+            self.assertEqual(telegram.documents[-1][0], 1)
+            self.assertEqual(telegram.documents[-1][3], "text/plain")
 
     async def test_message_search_and_unread_filters(self):
         with tempfile.TemporaryDirectory() as tmp:

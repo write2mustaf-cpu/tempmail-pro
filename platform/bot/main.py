@@ -14,7 +14,9 @@ import logging
 import os
 import re
 import secrets
+import tempfile
 import time
+import urllib.parse
 from pathlib import Path
 from typing import Any
 
@@ -324,6 +326,26 @@ class Platform:
     async def message(self, token: str, message_id: str) -> dict[str, Any]:
         return await self.request("GET", f"/api/v1/mail/messages/{message_id}", token=token)
 
+    async def attachment(self, token: str, url: str) -> tuple[bytes, str]:
+        parsed = urllib.parse.urlsplit(url)
+        if parsed.scheme not in {"http", "https"} or parsed.path != "/api/v1/attachment":
+            raise PlatformError("رابط المرفق غير صالح", 400)
+        response = await self.client.get(
+            parsed.path,
+            params=urllib.parse.parse_qs(parsed.query),
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=httpx.Timeout(180.0, connect=10.0),
+        )
+        if response.status_code >= 400:
+            detail = "تعذر تنزيل المرفق"
+            try:
+                body = response.json()
+                detail = str(body.get("detail") or body.get("error") or detail)
+            except ValueError:
+                pass
+            raise PlatformError(detail, response.status_code)
+        return response.content, response.headers.get("content-type") or "application/octet-stream"
+
     async def mark_seen(self, token: str, message_id: str) -> None:
         await self.request(
             "PATCH", f"/api/v1/mail/messages/{message_id}", token=token, json={"seen": True}
@@ -611,7 +633,13 @@ class Telegram:
         except RuntimeError:
             pass
 
-    async def send_document(self, chat_id: int, path: Path, caption: str = "") -> Any:
+    async def send_document(
+        self,
+        chat_id: int,
+        path: Path,
+        caption: str = "",
+        mime: str = "application/vnd.android.package-archive",
+    ) -> Any:
         with path.open("rb") as handle:
             response = await self.client.post(
                 f"https://api.telegram.org/bot{self.token}/sendDocument",
@@ -624,7 +652,7 @@ class Telegram:
                     "document": (
                         path.name,
                         handle,
-                        "application/vnd.android.package-archive",
+                        mime,
                     )
                 },
                 timeout=httpx.Timeout(300.0, connect=10.0),
@@ -698,6 +726,7 @@ class Bot:
             {"command": "unread", "description": "عرض غير المقروء فقط"},
             {"command": "search", "description": "البحث داخل الرسائل"},
             {"command": "read", "description": "قراءة رسالة برقمها"},
+            {"command": "attachments", "description": "مرفقات رسالة"},
             {"command": "delete", "description": "حذف رسالة برقمها"},
             {"command": "accounts", "description": "إدارة الصناديق المحفوظة"},
             {"command": "switch", "description": "تبديل الصندوق النشط"},
@@ -815,6 +844,8 @@ class Bot:
             await self.show_messages(chat_id, 0, query=rest.strip()[:80])
         elif command == "read":
             await self.read(chat_id, rest)
+        elif command == "attachments":
+            await self.attachments(chat_id, rest)
         elif command == "delete":
             await self.delete(chat_id, rest)
         elif command == "accounts":
@@ -1396,21 +1427,139 @@ class Bot:
         ]
         if code:
             lines.append(f"🔑 <b>رمز التحقق:</b> <code>{esc(code)}</code>")
+        rows = [
+            [{"text": "⬅️ الرسائل", "callback_data": "messages:0"}],
+            [{"text": "🔄 تحديث", "callback_data": f"read:{message_id}"}],
+        ]
         if isinstance(attachments, list) and attachments:
             lines.append(f"📎 المرفقات: <b>{len(attachments)}</b>")
+            rows.append(
+                [
+                    {
+                        "text": f"📎 عرض المرفقات ({len(attachments)})",
+                        "callback_data": f"attlist:{message_id}",
+                    }
+                ]
+            )
+        rows.append([{"text": "🗑 حذف الرسالة", "callback_data": f"delete:{message_id}"}])
         lines += ["", esc(clip(body or "(لا يوجد نص)", 2600))]
         await self._send_or_edit(
             chat_id,
             via_callback,
             "\n".join(lines),
-            reply_markup={
-                "inline_keyboard": [
-                    [{"text": "⬅️ الرسائل", "callback_data": "messages:0"}],
-                    [{"text": "🔄 تحديث", "callback_data": f"read:{message_id}"}],
-                    [{"text": "🗑 حذف الرسالة", "callback_data": f"delete:{message_id}"}],
-                ]
-            },
+            reply_markup={"inline_keyboard": rows},
         )
+
+    async def attachments(
+        self, chat_id: int, message_id: str, via_callback: int | None = None
+    ) -> None:
+        message_id = (message_id or "").strip()
+        if not message_id:
+            await self.tg.send(chat_id, "أرسل: <code>/attachments MESSAGE_ID</code>")
+            return
+        session = await self.sessions.get(chat_id)
+        if not session:
+            await self.tg.send(chat_id, "لا يوجد صندوق بعد. أرسل /new.")
+            return
+        try:
+            message = await self.platform.message(session["token"], message_id)
+        except PlatformError as exc:
+            await self._send_or_edit(chat_id, via_callback, f"⚠️ {esc(exc)}")
+            return
+        items = message.get("attachments")
+        items = items if isinstance(items, list) else []
+        if not items:
+            await self._send_or_edit(
+                chat_id,
+                via_callback,
+                "📎 لا توجد مرفقات في هذه الرسالة.",
+                reply_markup={"inline_keyboard": [[{"text": "⬅️ الرسالة", "callback_data": f"read:{message_id}"}]]},
+            )
+            return
+        rows = []
+        for index, item in enumerate(items[:10]):
+            if not isinstance(item, dict):
+                continue
+            filename = Path(str(item.get("filename") or "attachment")).name
+            if filename in {"", ".", ".."}:
+                filename = "attachment"
+            size = item.get("size")
+            label = f"📎 {filename[:32]}"
+            if isinstance(size, int) and size > 0:
+                label += f" ({size / 1024:.0f} KB)"
+            rows.append(
+                [
+                    {
+                        "text": label,
+                        "callback_data": f"att:{message_id}:{index}",
+                    }
+                ]
+            )
+        rows.append([{"text": "⬅️ الرسالة", "callback_data": f"read:{message_id}"}])
+        await self._send_or_edit(
+            chat_id,
+            via_callback,
+            f"📎 <b>مرفقات الرسالة</b>\nالعدد: <b>{len(items)}</b>",
+            reply_markup={"inline_keyboard": rows},
+        )
+
+    async def attachment(
+        self, chat_id: int, message_id: str, index: str, via_callback: int | None = None
+    ) -> None:
+        if not await self._rate_limited(chat_id, "attachment", 3, 60):
+            return
+        try:
+            position = int(index)
+        except ValueError:
+            await self._send_or_edit(chat_id, via_callback, "⚠️ رقم المرفق غير صالح.")
+            return
+        session = await self.sessions.get(chat_id)
+        if not session:
+            await self.tg.send(chat_id, "لا يوجد صندوق بعد.")
+            return
+        try:
+            message = await self.platform.message(session["token"], message_id)
+        except PlatformError as exc:
+            await self._send_or_edit(chat_id, via_callback, f"⚠️ {esc(exc)}")
+            return
+        items = message.get("attachments")
+        items = items if isinstance(items, list) else []
+        if position < 0 or position >= len(items) or not isinstance(items[position], dict):
+            await self._send_or_edit(chat_id, via_callback, "⚠️ المرفق غير موجود.")
+            return
+        item = items[position]
+        size = item.get("size")
+        if isinstance(size, int) and size > MAX_UPLOAD_BYTES:
+            await self._send_or_edit(chat_id, via_callback, "⚠️ المرفق أكبر من حد تيليجرام.")
+            return
+        url = str(item.get("downloadUrl") or "").strip()
+        if not url:
+            await self._send_or_edit(chat_id, via_callback, "⚠️ رابط المرفق غير متاح.")
+            return
+        await self.tg.typing(chat_id, "upload_document")
+        try:
+            content, media_type = await self.platform.attachment(session["token"], url)
+        except PlatformError as exc:
+            await self._send_or_edit(chat_id, via_callback, f"⚠️ {esc(exc)}")
+            return
+        if len(content) > MAX_UPLOAD_BYTES:
+            await self._send_or_edit(chat_id, via_callback, "⚠️ المرفق أكبر من حد تيليجرام.")
+            return
+        filename = Path(str(item.get("filename") or "attachment")).name
+        if filename in {"", ".", ".."}:
+            filename = "attachment"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / filename
+            path.write_bytes(content)
+            try:
+                await self.tg.send_document(
+                    chat_id,
+                    path,
+                    f"📎 <b>{esc(filename)}</b>",
+                    mime=str(item.get("contentType") or media_type),
+                )
+            except RuntimeError as exc:
+                await self.tg.send(chat_id, f"⚠️ تعذر إرسال المرفق: {esc(exc)}")
 
     async def delete(self, chat_id: int, message_id: str, via_callback: int | None = None) -> None:
         message_id = (message_id or "").strip()
@@ -1748,6 +1897,12 @@ class Bot:
                 await self.messages(chat_id, page, message_id)
             elif data.startswith("read:"):
                 await self.read(chat_id, data.split(":", 1)[1], message_id)
+            elif data.startswith("attlist:"):
+                await self.attachments(chat_id, data.split(":", 1)[1], message_id)
+            elif data.startswith("att:"):
+                parts = data.split(":", 2)
+                if len(parts) == 3:
+                    await self.attachment(chat_id, parts[1], parts[2], message_id)
             elif data.startswith("delete:"):
                 await self.delete(chat_id, data.split(":", 1)[1], message_id)
             elif data.startswith("acct:"):

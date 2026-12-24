@@ -160,6 +160,7 @@ a full mailbox and deployment console, not a separate data store:
 - manual refresh plus a 30–300 second watcher that alerts on a new message;
 - address creation on a chosen domain (`/new name@domain` or the domain buttons);
 - inbox search (`/search`) and an unread-only view (`/unread`) that preserve their filter while paging;
+- attachment listing and direct delivery as Telegram documents (49 MB cap);
 - per-chat Telegram command scopes: admin deploy/log commands are hidden from normal chats;
 - APK delivery inside Telegram, using the exact artifact published by the platform;
 - destructive actions behind confirmation, with per-chat rate limits;
