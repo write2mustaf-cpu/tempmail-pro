@@ -706,6 +706,8 @@ class Bot:
         self.watchers: dict[int, asyncio.Task[Any]] = {}
         self.filters: dict[int, dict[str, Any]] = {}
         self.pending_phone_updates: set[int] = set()
+        self.menu_chats: set[int] = set()
+        self.webapp_url = ""
         self.limiter = RateLimiter()
 
     async def run(self) -> None:
@@ -790,6 +792,7 @@ class Bot:
         if not url.startswith("https://") or len(url) > 512:
             LOG.warning("Telegram WebApp URL is missing or not HTTPS: %r", url)
             return
+        self.webapp_url = url
         try:
             await self.tg.call(
                 "setChatMenuButton",
@@ -803,6 +806,24 @@ class Bot:
         except RuntimeError as exc:
             LOG.warning("setChatMenuButton failed: %s", exc)
 
+    async def ensure_menu_button(self, chat_id: int) -> None:
+        """Pin the WebApp button per chat as a fallback for client overrides."""
+        if not self.webapp_url or not chat_id or chat_id in self.menu_chats:
+            return
+        try:
+            await self.tg.call(
+                "setChatMenuButton",
+                chat_id=chat_id,
+                menu_button={
+                    "type": "web_app",
+                    "text": "OPEN",
+                    "web_app": {"url": self.webapp_url},
+                },
+            )
+            self.menu_chats.add(chat_id)
+        except RuntimeError as exc:
+            LOG.warning("per-chat setChatMenuButton failed chat=%s: %s", chat_id, exc)
+
     async def dispatch(self, update: dict[str, Any]) -> None:
         message = update.get("message") or {}
         callback = update.get("callback_query") or {}
@@ -813,6 +834,8 @@ class Bot:
         chat_id = int(source_chat.get("id") or user_id)
         if not user_id:
             return
+        if (source_chat.get("type") == "private") and chat_id:
+            await self.ensure_menu_button(chat_id)
         try:
             registered = self.registration.is_registered(user_id)
         except Exception:

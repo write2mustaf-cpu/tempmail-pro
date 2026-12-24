@@ -529,6 +529,8 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(buttons[0]["menu_button"]["type"], "web_app")
             self.assertEqual(buttons[0]["menu_button"]["text"], "OPEN")
             self.assertTrue(buttons[0]["menu_button"]["web_app"]["url"].startswith("https://"))
+            await handler.ensure_menu_button(8980000271)
+            self.assertTrue(any(payload.get("chat_id") == 8980000271 for _, payload in telegram.calls))
 
     async def test_profile_and_json_export(self):
         with tempfile.TemporaryDirectory() as tmp:
