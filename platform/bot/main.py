@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 STATE_DIR = ROOT / "platform" / "state"
 ENV_FILE = STATE_DIR / "telegram.env"
 SESSIONS_FILE = STATE_DIR / "telegram_sessions.json"
+OFFSET_FILE = STATE_DIR / "telegram_offset.json"
 
 LOG = logging.getLogger("tempmailpro.bot")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -250,6 +251,27 @@ class Sessions:
             self._write(data)
 
 
+class OffsetStore:
+    """Remember the last confirmed Telegram update so restarts do not replay it."""
+
+    def __init__(self, path: Path = OFFSET_FILE) -> None:
+        self.path = path
+
+    def get(self) -> int:
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+            return max(0, int(data.get("offset", 0)))
+        except (OSError, ValueError, TypeError, AttributeError):
+            return 0
+
+    def set(self, offset: int) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"offset": int(offset)}), encoding="utf-8")
+        os.chmod(tmp, 0o600)
+        tmp.replace(self.path)
+
+
 class Telegram:
     def __init__(self, token: str) -> None:
         self.token = token
@@ -320,10 +342,17 @@ class Telegram:
 
 
 class Bot:
-    def __init__(self, telegram: Telegram, platform: Platform, sessions: Sessions) -> None:
+    def __init__(
+        self,
+        telegram: Telegram,
+        platform: Platform,
+        sessions: Sessions,
+        offset_store: OffsetStore | None = None,
+    ) -> None:
         self.tg = telegram
         self.platform = platform
         self.sessions = sessions
+        self.offset_store = offset_store or OffsetStore()
         self.admins = {
             value
             for value in re.split(r"[\s,]+", os.environ.get("TELEGRAM_ADMIN_IDS", ""))
@@ -338,7 +367,7 @@ class Bot:
         me = await self.tg.call("getMe")
         LOG.info("Telegram bot @%s connected", me.get("username"))
         await self.configure()
-        offset = 0
+        offset = self.offset_store.get()
         while True:
             try:
                 updates = await self.tg.call(
@@ -353,6 +382,10 @@ class Bot:
                         await self.dispatch(update)
                     except Exception:
                         LOG.exception("failed to handle update %s", update.get("update_id"))
+                    try:
+                        self.offset_store.set(offset)
+                    except OSError as exc:
+                        LOG.warning("could not persist update offset: %s", exc)
             except Exception as exc:
                 LOG.warning("polling failed: %s", exc)
                 await asyncio.sleep(4)
@@ -756,7 +789,7 @@ async def main() -> None:
     sessions = Sessions(SESSIONS_FILE)
     telegram = Telegram(token)
     platform = Platform(platform_url)
-    bot = Bot(telegram, platform, sessions)
+    bot = Bot(telegram, platform, sessions, OffsetStore())
     try:
         await bot.run()
     finally:

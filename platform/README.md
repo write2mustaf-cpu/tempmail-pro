@@ -159,6 +159,17 @@ The bot uses the same platform API as the website and the Android client.
 platform/run-bot.sh
 ```
 
+The bot keeps the last confirmed Telegram update in
+`platform/state/telegram_offset.json`, so restarting it does not replay old
+commands. Both that file and the mailbox sessions file are written with mode
+`0600`.
+
+Run the bot tests with:
+
+```bash
+.venv/bin/python -m unittest discover -s platform/tests
+```
+
 Private environment file (ignored by git):
 
 ```bash
