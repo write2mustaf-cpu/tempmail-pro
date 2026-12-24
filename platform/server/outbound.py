@@ -203,3 +203,25 @@ def status_view(mailbox: str | None = None) -> dict[str, Any]:
 
 def history_view(mailbox: str, limit: int = 20) -> list[dict[str, Any]]:
     return db.list_outbound_messages(mailbox, limit)
+
+
+async def deliver(mailbox: str, payload: Any) -> dict[str, Any]:
+    if not config.smtp_configured():
+        raise OutboundError("SMTP relay is not configured", 503)
+    enforce_limits(mailbox)
+    values = validate(payload, mailbox)
+    message = build_message(mailbox, values)
+    message_id = db.save_outbound_message(mailbox, ", ".join(values["to"]), values["subject"])
+    try:
+        smtp_code = await send(message)
+    except OutboundError as exc:
+        db.finish_outbound_message(message_id, "failed", smtp_code=exc.smtp_code, error=str(exc))
+        raise
+    db.finish_outbound_message(message_id, "sent", smtp_code=smtp_code)
+    return {
+        "id": message_id,
+        "status": "sent",
+        "accepted": len(values["to"]),
+        "recipients": values["to"],
+        "smtpCode": smtp_code,
+    }
