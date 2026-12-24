@@ -104,9 +104,21 @@ CREATE TABLE IF NOT EXISTS provider_events (
     message     TEXT NOT NULL,
     created_at  TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS outbound_messages (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    mailbox    TEXT NOT NULL,
+    recipients TEXT NOT NULL,
+    subject    TEXT NOT NULL,
+    status     TEXT NOT NULL,
+    smtp_code  INTEGER,
+    error      TEXT,
+    created_at TEXT NOT NULL,
+    sent_at    TEXT
+);
 CREATE INDEX IF NOT EXISTS idx_deployments_target ON deployments(target, id DESC);
 CREATE INDEX IF NOT EXISTS idx_custom_messages_recipient ON custom_messages(recipient, id DESC);
 CREATE INDEX IF NOT EXISTS idx_provider_events_provider ON provider_events(provider, id DESC);
+CREATE INDEX IF NOT EXISTS idx_outbound_messages_mailbox ON outbound_messages(mailbox, id DESC);
 """
 
 
@@ -433,6 +445,72 @@ def delete_custom_messages(recipient: str) -> None:
     with _lock:
         conn.execute("DELETE FROM custom_messages WHERE recipient = ?", (recipient,))
         conn.commit()
+
+
+def save_outbound_message(mailbox: str, recipients: str, subject: str) -> int:
+    conn = connect()
+    with _lock:
+        cur = conn.execute(
+            "INSERT INTO outbound_messages (mailbox, recipients, subject, status, created_at)"
+            " VALUES (?, ?, ?, 'queued', strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))",
+            (mailbox, recipients, subject),
+        )
+        conn.commit()
+        return int(cur.lastrowid)
+
+
+def finish_outbound_message(
+    message_id: int, status: str, *, smtp_code: int | None = None, error: str | None = None
+) -> None:
+    conn = connect()
+    with _lock:
+        conn.execute(
+            "UPDATE outbound_messages SET status = ?, smtp_code = ?, error = ?,"
+            " sent_at = CASE WHEN ? = 'sent' THEN strftime('%Y-%m-%dT%H:%M:%SZ', 'now') ELSE sent_at END"
+            " WHERE id = ?",
+            (status, smtp_code, (error or "")[:500] or None, status, message_id),
+        )
+        conn.commit()
+
+
+def count_outbound_since(mailbox: str, hours: int) -> int:
+    conn = connect()
+    with _lock:
+        row = conn.execute(
+            "SELECT COUNT(*) AS total FROM outbound_messages"
+            " WHERE mailbox = ? AND datetime(created_at) >= datetime('now', ?)",
+            (mailbox, f"-{max(1, int(hours))} hours"),
+        ).fetchone()
+        return int(row["total"] if row else 0)
+
+
+def list_outbound_messages(mailbox: str, limit: int = 20) -> list[dict[str, Any]]:
+    conn = connect()
+    with _lock:
+        rows = conn.execute(
+            "SELECT id, mailbox, recipients, subject, status, smtp_code, error, created_at, sent_at"
+            " FROM outbound_messages WHERE mailbox = ? ORDER BY id DESC LIMIT ?",
+            (mailbox, max(1, min(int(limit), 100))),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+
+def custom_inbound_stats(domains: list[str]) -> dict[str, dict[str, Any]]:
+    if not domains:
+        return {}
+    placeholders = ",".join("?" for _ in domains)
+    conn = connect()
+    with _lock:
+        rows = conn.execute(
+            "SELECT lower(substr(recipient, instr(recipient, '@') + 1)) AS domain,"
+            " COUNT(*) AS total,"
+            " SUM(CASE WHEN seen = 0 THEN 1 ELSE 0 END) AS unread,"
+            " MAX(created_at) AS last_received_at"
+            f" FROM custom_messages WHERE lower(substr(recipient, instr(recipient, '@') + 1)) IN ({placeholders})"
+            " GROUP BY domain",
+            tuple(domains),
+        ).fetchall()
+        return {row["domain"]: dict(row) for row in rows}
 
 
 def set_provider_credential(

@@ -48,6 +48,17 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `INBOUND_SECRET` | empty | bearer secret for `/api/v1/inbound`; the dashboard can generate and store it instead |
 | `INBOUND_MAX_BYTES` | `10485760` | maximum raw MIME size accepted by the webhook |
 | `CUSTOM_MAIL_TTL_HOURS` | `72` | custom-domain messages older than this are deleted on the next read/write |
+| `SMTP_HOST` | empty | SMTP relay used for outbound mail; sending stays disabled while empty |
+| `SMTP_PORT` | `587` | relay port |
+| `SMTP_SECURITY` | `starttls` | `starttls`, `ssl` or `none` |
+| `SMTP_USERNAME` | empty | relay login; leave empty for an unauthenticated local relay |
+| `SMTP_PASSWORD` | empty | relay password, read from the environment only |
+| `SMTP_FROM_NAME` | `TempMail Pro` | display name on outbound messages |
+| `SMTP_TIMEOUT` | `20` | relay timeout in seconds |
+| `MAIL_SEND_MAX_PER_HOUR` | `20` | outbound attempts per mailbox per hour |
+| `MAIL_SEND_MAX_PER_DAY` | `100` | outbound attempts per mailbox per day |
+| `MAIL_SEND_MAX_RECIPIENTS` | `5` | recipients per message |
+| `MAIL_SEND_MAX_BYTES` | `65536` | text + HTML size limit |
 | `PLATFORM_STATE_DIR` | `platform/state` | artifacts, logs, SQLite file |
 
 ## API
@@ -69,13 +80,16 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `GET` | `/api/v1/qr?data=...` | QR SVG generated locally |
 | `GET` | `/api/v1/mail/status` | active provider, ranked domains, `recommendedDomain`, health and capabilities |
 | `GET` | `/api/v1/mail/providers` | provider catalog with Linshi/Mail.tm health and blocklist flags |
-| `GET` | `/api/v1/mail/domains` | ranked domain records with health, source, score and usage stats |
-| `GET` | `/api/v1/mail/domains/health` | DNS MX health plus `healthy/degraded/unknown/unreachable/quarantined` summary |
+| `GET` | `/api/v1/mail/domains` | ranked domain records with health, source, score, SPF/DMARC readiness and usage stats |
+| `GET` | `/api/v1/mail/domains/health` | DNS MX + SPF + DMARC health plus `healthy/degraded/unknown/unreachable/quarantined` summary |
 | `GET` | `/api/v1/mail/domains/best` | the single best domain right now (`503` when none is usable) |
 | `GET` | `/api/v1/mail/domains/{domain}` | one domain with stats, health and quarantine reason |
 | `POST` | `/api/v1/mail/domains/refresh` | force a DNS refresh and re-rank |
 | `POST` | `/api/v1/mail/domains/{domain}/check` | force a health check for one domain |
-| `GET`/`POST` | `/api/v1/mail/custom` | read / set owned mail domains and the inbound secret |
+| `GET`/`POST` | `/api/v1/mail/custom` | owned domains, SPF/DMARC/inbound readiness, retention and the inbound secret |
+| `GET` | `/api/v1/mail/send/status` | relay readiness, allowed custom domains and sending limits |
+| `POST` | `/api/v1/mail/send` | send from the authenticated custom-domain mailbox (`to`, `subject`, `text`, optional `html`) |
+| `GET` | `/api/v1/mail/send/history` | recent outbound attempts for the authenticated mailbox |
 | `POST` | `/api/v1/inbound` | raw MIME webhook for Cloudflare Email Routing (bearer secret) |
 | `*` | `/api/v1/mail/{path}` | shared mail API (mail.tm shape) |
 
@@ -169,3 +183,20 @@ Commands:
 | `/deploy [web\|android\|backend\|all]` | Start a real deployment (admin only) |
 | `/logs ID` | Deployment log (admin only) |
 | `/id` | Show your Telegram IDs for admin setup |
+
+### Outbound mail
+
+Outbound mail is opt-in and restricted to custom domains you own. Configure a
+relay through the `SMTP_*` variables, restart the platform, then use a token
+issued for a `custom:` mailbox:
+
+```bash
+curl -X POST "$API/api/v1/mail/send" \
+  -H "Authorization: Bearer custom:..." \
+  -H "Content-Type: application/json" \
+  -d '{"to":"you@example.com","subject":"Hello","text":"From my domain"}'
+```
+
+The platform records every attempt, returns `202` on acceptance, and enforces
+the per-mailbox hour/day/recipient/size limits above. It will not send from a
+provider address or from a domain that is no longer in `CUSTOM_MAIL_DOMAINS`.

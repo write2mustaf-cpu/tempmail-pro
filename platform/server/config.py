@@ -9,6 +9,7 @@ import json
 import os
 import pathlib
 import re
+from typing import Any
 
 PLATFORM_DIR = pathlib.Path(__file__).resolve().parents[1]
 REPO_ROOT = PLATFORM_DIR.parent
@@ -109,6 +110,36 @@ CUSTOM_MAIL_DOMAINS = [
 INBOUND_SECRET = os.environ.get("INBOUND_SECRET", "").strip()
 INBOUND_MAX_BYTES = int(os.environ.get("INBOUND_MAX_BYTES", str(10 * 1024 * 1024)))
 CUSTOM_MAIL_TTL_HOURS = int(os.environ.get("CUSTOM_MAIL_TTL_HOURS", "72"))
+
+# Outbound mail. Sending is intentionally limited to mailboxes on custom
+# domains the operator owns; the relay is a normal authenticated SMTP server.
+SMTP_HOST = os.environ.get("SMTP_HOST", "").strip()
+SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
+SMTP_SECURITY = os.environ.get("SMTP_SECURITY", "starttls").strip().lower()
+SMTP_USERNAME = os.environ.get("SMTP_USERNAME", "").strip()
+SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
+SMTP_TIMEOUT = float(os.environ.get("SMTP_TIMEOUT", "20"))
+SMTP_FROM_NAME = os.environ.get("SMTP_FROM_NAME", "TempMail Pro").strip()
+MAIL_SEND_MAX_PER_HOUR = int(os.environ.get("MAIL_SEND_MAX_PER_HOUR", "20"))
+MAIL_SEND_MAX_PER_DAY = int(os.environ.get("MAIL_SEND_MAX_PER_DAY", "100"))
+MAIL_SEND_MAX_RECIPIENTS = int(os.environ.get("MAIL_SEND_MAX_RECIPIENTS", "5"))
+MAIL_SEND_MAX_BYTES = int(os.environ.get("MAIL_SEND_MAX_BYTES", str(64 * 1024)))
+
+
+def smtp_settings() -> dict[str, Any]:
+    return {
+        "host": SMTP_HOST,
+        "port": SMTP_PORT,
+        "security": SMTP_SECURITY,
+        "username": SMTP_USERNAME,
+        "password": SMTP_PASSWORD,
+        "timeout": SMTP_TIMEOUT,
+        "fromName": SMTP_FROM_NAME,
+    }
+
+
+def smtp_configured() -> bool:
+    return bool(SMTP_HOST)
 
 
 def custom_mail_domains() -> list[str]:
