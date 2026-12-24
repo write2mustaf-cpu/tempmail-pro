@@ -51,7 +51,7 @@ ensure_docker() {
   fi
   mkdir -p platform/state
   echo "Starting Docker daemon..."
-  sudo -n dockerd > "$DOCKER_LOG" 2>&1 &
+  setsid nohup sudo -n dockerd > "$DOCKER_LOG" 2>&1 < /dev/null &
   for _ in $(seq 1 30); do
     sleep 0.5
     if docker info >/dev/null 2>&1 || sudo -n docker info >/dev/null 2>&1; then
