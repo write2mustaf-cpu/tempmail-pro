@@ -8,4 +8,13 @@ if [ -f platform/state/telegram.env ]; then
   . platform/state/telegram.env
   set +a
 fi
-exec python3 -m platform.bot.main
+PYTHON_BIN="${PYTHON_BIN:-}"
+if [ -z "$PYTHON_BIN" ]; then
+  if [ -x .venv/bin/python ]; then
+    PYTHON_BIN=.venv/bin/python
+  else
+    PYTHON_BIN=python3
+  fi
+fi
+
+exec "$PYTHON_BIN" -m platform.bot.main

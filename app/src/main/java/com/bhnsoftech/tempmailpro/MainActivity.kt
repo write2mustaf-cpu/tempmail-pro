@@ -1028,13 +1028,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun chooseLanguage() {
-        val tags = arrayOf("", "ar", "en", "ru")
+        val tags = arrayOf("", "ar", "en", "ru", "tr", "de", "zh", "ja", "hi")
         val labels =
             arrayOf(
                 getString(R.string.language_system),
                 getString(R.string.language_ar),
                 getString(R.string.language_en),
                 getString(R.string.language_ru),
+                getString(R.string.language_tr),
+                getString(R.string.language_de),
+                getString(R.string.language_zh),
+                getString(R.string.language_ja),
+                getString(R.string.language_hi),
             )
         val current = tags.indexOf(prefs.language).coerceAtLeast(0)
         MaterialAlertDialogBuilder(this)
