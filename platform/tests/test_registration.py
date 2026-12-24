@@ -34,6 +34,7 @@ class RegistrationStoreTest(unittest.TestCase):
             self.assertEqual(record["verified"], 1)
             self.assertEqual(record["status"], "active")
             self.assertTrue(store.is_registered(10))
+            self.assertEqual(store.chat_ids(), [10])
 
             reopened = RegistrationStore(path)
             self.assertEqual(reopened.get(10)["phone"], "+201234567890")

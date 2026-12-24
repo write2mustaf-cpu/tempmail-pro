@@ -516,21 +516,31 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
     async def test_configure_installs_official_open_menu_button(self):
         with tempfile.TemporaryDirectory() as tmp:
             telegram = self.Telegram()
+            store = bot.RegistrationStore(Path(tmp) / "registrations.db")
+            store.register(8980000271, 8980000271, "+201234567890")
             handler = bot.Bot(
                 telegram,
                 self.Platform(),
                 bot.Sessions(Path(tmp) / "sessions.json"),
                 bot.OffsetStore(Path(tmp) / "offset.json"),
-                bot.RegistrationStore(Path(tmp) / "registrations.db"),
+                store,
             )
             await handler.configure()
-            buttons = [payload for method, payload in telegram.calls if method == "setChatMenuButton"]
+            buttons = [
+                payload for method, payload in telegram.calls
+                if method == "setChatMenuButton" and "chat_id" not in payload
+            ]
             self.assertEqual(len(buttons), 1)
             self.assertEqual(buttons[0]["menu_button"]["type"], "web_app")
             self.assertEqual(buttons[0]["menu_button"]["text"], "OPEN")
             self.assertTrue(buttons[0]["menu_button"]["web_app"]["url"].startswith("https://"))
-            await handler.ensure_menu_button(8980000271)
-            self.assertTrue(any(payload.get("chat_id") == 8980000271 for _, payload in telegram.calls))
+            self.assertTrue(
+                any(
+                    payload.get("chat_id") == 8980000271
+                    and payload.get("menu_button", {}).get("type") == "web_app"
+                    for _, payload in telegram.calls
+                )
+            )
 
     async def test_profile_and_json_export(self):
         with tempfile.TemporaryDirectory() as tmp:

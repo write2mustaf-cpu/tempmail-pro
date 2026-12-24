@@ -166,6 +166,16 @@ class RegistrationStore:
             conn.commit()
             return cursor.rowcount > 0
 
+    def chat_ids(self, limit: int = 200) -> list[int]:
+        with closing(self._connect()) as conn:
+            rows = conn.execute(
+                "SELECT chat_id FROM bot_users "
+                "WHERE verified = 1 AND status = 'active' "
+                "ORDER BY updated_at DESC LIMIT ?",
+                (max(1, min(int(limit), 1000)),),
+            ).fetchall()
+        return [int(row["chat_id"]) for row in rows]
+
     def count(self) -> int:
         with closing(self._connect()) as conn:
             row = conn.execute("SELECT COUNT(*) FROM bot_users").fetchone()

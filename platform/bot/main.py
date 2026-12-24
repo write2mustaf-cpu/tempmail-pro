@@ -805,6 +805,8 @@ class Bot:
             LOG.info("Telegram OPEN menu button configured: %s", url)
         except RuntimeError as exc:
             LOG.warning("setChatMenuButton failed: %s", exc)
+        for chat_id in self.registration.chat_ids():
+            await self.ensure_menu_button(chat_id)
 
     async def ensure_menu_button(self, chat_id: int) -> None:
         """Pin the WebApp button per chat as a fallback for client overrides."""
