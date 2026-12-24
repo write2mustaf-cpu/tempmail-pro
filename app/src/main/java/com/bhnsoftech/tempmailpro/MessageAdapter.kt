@@ -18,6 +18,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
@@ -33,13 +34,38 @@ class MessageAdapter(
     /** Rows are redrawn by the next [submit], which is how the caller applies a change. */
     var showCategories: Boolean = true
 
-    fun submit(list: List<MailSummary>) {
-        val previous = items.size
-        items.clear()
-        items.addAll(list)
-        if (previous > 0) notifyItemRangeRemoved(0, previous)
-        if (items.isNotEmpty()) notifyItemRangeInserted(0, items.size)
+    init {
+        setHasStableIds(true)
     }
+
+    fun submit(list: List<MailSummary>) {
+        if (items == list) return
+        val previous = ArrayList(items)
+        val next = ArrayList(list)
+        val diff =
+            DiffUtil.calculateDiff(
+                object : DiffUtil.Callback() {
+                    override fun getOldListSize(): Int = previous.size
+
+                    override fun getNewListSize(): Int = next.size
+
+                    override fun areItemsTheSame(
+                        oldPosition: Int,
+                        newPosition: Int,
+                    ): Boolean = previous[oldPosition].id == next[newPosition].id
+
+                    override fun areContentsTheSame(
+                        oldPosition: Int,
+                        newPosition: Int,
+                    ): Boolean = previous[oldPosition] == next[newPosition]
+                },
+            )
+        items.clear()
+        items.addAll(next)
+        diff.dispatchUpdatesTo(this)
+    }
+
+    override fun getItemId(position: Int): Long = items[position].id.hashCode().toLong()
 
     override fun onCreateViewHolder(
         parent: ViewGroup,

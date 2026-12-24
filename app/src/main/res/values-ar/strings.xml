@@ -236,6 +236,9 @@
     <string name="category_other">أخرى</string>
     <string name="category_all">الكل</string>
     <string name="category_chip_label">%1$s (%2$d)</string>
+    <string name="filter_unread">غير المقروء</string>
+    <string name="no_unread">لا توجد رسائل غير مقروءة</string>
+    <string name="no_unread_hint">كل شيء مقروء. ستظهر الرسائل الجديدة هنا.</string>
     <string name="recovering_address">عنوان جديد</string>
     <string name="recovered_address">انتهى هذا العنوان على الخادم — أنشأنا لك عنوانًا جديدًا: %1$s</string>
     <string name="error_session_expired">انتهى هذا العنوان على الخادم ولم نتمكن من إنشاء بديل. أنشئ عنوانًا جديدًا.</string>

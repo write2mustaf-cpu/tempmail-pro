@@ -222,6 +222,9 @@
     <string name="category_other">Diğer</string>
     <string name="category_all">Tüm</string>
     <string name="category_chip_label">%1$s (%2$d)</string>
+    <string name="filter_unread">Okunmamış</string>
+    <string name="no_unread">Okunmamış mesaj yok</string>
+    <string name="no_unread_hint">Her şey okundu. Yeni postalar burada görünecek.</string>
     <string name="recovering_address">Yeni bir adres</string>
     <string name="recovered_address">Bu adres artık sunucuda mevcut değil; sizin için yeni bir adres oluşturduk: %1$s</string>
     <string name="error_session_expired">Bu adres sunucudan silindi ve değiştiremedik. Yeni bir adres oluşturun.</string>

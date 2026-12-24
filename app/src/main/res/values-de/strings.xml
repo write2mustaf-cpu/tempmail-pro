@@ -222,6 +222,9 @@
     <string name="category_other">Andere</string>
     <string name="category_all">Alle</string>
     <string name="category_chip_label">%1$s (%2$d)</string>
+    <string name="filter_unread">Ungelesen</string>
+    <string name="no_unread">Keine ungelesenen Nachrichten</string>
+    <string name="no_unread_hint">Alles gelesen. Neue E-Mails erscheinen hier.</string>
     <string name="recovering_address">Eine neue Adresse</string>
     <string name="recovered_address">Diese Adresse existiert auf dem Server nicht mehr – wir haben Ihnen eine neue Adresse erstellt: %1$s</string>
     <string name="error_session_expired">Diese Adresse ist vom Server verschwunden und wir konnten sie nicht ersetzen. Erstellen Sie eine neue Adresse.</string>

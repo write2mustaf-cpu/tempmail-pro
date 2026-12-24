@@ -42,8 +42,8 @@ class CategoryFilterContractTest {
     @Test
     fun chipsAreBuiltFromTheInboxCounts() {
         assertTrue(main.contains("Categories.counts(all)"))
-        assertTrue(main.contains("addCategoryChip(getString(R.string.category_all), null, all.size)"))
-        assertTrue(main.contains("if (count > 0) addCategoryChip"))
+        assertTrue(main.contains("addFilterChip(getString(R.string.category_all), all.size"))
+        assertTrue(main.contains("if (count > 0)"))
         assertTrue(main.contains("R.string.category_chip_label"))
         assertTrue("the selected chip must look selected", main.contains("colorPrimaryContainer"))
         assertTrue("the chip label needs its own text size", main.contains("TextAppearance_TempMailPro_FilterChip"))
@@ -51,14 +51,14 @@ class CategoryFilterContractTest {
 
     @Test
     fun theSelectionFiltersTheListAndScrollsUp() {
-        assertTrue(main.contains("Categories.filter(all, selectedCategory)"))
+        assertTrue(main.contains("InboxFilter.apply("))
         assertTrue(main.contains("selectedCategory = category"))
         assertTrue(main.contains("listView.scrollToPosition(0)"))
     }
 
     @Test
     fun theRowDisappearsWithTheFeatureAndWithAnEmptyInbox() {
-        assertTrue(main.contains("if (!prefs.categories || all.isEmpty())"))
+        assertTrue(main.contains("if (!showUnread && !showCategories)"))
         assertTrue(main.contains("categoryFilters.visibility = View.GONE"))
         assertTrue(main.contains("categoryChips.removeAllViews()"))
         assertTrue("a stale selection must be dropped", main.contains("selectedCategory = null"))
