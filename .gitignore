@@ -13,3 +13,12 @@ __pycache__/
 *.pyc
 
 .venv/
+
+# iOS build artifacts and generated project
+ios/build/
+ios/build-device/
+ios/DerivedData/
+ios/*.xcodeproj
+ios/*.xcworkspace
+ios/*.ipa
+*.xcuserstate

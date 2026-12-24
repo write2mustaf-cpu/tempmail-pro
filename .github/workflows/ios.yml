@@ -1,0 +1,75 @@
+name: iOS build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build iOS app
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build for simulator
+        run: |
+          xcodebuild \
+            -project ios/TempMailPro.xcodeproj \
+            -scheme TempMailPro \
+            -sdk iphonesimulator \
+            -configuration Release \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package simulator app
+        run: |
+          cd ios/build/Build/Products/Release-iphonesimulator
+          ditto -c -k --sequesterRsrc --keepParent TempMailPro.app "$GITHUB_WORKSPACE/TempMailPro-simulator.zip"
+
+      - name: Build unsigned device app
+        continue-on-error: true
+        run: |
+          xcodebuild \
+            -project ios/TempMailPro.xcodeproj \
+            -scheme TempMailPro \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath ios/build-device \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p ios/build-device/Payload
+          cp -R ios/build-device/Build/Products/Release-iphoneos/TempMailPro.app ios/build-device/Payload/
+          cd ios/build-device
+          zip -qry "$GITHUB_WORKSPACE/TempMailPro-unsigned.ipa" Payload
+
+      - name: Upload simulator artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TempMailPro-simulator
+          path: TempMailPro-simulator.zip
+          if-no-files-found: error
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: TempMailPro-unsigned-ipa
+          path: TempMailPro-unsigned.ipa
+          if-no-files-found: warn

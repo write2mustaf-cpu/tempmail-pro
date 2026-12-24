@@ -1,0 +1,30 @@
+name: TempMailPro
+options:
+  minimumXcodeGenVersion: 2.38.0
+  bundleIdPrefix: com.bhnsoftech
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+targets:
+  TempMailPro:
+    type: application
+    platform: iOS
+    sources:
+      - path: TempMailPro
+        excludes:
+          - Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bhnsoftech.tempmailpro
+        PRODUCT_NAME: TempMailPro
+        INFOPLIST_FILE: TempMailPro/Info.plist
+        MARKETING_VERSION: "1.10.0"
+        CURRENT_PROJECT_VERSION: 74
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+    scheme:
+      gatherCoverageData: false

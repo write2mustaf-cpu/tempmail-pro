@@ -306,6 +306,24 @@ the same key, so newer versions install over older ones without losing your save
 
 <div dir="rtl">
 
+### نسخة iPhone · iOS
+
+مشروع iOS أصلي بواجهة SwiftUI وWebKit موجود في [`ios/`](ios/README.md)، ويستخدم نفس
+الموقع وواجهة API والبيانات. يحتاج بناؤه إلى macOS وXcode؛ لا يمكن إنتاج IPA موقّع
+من Linux أو بدون شهادة Apple. يتوفر أيضاً تثبيت الموقع كتطبيق PWA على iPhone:
+
+| | |
+| :--- | :--- |
+| **التطبيق الأصلي** | [`ios/`](ios/README.md) — XcodeGen + SwiftUI + WKWebView |
+| **المتطلبات** | iOS 16+ · Xcode 15+ · حساب Apple للتوقيع |
+| **البناء التلقائي** | [`.github/workflows/ios.yml`](.github/workflows/ios.yml) على macOS |
+| **PWA الآن** | افتح الموقع في Safari ← مشاركة ← **إضافة إلى الشاشة الرئيسية** |
+| **العنوان الافتراضي** | `https://write2mustaf-cpu.github.io/tempmail-pro/` — قابل للتغيير من `ios/TempMailPro/Info.plist` |
+
+</div>
+
+<div dir="rtl">
+
 ### التحديث داخل التطبيق
 
 التطبيق لا يحدّث نفسه بنفسه، بل ينبّهك ثم يفتح هذه الصفحة لتُنزّل منها:
