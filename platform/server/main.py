@@ -458,6 +458,49 @@ def _require_admin(request: Request) -> None:
         raise HTTPException(status_code=401, detail="admin token required")
 
 
+def _send_session(request: Request) -> str:
+    sid = providers.token_secret(request.headers.get("authorization"))
+    try:
+        return outbound.session_mailbox(sid)["address"]
+    except outbound.OutboundError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/mail/send/status")
+def send_status(request: Request) -> dict[str, Any]:
+    sid = providers.token_secret(request.headers.get("authorization"))
+    mailbox = None
+    if sid:
+        try:
+            mailbox = outbound.session_mailbox(sid)["address"]
+        except outbound.OutboundError as exc:
+            raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+    return outbound.status_view(mailbox)
+
+
+@app.get("/api/v1/mail/send/history")
+def send_history(request: Request, limit: int = 20) -> dict[str, Any]:
+    return {"messages": outbound.history_view(_send_session(request), limit)}
+
+
+@app.post("/api/v1/mail/send")
+async def send_mail(request: Request) -> JSONResponse:
+    mailbox = _send_session(request)
+    try:
+        payload = await request.json()
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=422, detail="invalid JSON") from exc
+    try:
+        result = await outbound.deliver(mailbox, payload)
+    except outbound.OutboundError as exc:
+        raise HTTPException(
+            status_code=exc.status,
+            detail=str(exc),
+            headers={"X-SMTP-Code": str(exc.smtp_code)} if exc.smtp_code else None,
+        ) from exc
+    return JSONResponse(result, status_code=202)
+
+
 @app.api_route("/api/v1/mail/{path:path}", methods=sorted(ALLOWED_MAIL_METHODS))
 async def mail_proxy(path: str, request: Request) -> Response:
     """One API for the website and for the Android client.
@@ -477,42 +520,6 @@ async def mail_proxy(path: str, request: Request) -> Response:
     method = request.method
 
     try:
-        if path == "send/status" and method == "GET":
-            mailbox = outbound.session_mailbox(sid)["address"] if sid else None
-            return JSONResponse(outbound.status_view(mailbox))
-
-        if path in {"send/history", "send/messages"} and method == "GET":
-            mailbox = outbound.session_mailbox(sid)["address"]
-            limit = int(request.query_params.get("limit", "20") or 20)
-            return JSONResponse({"messages": outbound.history_view(mailbox, limit)})
-
-        if path == "send" and method == "POST":
-            mailbox = outbound.session_mailbox(sid)["address"]
-            if not config.smtp_configured():
-                raise outbound.OutboundError("SMTP relay is not configured", 503)
-            outbound.enforce_limits(mailbox)
-            values = outbound.validate(payload, mailbox)
-            message = outbound.build_message(mailbox, values)
-            message_id = db.save_outbound_message(mailbox, ", ".join(values["to"]), values["subject"])
-            try:
-                smtp_code = await outbound.send(message)
-            except outbound.OutboundError as exc:
-                db.finish_outbound_message(message_id, "failed", smtp_code=exc.smtp_code, error=str(exc))
-                return JSONResponse(
-                    status_code=exc.status,
-                    content={"detail": str(exc), "id": message_id, "smtpCode": exc.smtp_code},
-                )
-            db.finish_outbound_message(message_id, "sent", smtp_code=smtp_code)
-            return JSONResponse(
-                {
-                    "id": message_id,
-                    "status": "sent",
-                    "accepted": len(values["to"]),
-                    "recipients": values["to"],
-                    "smtpCode": smtp_code,
-                },
-                status_code=202,
-            )
         if path == "status" and method == "GET":
             return JSONResponse(await providers.provider_status())
 
