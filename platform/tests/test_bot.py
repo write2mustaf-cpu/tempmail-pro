@@ -128,6 +128,23 @@ class AddressAndDeployArgsTest(unittest.TestCase):
             bot.parse_deploy_args("desktop")
 
 
+class InstanceLockTest(unittest.TestCase):
+    def test_second_lock_is_rejected(self):
+        previous = bot.LOCK_FILE
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                bot.LOCK_FILE = Path(tmp) / "bot.lock"
+                handle = bot.acquire_instance_lock()
+                try:
+                    with self.assertRaises(SystemExit):
+                        bot.acquire_instance_lock()
+                finally:
+                    handle.close()
+                self.assertEqual(stat.S_IMODE(bot.LOCK_FILE.stat().st_mode), 0o600)
+        finally:
+            bot.LOCK_FILE = previous
+
+
 class RateLimiterTest(unittest.TestCase):
     def test_fixed_window_and_retry(self):
         now = [0.0]

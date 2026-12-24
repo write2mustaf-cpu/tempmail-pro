@@ -7,6 +7,7 @@ and status/link data from /api/v1/platform.
 from __future__ import annotations
 
 import asyncio
+import fcntl
 import html
 import json
 import logging
@@ -25,6 +26,8 @@ ENV_FILE = STATE_DIR / "telegram.env"
 ADMIN_ENV_FILE = STATE_DIR / "admin.env"
 SESSIONS_FILE = STATE_DIR / "telegram_sessions.json"
 OFFSET_FILE = STATE_DIR / "telegram_offset.json"
+PID_FILE = STATE_DIR / "telegram-bot.pid"
+LOCK_FILE = STATE_DIR / "telegram-bot.lock"
 
 LOG = logging.getLogger("tempmailpro.bot")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -1616,11 +1619,26 @@ class Bot:
             await self.tg.send(chat_id, "⚠️ حدث خطأ أثناء تنفيذ العملية.")
 
 
+def acquire_instance_lock() -> Any:
+    LOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
+    handle = LOCK_FILE.open("w")
+    os.chmod(LOCK_FILE, 0o600)
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError as exc:
+        handle.close()
+        raise SystemExit("another Telegram bot instance is already running") from exc
+    return handle
+
+
 async def main() -> None:
     load_env()
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     if not token:
         raise SystemExit("TELEGRAM_BOT_TOKEN is required")
+    lock = acquire_instance_lock()
+    PID_FILE.write_text(str(os.getpid()), encoding="utf-8")
+    os.chmod(PID_FILE, 0o600)
     platform_url = os.environ.get("PLATFORM_INTERNAL_URL", "http://127.0.0.1:12000").strip()
     sessions = Sessions(SESSIONS_FILE)
     telegram = Telegram(token)
@@ -1631,6 +1649,12 @@ async def main() -> None:
     finally:
         await telegram.close()
         await platform.close()
+        try:
+            if PID_FILE.read_text(encoding="utf-8").strip() == str(os.getpid()):
+                PID_FILE.unlink()
+        except OSError:
+            pass
+        lock.close()
 
 
 if __name__ == "__main__":

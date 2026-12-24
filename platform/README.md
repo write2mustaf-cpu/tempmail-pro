@@ -164,9 +164,14 @@ a full mailbox and deployment console, not a separate data store:
 
 ```bash
 # token is read from platform/state/telegram.env
-platform/run-bot.sh
+platform/botctl.sh start      # foreground alternative: platform/run-bot.sh
+platform/botctl.sh status
+platform/botctl.sh restart
+platform/botctl.sh logs 80
 ```
 
+The bot holds an exclusive instance lock, so two pollers cannot run against the
+same token, and writes its real PID to `platform/state/telegram-bot.pid`.
 The bot keeps the last confirmed Telegram update in
 `platform/state/telegram_offset.json`, so restarting it does not replay old
 commands. Both that file and the mailbox sessions file are written with mode
