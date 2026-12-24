@@ -236,4 +236,7 @@
     <string name="update_now">Jetzt aktualisieren</string>
     <string name="update_later">Später</string>
     <string name="update_failed_open_page">Es ist kein Browser zum Öffnen der Seite verfügbar</string>
+    <string name="security_blocked_title">Integritätsprüfung der App fehlgeschlagen</string>
+    <string name="security_blocked_message">Diese Kopie wurde verändert, neu signiert oder ist keine offizielle Version. Zu Ihrer Sicherheit kann sie nicht fortgesetzt werden. Installieren Sie die offizielle Version von Google Play, Appteka oder der Release-Seite.</string>
+    <string name="security_blocked_close">Schließen</string>
 </resources>

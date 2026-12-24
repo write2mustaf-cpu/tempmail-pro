@@ -28,7 +28,10 @@
         <h1>لوحة النشر الموحّدة</h1>
         <p class="muted">بناء ونشر الموقع، حزمة Android، والخدمات الخلفية على Docker — مع روابط مباشرة وحالة لكل عملية.</p>
       </div>
-      <button class="filled" id="deployAll" type="button">نشر الكل</button>
+      <div class="controls">
+        <input class="version" id="adminToken" type="password" dir="ltr" placeholder="رمز الإدارة (مطلوب للنشر)" autocomplete="new-password">
+        <button class="filled" id="deployAll" type="button">نشر الكل</button>
+      </div>
     </div>
     <div class="links" id="links">
       <a class="link-card" id="siteLink" href="/site/" target="_blank" rel="noopener">
@@ -80,7 +83,6 @@
     </div>
     <p class="muted">كل مزوّد له أولوية ومفاتيح خاصة. عند فشل مزوّد ينتقل النظام تلقائيًا إلى التالي، وتُسجَّل الأخطاء هنا مع إمكانية تصديرها.</p>
     <div class="controls">
-      <input class="version" id="adminToken" type="password" dir="ltr" placeholder="رمز الإدارة (اختياري)" autocomplete="new-password">
       <button class="filled" id="refreshProviders" type="button">فحص الكل</button>
       <button class="ghost" id="providerDiagnosticsBtn" type="button">تشخيص كامل</button>
       <a class="ghost" id="providerErrorsCsv" href="/api/v1/mail/providers/errors?format=csv" target="_blank" rel="noopener">تصدير الأخطاء CSV</a>
@@ -229,6 +231,6 @@
 </dialog>
 
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-<script src="dashboard.js?v=20261224" defer></script>
+<script src="dashboard.js?v=20261224b" defer></script>
 </body>
 </html>

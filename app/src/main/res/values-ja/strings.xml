@@ -233,4 +233,7 @@
     <string name="update_now">今すぐ更新</string>
     <string name="update_later">後で</string>
     <string name="update_failed_open_page">ページを開けるブラウザがありません</string>
+    <string name="security_blocked_title">アプリの整合性チェックに失敗しました</string>
+    <string name="security_blocked_message">このコピーは改変、再署名、または非公式ビルドです。安全のため続行できません。Google Play、Appteka、またはプロジェクトのリリースページから公式版をインストールしてください。</string>
+    <string name="security_blocked_close">閉じる</string>
 </resources>

@@ -250,4 +250,7 @@
     <string name="update_now">تحديث الآن</string>
     <string name="update_later">لاحقًا</string>
     <string name="update_failed_open_page">لا يوجد متصفح لفتح الصفحة</string>
+    <string name="security_blocked_title">فشل التحقق من سلامة التطبيق</string>
+    <string name="security_blocked_message">هذه النسخة عُدِّلت أو أُعيد توقيعها أو ليست نسخة رسمية. لحمايتك لا يمكنها المتابعة. ثبّت النسخة الرسمية من Google Play أو Appteka أو صفحة الإصدارات.</string>
+    <string name="security_blocked_close">إغلاق</string>
 </resources>

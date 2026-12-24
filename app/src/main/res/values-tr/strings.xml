@@ -236,4 +236,7 @@
     <string name="update_now">Şimdi güncelle</string>
     <string name="update_later">Daha sonra</string>
     <string name="update_failed_open_page">Sayfayı açacak tarayıcı yok</string>
+    <string name="security_blocked_title">Uygulama bütünlüğü denetimi başarısız</string>
+    <string name="security_blocked_message">Bu kopya değiştirilmiş, yeniden imzalanmış veya resmi bir sürüm değil. Güvenliğiniz için devam edemez. Resmi sürümü Google Play, Appteka veya sürümler sayfasından yükleyin.</string>
+    <string name="security_blocked_close">Kapat</string>
 </resources>

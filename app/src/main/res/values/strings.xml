@@ -238,4 +238,7 @@
     <string name="update_now">Update now</string>
     <string name="update_later">Later</string>
     <string name="update_failed_open_page">No browser is available to open the page</string>
+    <string name="security_blocked_title">App integrity check failed</string>
+    <string name="security_blocked_message">This copy was modified, re-signed, or is not an official build. For your safety it cannot continue. Install the official version from Google Play, Appteka, or the project release page.</string>
+    <string name="security_blocked_close">Close</string>
 </resources>

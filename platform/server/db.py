@@ -119,6 +119,22 @@ CREATE INDEX IF NOT EXISTS idx_deployments_target ON deployments(target, id DESC
 CREATE INDEX IF NOT EXISTS idx_custom_messages_recipient ON custom_messages(recipient, id DESC);
 CREATE INDEX IF NOT EXISTS idx_provider_events_provider ON provider_events(provider, id DESC);
 CREATE INDEX IF NOT EXISTS idx_outbound_messages_mailbox ON outbound_messages(mailbox, id DESC);
+CREATE TABLE IF NOT EXISTS security_nonces (
+    nonce      TEXT PRIMARY KEY,
+    expires_at TEXT NOT NULL,
+    used_at    TEXT
+);
+CREATE TABLE IF NOT EXISTS security_events (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind       TEXT NOT NULL,
+    severity   TEXT NOT NULL,
+    version    TEXT,
+    install_id TEXT,
+    ip_hash    TEXT,
+    detail     TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_security_events_created ON security_events(id DESC);
 """
 
 
@@ -690,3 +706,66 @@ def provider_domains_all() -> dict[str, list[dict[str, Any]]]:
         item = dict(row)
         result.setdefault(str(item["provider"]), []).append(item)
     return result
+
+
+def save_security_nonce(nonce: str, ttl_seconds: int) -> None:
+    conn = connect()
+    with _lock:
+        conn.execute("DELETE FROM security_nonces WHERE expires_at <= datetime('now')")
+        conn.execute(
+            "INSERT INTO security_nonces (nonce, expires_at) VALUES (?, datetime('now', ?))",
+            (nonce, f"+{max(30, int(ttl_seconds))} seconds"),
+        )
+        conn.commit()
+
+
+def consume_security_nonce(nonce: str) -> bool:
+    conn = connect()
+    with _lock:
+        row = conn.execute(
+            "SELECT nonce FROM security_nonces"
+            " WHERE nonce = ? AND used_at IS NULL AND expires_at > datetime('now')",
+            (nonce,),
+        ).fetchone()
+        if row is None:
+            return False
+        conn.execute("UPDATE security_nonces SET used_at = datetime('now') WHERE nonce = ?", (nonce,))
+        conn.commit()
+        return True
+
+
+def add_security_event(event: dict[str, Any]) -> int:
+    import json
+
+    conn = connect()
+    with _lock:
+        conn.execute(
+            "DELETE FROM security_events WHERE datetime(created_at) < datetime('now', ?)",
+            (f"-{max(1, config.SECURITY_EVENT_RETENTION_DAYS)} days",),
+        )
+        cur = conn.execute(
+            "INSERT INTO security_events"
+            " (kind, severity, version, install_id, ip_hash, detail, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, datetime('now'))",
+            (
+                event["kind"],
+                event["severity"],
+                event.get("version") or "",
+                event.get("install_id") or "",
+                event.get("ip_hash") or "",
+                json.dumps(event.get("detail") or {}, ensure_ascii=False),
+            ),
+        )
+        conn.commit()
+        return int(cur.lastrowid)
+
+
+def list_security_events(limit: int = 50) -> list[dict[str, Any]]:
+    conn = connect()
+    with _lock:
+        rows = conn.execute(
+            "SELECT id, kind, severity, version, install_id, ip_hash, detail, created_at"
+            " FROM security_events ORDER BY id DESC LIMIT ?",
+            (max(1, min(int(limit), 200)),),
+        ).fetchall()
+        return [dict(row) for row in rows]

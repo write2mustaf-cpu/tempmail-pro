@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- No cleartext anywhere: the mail API carries bearer tokens and mailbox contents. -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- The API host. Pin the Let's Encrypt intermediate plus its root as a backup.
+         The expiration makes a future certificate rotation fail closed instead of
+         silently disabling the pin forever. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev</domain>
+        <domain includeSubdomains="true">work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev</domain>
+        <pin-set expiration="2028-09-02">
+            <pin digest="SHA-256">nWN7PSep5XDQdge5zK24CnCRXHr3KvzhKEGxsdqCX9E=</pin>
+            <pin digest="SHA-256">fk6IOKit1ild5647BH06ujSIq5XbCgqlbYl6ANhhi88=</pin>
+        </pin-set>
+    </domain-config>
+</network-security-config>

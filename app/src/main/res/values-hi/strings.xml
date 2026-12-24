@@ -236,4 +236,7 @@
     <string name="update_now">अभी अपडेट करें</string>
     <string name="update_later">बाद में</string>
     <string name="update_failed_open_page">पेज खोलने के लिए कोई ब्राउज़र उपलब्ध नहीं है</string>
+    <string name="security_blocked_title">ऐप की अखंडता जाँच विफल रही</string>
+    <string name="security_blocked_message">यह प्रति बदली गई, फिर से हस्ताक्षरित की गई, या आधिकारिक बिल्ड नहीं है। आपकी सुरक्षा के लिए यह आगे नहीं बढ़ सकती। Google Play, Appteka या प्रोजेक्ट रिलीज़ पेज से आधिकारिक संस्करण इंस्टॉल करें।</string>
+    <string name="security_blocked_close">बंद करें</string>
 </resources>

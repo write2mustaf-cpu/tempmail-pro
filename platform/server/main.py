@@ -24,7 +24,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, deployer, inbound as inbound_mail, outbound, providers
+from . import config, db, deployer, inbound as inbound_mail, outbound, providers, security
 from .multi import engine as multi_engine
 from .multi.base import ProviderError
 
@@ -52,12 +52,86 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="TempMail Pro delivery platform", version="1.0.0", lifespan=lifespan)
+_cors_origins = list(
+    dict.fromkeys(
+        [
+            config.PUBLIC_BASE_URL,
+            config.BACKEND_PUBLIC_URL,
+            config.SITE_PUBLIC_URL,
+            "http://127.0.0.1:12000",
+            "http://localhost:12000",
+        ]
+    )
+)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins,
+    allow_credentials=False,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["*"],
+    allow_headers=[
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "If-None-Match",
+        "X-Admin-Token",
+        "X-Inbound-Secret",
+        "X-Request-Id",
+    ],
+    expose_headers=["Retry-After", "X-Request-Id", "X-Checksum-SHA256"],
 )
+
+
+def _request_id(request: Request) -> str:
+    return getattr(request.state, "request_id", "") or secrets.token_hex(8)
+
+
+def _secure_response(response: Response, request: Request) -> Response:
+    response.headers.setdefault("X-Request-Id", _request_id(request))
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault("Cross-Origin-Resource-Policy", "same-site")
+    forwarded = request.headers.get("x-forwarded-proto", "")
+    if request.url.scheme == "https" or forwarded == "https":
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
+    if request.url.path.startswith("/api/v1/security"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
+@app.middleware("http")
+async def security_middleware(request: Request, call_next):
+    request.state.request_id = request.headers.get("x-request-id") or secrets.token_hex(8)
+    if request.method != "OPTIONS" and request.url.path.startswith("/api/"):
+        bucket = security.bucket_for(request.url.path)
+        if bucket is not None:
+            name, limit, window = bucket
+            allowed, retry = await security.LIMITER.allow(
+                f"{name}:{security.client_ip(request)}", limit, window
+            )
+            if not allowed:
+                return _secure_response(
+                    JSONResponse(
+                        {"detail": "too many requests"},
+                        status_code=429,
+                        headers={"Retry-After": str(retry)},
+                    ),
+                    request,
+                )
+        length = request.headers.get("content-length")
+        if length and length.isdigit():
+            limit = config.INBOUND_MAX_BYTES if request.url.path == "/api/v1/inbound" else config.SECURITY_MAX_BODY
+            if int(length) > limit:
+                return _secure_response(
+                    JSONResponse({"detail": "request body too large"}, status_code=413),
+                    request,
+                )
+    response = await call_next(request)
+    return _secure_response(response, request)
 
 
 def _safe_join(root: pathlib.Path, relative: str) -> pathlib.Path:
@@ -142,6 +216,7 @@ def site_config() -> dict[str, Any]:
 
 @app.post("/api/v1/site")
 async def set_site_config(request: Request) -> dict[str, Any]:
+    _require_admin(request)
     try:
         payload = await request.json()
     except json.JSONDecodeError as exc:
@@ -242,6 +317,7 @@ async def _start(target: str, version: str | None) -> dict[str, Any]:
 
 @app.post("/api/v1/deployments/{target}")
 async def deploy_target(target: str, request: Request) -> dict[str, Any]:
+    _require_admin(request)
     payload: dict[str, Any] = {}
     if request.headers.get("content-length") not in (None, "0"):
         try:
@@ -268,6 +344,7 @@ def deployment_versions(payload: Any) -> dict[str, str | None]:
 
 @app.post("/api/v1/deployments")
 async def deploy_all(request: Request) -> dict[str, Any]:
+    _require_admin(request)
     payload: dict[str, Any] = {}
     if request.headers.get("content-length") not in (None, "0"):
         try:
@@ -294,7 +371,8 @@ def get_deployment(deployment_id: int) -> dict[str, Any]:
 
 
 @app.get("/api/v1/deployments/{deployment_id}/logs", response_class=PlainTextResponse)
-def deployment_logs(deployment_id: int) -> str:
+def deployment_logs(deployment_id: int, request: Request) -> str:
+    _require_admin(request)
     if db.get_deployment(deployment_id) is None:
         raise HTTPException(status_code=404, detail="deployment not found")
     return deployer.read_log(deployment_id) or "no output yet\n"
@@ -306,17 +384,20 @@ def backend_status() -> dict[str, Any]:
 
 
 @app.get("/api/v1/backend/logs", response_class=PlainTextResponse)
-def backend_logs(tail: int = 200) -> str:
+def backend_logs(request: Request, tail: int = 200) -> str:
+    _require_admin(request)
     return deployer.container_logs(max(1, min(tail, 2000)))
 
 
 @app.get("/api/v1/backend/env")
-def backend_environment() -> dict[str, Any]:
+def backend_environment(request: Request) -> dict[str, Any]:
+    _require_admin(request)
     return {"env": deployer.backend_env(), "image": db.get_setting("backend_image", config.BACKEND_IMAGE)}
 
 
 @app.post("/api/v1/backend/env")
 async def set_backend_environment(request: Request) -> dict[str, Any]:
+    _require_admin(request)
     payload = await request.json()
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="expected an object")
@@ -397,6 +478,7 @@ def custom_mail_config() -> dict[str, Any]:
 
 @app.post("/api/v1/mail/custom")
 async def set_custom_mail_config(request: Request) -> dict[str, Any]:
+    _require_admin(request)
     try:
         payload = await request.json()
     except json.JSONDecodeError as exc:
@@ -443,14 +525,21 @@ ALLOWED_MAIL_METHODS = {"GET", "POST", "PATCH", "DELETE"}
 
 def _admin_allowed(request: Request) -> bool:
     expected = os.environ.get("PLATFORM_ADMIN_TOKEN", "").strip()
-    if not expected:
-        return True
-    provided = request.headers.get("x-admin-token", "")
-    if not provided:
-        authorization = request.headers.get("authorization", "")
-        if authorization.lower().startswith("bearer "):
-            provided = authorization[7:].strip()
-    return bool(provided) and hmac.compare_digest(provided, expected)
+    if expected:
+        provided = request.headers.get("x-admin-token", "")
+        if not provided:
+            authorization = request.headers.get("authorization", "")
+            if authorization.lower().startswith("bearer "):
+                provided = authorization[7:].strip()
+        return bool(provided) and hmac.compare_digest(provided, expected)
+    # Without a configured token, only an unproxied loopback caller may mutate state.
+    # A request arriving through the runtime proxy carries X-Forwarded-For and is denied.
+    host = str(getattr(getattr(request, "client", None), "host", "") or "")
+    return (
+        host in {"127.0.0.1", "::1"}
+        and not request.headers.get("x-forwarded-for")
+        and not request.headers.get("x-real-ip")
+    )
 
 
 def _require_admin(request: Request) -> None:
@@ -529,6 +618,7 @@ async def mail_proxy(path: str, request: Request) -> Response:
             )
 
         if path in {"providers/diagnostics", "provider/diagnostics"} and method in {"GET", "POST"}:
+            _require_admin(request)
             create = request.query_params.get("create", "").strip().lower() in {"1", "true", "yes"}
             return JSONResponse(await multi_engine.diagnostics(create=create))
 
@@ -553,6 +643,7 @@ async def mail_proxy(path: str, request: Request) -> Response:
             return JSONResponse({"events": rows, "count": len(rows)})
 
         if path in {"providers/refresh", "provider/refresh"} and method == "POST":
+            _require_admin(request)
             await multi_engine.domain_catalog(force=True)
             return JSONResponse(await multi_engine.diagnostics(create=False))
 
@@ -562,6 +653,7 @@ async def mail_proxy(path: str, request: Request) -> Response:
             if adapter is None:
                 raise HTTPException(status_code=404, detail="unknown provider")
             if action == "test" and method in {"GET", "POST"}:
+                _require_admin(request)
                 create = request.query_params.get("create", "").strip().lower() in {"1", "true", "yes"}
                 return JSONResponse(await multi_engine.test_adapter(adapter, create=create))
             if action == "domains" and method == "GET":
@@ -863,6 +955,88 @@ def qr_svg(data: str) -> Response:
     buffer = io.BytesIO()
     image.save(buffer)
     return Response(content=buffer.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
+
+
+# ------------------------------------------------------------------- security
+
+
+@app.get("/api/v1/security/admin")
+def security_admin_state(request: Request) -> dict[str, Any]:
+    configured = bool(os.environ.get("PLATFORM_ADMIN_TOKEN", "").strip())
+    return {
+        "configured": configured,
+        "loopbackOnly": not configured,
+        "admin": _admin_allowed(request),
+        "integrityConfigured": security.PLAY_INTEGRITY.configured,
+    }
+
+
+@app.post("/api/v1/security/nonce")
+async def security_nonce() -> dict[str, Any]:
+    nonce = secrets.token_urlsafe(32)
+    db.save_security_nonce(nonce, config.SECURITY_NONCE_TTL)
+    return {"nonce": nonce, "expiresIn": config.SECURITY_NONCE_TTL}
+
+
+@app.post("/api/v1/security/integrity")
+async def security_integrity(request: Request) -> JSONResponse:
+    try:
+        payload = await request.json()
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=422, detail="invalid JSON") from exc
+    nonce = str((payload or {}).get("nonce") or "")[:128]
+    token = str((payload or {}).get("token") or "")[:20_000]
+    if not nonce or not token:
+        raise HTTPException(status_code=422, detail="nonce and token are required")
+    if not db.consume_security_nonce(nonce):
+        raise HTTPException(status_code=409, detail="nonce is expired or already used")
+    result = await security.PLAY_INTEGRITY.verify(token, nonce)
+    event = {
+        "kind": "integrity_ok" if result.get("trusted") else "integrity_failed",
+        "severity": "info" if result.get("trusted") else "medium",
+        "version": str((payload or {}).get("version") or "")[:32],
+        "install_id": "",
+        "detail": {
+            "configured": bool(result.get("configured")),
+            "app": str(result.get("appRecognitionVerdict") or ""),
+            "device": str(result.get("deviceRecognitionVerdict") or ""),
+            "reason": str(result.get("reason") or ""),
+        },
+        "ip_hash": security.event_ip_hash(security.client_ip(request)),
+    }
+    db.add_security_event(event)
+    if not result.get("trusted"):
+        asyncio.create_task(security.alert_event(event))
+    return JSONResponse(result)
+
+
+@app.post("/api/v1/security/events")
+async def security_events(request: Request) -> dict[str, Any]:
+    try:
+        payload = await request.json()
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=422, detail="invalid JSON") from exc
+    raw_events = (payload or {}).get("events")
+    if not isinstance(raw_events, list) or len(raw_events) > 50:
+        raise HTTPException(status_code=422, detail="events must be a list of at most 50")
+    accepted = 0
+    for raw in raw_events:
+        try:
+            event = security.validate_event(raw)
+        except ValueError:
+            continue
+        event["ip_hash"] = security.event_ip_hash(security.client_ip(request))
+        db.add_security_event(event)
+        accepted += 1
+        if event["severity"] in {"high", "critical"}:
+            asyncio.create_task(security.alert_event(event))
+    return {"accepted": accepted}
+
+
+@app.get("/api/v1/security/events")
+def security_event_list(request: Request, limit: int = 50) -> dict[str, Any]:
+    _require_admin(request)
+    return {"events": db.list_security_events(limit)}
 
 
 # ------------------------------------------------------------------------- hosting

@@ -10,9 +10,9 @@ class Prefs(
     private val sp = context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
 
     var address: String?
-        get() = sp.getString(KEY_ADDRESS, null)
+        get() = secret(KEY_ADDRESS)
         set(value) {
-            sp.edit { putString(KEY_ADDRESS, value) }
+            putSecret(KEY_ADDRESS, value)
         }
 
     var password: String?
@@ -22,9 +22,9 @@ class Prefs(
         }
 
     var accountId: String?
-        get() = sp.getString(KEY_ACCOUNT_ID, null)
+        get() = secret(KEY_ACCOUNT_ID)
         set(value) {
-            sp.edit { putString(KEY_ACCOUNT_ID, value) }
+            putSecret(KEY_ACCOUNT_ID, value)
         }
 
     var token: String?
@@ -34,9 +34,9 @@ class Prefs(
         }
 
     var domain: String?
-        get() = sp.getString(KEY_DOMAIN, null)
+        get() = secret(KEY_DOMAIN)
         set(value) {
-            sp.edit { putString(KEY_DOMAIN, value) }
+            putSecret(KEY_DOMAIN, value)
         }
 
     var domainCacheJson: String?
@@ -179,13 +179,11 @@ class Prefs(
         token: String,
         domain: String,
     ) {
-        sp.edit {
-            putString(KEY_ADDRESS, address)
-            putString(KEY_PASSWORD, Crypto.encrypt(password) ?: password)
-            putString(KEY_ACCOUNT_ID, accountId)
-            putString(KEY_TOKEN, Crypto.encrypt(token) ?: token)
-            putString(KEY_DOMAIN, domain)
-        }
+        this.address = address
+        this.password = password
+        this.accountId = accountId
+        this.token = token
+        this.domain = domain
         val known = SavedAccounts.find(accounts, address)
         accounts =
             SavedAccounts.upsert(
@@ -213,26 +211,40 @@ class Prefs(
             remove(KEY_PASSWORD)
             remove(KEY_ACCOUNT_ID)
             remove(KEY_TOKEN)
+            remove(KEY_DOMAIN)
         }
         if (address != null) forgetAccount(address)
     }
 
+    /**
+     * Values written by older releases were plain text. They are re-encrypted on first read;
+     * a value that looks like ciphertext but cannot be opened is discarded rather than leaked.
+     */
     private fun secret(key: String): String? {
         val stored = sp.getString(key, null) ?: return null
-        return Crypto.decrypt(stored) ?: stored
+        val raw = if (stored.startsWith(PREFIX)) stored.removePrefix(PREFIX) else stored
+        Crypto.decrypt(raw)?.let { return it }
+        if (stored.startsWith(PREFIX) || Crypto.looksLikeCiphertext(raw)) {
+            sp.edit { remove(key) }
+            return null
+        }
+        putSecret(key, stored)
+        return stored
     }
 
     private fun putSecret(
         key: String,
         value: String?,
     ) {
+        val encrypted = value?.let { Crypto.encrypt(it) }
         sp.edit {
-            if (value == null) remove(key) else putString(key, Crypto.encrypt(value) ?: value)
+            if (encrypted == null) remove(key) else putString(key, PREFIX + encrypted)
         }
     }
 
     private companion object {
         const val NAME = "tempmail_pro"
+        const val PREFIX = "v1:"
         const val KEY_ADDRESS = "address"
         const val KEY_PASSWORD = "password"
         const val KEY_ACCOUNT_ID = "account_id"

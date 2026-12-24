@@ -8,6 +8,7 @@ import com.google.android.material.color.DynamicColors
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        if (!SecurityGuard.enforce(this)) return
         DynamicColors.applyToActivitiesIfAvailable(this)
 
         val prefs = Prefs(this)
@@ -19,6 +20,7 @@ class App : Application() {
         } else {
             LocaleSettings.apply(prefs.language)
         }
+        SecurityGuard.assessInBackground(this)
     }
 
     private fun systemLanguageTag(): String? {

@@ -244,4 +244,7 @@
     <string name="update_now">Обновить</string>
     <string name="update_later">Позже</string>
     <string name="update_failed_open_page">Нет браузера, чтобы открыть страницу</string>
+    <string name="security_blocked_title">Проверка целостности приложения не пройдена</string>
+    <string name="security_blocked_message">Эта копия была изменена, подписана заново или не является официальной сборкой. В целях безопасности работа невозможна. Установите официальную версию из Google Play, Appteka или со страницы релизов.</string>
+    <string name="security_blocked_close">Закрыть</string>
 </resources>

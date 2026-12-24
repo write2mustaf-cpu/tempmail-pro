@@ -196,3 +196,14 @@ def apk_path(version: str) -> pathlib.Path:
 def ensure_dirs() -> None:
     for path in (STATE_DIR, ARTIFACTS_DIR, LOGS_DIR):
         path.mkdir(parents=True, exist_ok=True)
+
+# Security controls. The admin token protects deployment/site/provider mutations.
+# Without it, mutations are accepted only from an unproxied loopback client.
+SECURITY_HASH_SECRET = os.environ.get("PLATFORM_SECURITY_HASH_SECRET", "").strip()
+PLAY_INTEGRITY_PACKAGE = os.environ.get(
+    "PLAY_INTEGRITY_PACKAGE", "com.bhnsoftech.tempmailpro"
+).strip()
+PLAY_INTEGRITY_CLOUD_PROJECT = os.environ.get("PLAY_INTEGRITY_CLOUD_PROJECT", "").strip()
+SECURITY_NONCE_TTL = int(os.environ.get("SECURITY_NONCE_TTL", "300"))
+SECURITY_EVENT_RETENTION_DAYS = int(os.environ.get("SECURITY_EVENT_RETENTION_DAYS", "90"))
+SECURITY_MAX_BODY = int(os.environ.get("SECURITY_MAX_BODY", str(2 * 1024 * 1024)))

@@ -211,3 +211,29 @@ curl -X POST "$API/api/v1/mail/send" \
 The platform records every attempt, returns `202` on acceptance, and enforces
 the per-mailbox hour/day/recipient/size limits above. It will not send from a
 provider address or from a domain that is no longer in `CUSTOM_MAIL_DOMAINS`.
+
+## Security controls
+
+`platform/run.sh` generates `platform/state/admin.env` (mode 600) with
+`PLATFORM_ADMIN_TOKEN` and `PLATFORM_SECURITY_HASH_SECRET`. Deployments, site
+changes, backend environment/log access, custom mail settings and provider
+operations require the admin token. Without a configured token, only an
+unproxied loopback caller may mutate state.
+
+Every API response receives `X-Request-Id`, `X-Content-Type-Options`,
+`X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP and HSTS
+(on HTTPS). Requests are rate-limited per client and bucket; bodies above
+`SECURITY_MAX_BODY` (2 MB by default) are rejected.
+
+Security endpoints:
+
+- `POST /api/v1/security/nonce` — one-time Play Integrity nonce.
+- `POST /api/v1/security/integrity` — server-side Play Integrity decode.
+- `POST /api/v1/security/events` — batched client signals.
+- `GET /api/v1/security/events` — admin-only event list.
+- `GET /api/v1/security/admin` — configuration/health summary.
+
+Set `GOOGLE_APPLICATION_CREDENTIALS` and `PLAY_INTEGRITY_CLOUD_PROJECT` to
+enable Google Play Integrity verification. Without them the endpoint reports
+`configured=false` and never returns `trusted=true`. See `SECURITY.md` for the
+full model and verification commands.

@@ -115,6 +115,10 @@ class MainActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (!SecurityGuard.enforce(this)) {
+            finish()
+            return
+        }
         prefs = Prefs(this)
         AppCompatDelegate.setDefaultNightMode(prefs.nightMode)
         super.onCreate(savedInstanceState)
@@ -237,6 +241,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!SecurityGuard.enforce(this)) {
+            finish()
+            return
+        }
         // A screen that already handed off to the welcome or the lock has no inbox to refresh, and its views were
         // never built.
         if (isFinishing) return

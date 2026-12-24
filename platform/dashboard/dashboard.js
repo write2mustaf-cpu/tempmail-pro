@@ -398,14 +398,13 @@
   }
 
   function renderEnv(platform) {
-    fetch(`${API}/backend/env`)
-      .then((response) => response.json())
+    api('/backend/env')
       .then((payload) => {
         $('#envEditor').value = JSON.stringify(payload.env || {}, null, 2);
         $('#envStatus').textContent = `الصورة الحالية: ${payload.image}`;
       })
       .catch(() => {
-        $('#envStatus').textContent = 'تعذّر قراءة متغيّرات البيئة';
+        $('#envStatus').textContent = 'تعذّر قراءة متغيّرات البيئة — أدخل رمز الإدارة';
       });
   }
 
@@ -416,7 +415,7 @@
         api('/deployments'),
         api('/site'),
         api('/mail/status'),
-        api('/mail/custom'),
+        api('/mail/custom').catch(() => ({ configured: false })),
         api('/mail/providers/catalog').catch(() => ({ providers: [] }))
       ]);
       state.platform = platform;

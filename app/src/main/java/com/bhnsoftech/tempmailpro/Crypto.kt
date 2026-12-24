@@ -30,6 +30,9 @@ object Crypto {
             null
         }
 
+    fun looksLikeCiphertext(encoded: String): Boolean =
+        runCatching { Base64.decode(encoded, Base64.NO_WRAP).size > IV_BYTES }.getOrDefault(false)
+
     fun decrypt(encoded: String): String? =
         try {
             val bytes = Base64.decode(encoded, Base64.NO_WRAP)
@@ -56,6 +59,8 @@ object Crypto {
                 ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)
+                .setUserAuthenticationRequired(false)
+                .setRandomizedEncryptionRequired(true)
                 .build(),
         )
         return generator.generateKey()
