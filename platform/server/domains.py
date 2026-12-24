@@ -76,7 +76,15 @@ def _iso(timestamp: float) -> str:
 def _health_for(domain: str) -> dict[str, Any]:
     return _HEALTH.get(
         domain,
-        {"status": "unknown", "mx": [], "checkedAt": 0.0, "error": None, "latencyMs": None},
+        {
+            "status": "unknown",
+            "mx": [],
+            "spf": None,
+            "dmarc": None,
+            "checkedAt": 0.0,
+            "error": None,
+            "latencyMs": None,
+        },
     )
 
 
@@ -161,6 +169,10 @@ def records(domains: Iterable[str], sources: dict[str, str] | None = None) -> li
                 "lastFailureAt": stat.get("last_failure_at"),
                 "quarantineUntil": stat.get("quarantine_until") if status == "quarantined" else None,
                 "mx": health.get("mx", []),
+                "spf": health.get("spf"),
+                "dmarc": health.get("dmarc"),
+                "receiveReady": status not in {"unreachable", "quarantined"},
+                "sendReady": bool(health.get("spf")) and bool(health.get("dmarc")),
                 "checkedAt": _iso(health["checkedAt"]) if health.get("checkedAt") else None,
                 "latencyMs": health.get("latencyMs"),
                 "error": health.get("error"),
@@ -179,40 +191,84 @@ def summary(domains: Iterable[str]) -> dict[str, int]:
     return counts
 
 
+DNS_ENDPOINTS = (
+    ("https://dns.google/resolve", {}),
+    ("https://cloudflare-dns.com/dns-query", {}),
+)
+DNS_HEADERS = {"Accept": "application/dns-json", "User-Agent": "TempMailPro-domain-health/1.0"}
+
+
+def _txt_values(payload: dict[str, Any]) -> list[str]:
+    values: list[str] = []
+    for item in payload.get("Answer") or []:
+        if item.get("type") != 16:
+            continue
+        value = str(item.get("data") or "").strip()
+        if len(value) >= 2 and value[0] == value[-1] == '"':
+            value = value[1:-1]
+        value = value.replace('" "', "")
+        if value:
+            values.append(value)
+    return values
+
+
+def _spf(values: list[str]) -> str | None:
+    return next((value for value in values if value.lower().startswith("v=spf1")), None)
+
+
+def _dmarc(values: list[str]) -> str | None:
+    return next((value for value in values if value.lower().startswith("v=dmarc1")), None)
+
+
+async def _query(client: httpx.AsyncClient, name: str, record_type: str) -> tuple[dict[str, Any] | None, str | None]:
+    last_error: str | None = None
+    for url, _ in DNS_ENDPOINTS:
+        try:
+            response = await client.get(url, params={"name": name, "type": record_type})
+            response.raise_for_status()
+            payload = response.json()
+            if isinstance(payload, dict):
+                return payload, None
+            last_error = "DNS response is not an object"
+        except (httpx.HTTPError, ValueError, TypeError) as exc:
+            last_error = f"{type(exc).__name__}: {exc}"[:160]
+    return None, last_error
+
+
 async def _lookup(domain: str) -> dict[str, Any]:
     started = time.monotonic()
-    headers = {"Accept": "application/dns-json", "User-Agent": "TempMailPro-domain-health/1.0"}
-    endpoints = (
-        ("https://dns.google/resolve", {"name": domain, "type": "MX"}),
-        ("https://cloudflare-dns.com/dns-query", {"name": domain, "type": "MX"}),
-    )
-    last_error: str | None = None
-    async with httpx.AsyncClient(timeout=config.DOMAIN_HEALTH_TIMEOUT, headers=headers) as client:
-        for url, params in endpoints:
-            try:
-                response = await client.get(url, params=params)
-                response.raise_for_status()
-                payload = response.json()
-                answers = payload.get("Answer") or []
-                mx = [str(item.get("data", "")) for item in answers if item.get("type") == 15]
-                addresses = [str(item.get("data", "")) for item in answers if item.get("type") == 1]
-                latency = round((time.monotonic() - started) * 1000)
-                if mx:
-                    return {"status": "healthy", "mx": mx, "latencyMs": latency, "error": None}
-                if addresses:
-                    # No MX record, but the host resolves. Mail delivery may still
-                    # work through the A/AAAA fallback, so do not discard it.
-                    return {"status": "degraded", "mx": [], "latencyMs": latency, "error": None}
-                if payload.get("Status") == 3:
-                    return {"status": "unreachable", "mx": [], "latencyMs": latency, "error": "nxdomain"}
-                last_error = f"no MX/A records (status {payload.get('Status')})"
-            except (httpx.HTTPError, ValueError, TypeError) as exc:
-                last_error = f"{type(exc).__name__}: {exc}"[:160]
+    async with httpx.AsyncClient(timeout=config.DOMAIN_HEALTH_TIMEOUT, headers=DNS_HEADERS) as client:
+        mx_result, txt_result, dmarc_result = await asyncio.gather(
+            _query(client, domain, "MX"),
+            _query(client, domain, "TXT"),
+            _query(client, f"_dmarc.{domain}", "TXT"),
+        )
+    mx_payload, mx_error = mx_result
+    txt_payload, _ = txt_result
+    dmarc_payload, _ = dmarc_result
+    answers = (mx_payload or {}).get("Answer") or []
+    mx = [str(item.get("data", "")) for item in answers if item.get("type") == 15]
+    addresses = [str(item.get("data", "")) for item in answers if item.get("type") == 1]
+    txt = _txt_values(txt_payload or {})
+    dmarc_txt = _txt_values(dmarc_payload or {})
+    latency = round((time.monotonic() - started) * 1000)
+    spf = _spf(txt)
+    dmarc = _dmarc(dmarc_txt)
+    if mx:
+        return {"status": "healthy", "mx": mx, "spf": spf, "dmarc": dmarc, "latencyMs": latency, "error": None}
+    if addresses:
+        # No MX record, but the host resolves. Mail delivery may still work
+        # through the A/AAAA fallback, so do not discard it.
+        return {"status": "degraded", "mx": [], "spf": spf, "dmarc": dmarc, "latencyMs": latency, "error": None}
+    if (mx_payload or {}).get("Status") == 3:
+        return {"status": "unreachable", "mx": [], "spf": spf, "dmarc": dmarc, "latencyMs": latency, "error": "nxdomain"}
     return {
         "status": "unknown",
         "mx": [],
-        "latencyMs": round((time.monotonic() - started) * 1000),
-        "error": last_error,
+        "spf": spf,
+        "dmarc": dmarc,
+        "latencyMs": latency,
+        "error": mx_error or f"no MX/A records (status {(mx_payload or {}).get('Status')})",
     }
 
 

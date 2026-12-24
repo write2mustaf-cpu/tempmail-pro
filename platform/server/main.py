@@ -24,7 +24,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, deployer, inbound as inbound_mail, providers
+from . import config, db, deployer, inbound as inbound_mail, outbound, providers
 from .multi import engine as multi_engine
 from .multi.base import ProviderError
 
@@ -364,14 +364,29 @@ async def inbound_webhook(request: Request) -> dict[str, Any]:
 
 
 def _custom_mail_view(secret: str = "") -> dict[str, Any]:
+    from . import domains as domain_service
+
     domains = providers.custom_domains()
+    stats = db.custom_inbound_stats(domains)
+    records = domain_service.records(domains, {domain: "custom" for domain in domains})
+    for record in records:
+        inbound = stats.get(record["domain"]) or {}
+        record["inbound"] = {
+            "total": int(inbound.get("total") or 0),
+            "unread": int(inbound.get("unread") or 0),
+            "lastReceivedAt": inbound.get("last_received_at"),
+        }
     return {
         "domains": domains,
+        "records": records,
         "configured": bool(domains),
         "secret": secret,
         "secretConfigured": bool(config.inbound_secret()),
         "inboundUrl": f"{config.PUBLIC_BASE_URL}/api/v1/inbound",
         "mxTarget": "route via Cloudflare Email Routing to the Worker below",
+        "retentionHours": config.CUSTOM_MAIL_TTL_HOURS,
+        "maxBytes": config.INBOUND_MAX_BYTES,
+        "sending": outbound.status_view(),
     }
 
 
@@ -462,6 +477,42 @@ async def mail_proxy(path: str, request: Request) -> Response:
     method = request.method
 
     try:
+        if path == "send/status" and method == "GET":
+            mailbox = outbound.session_mailbox(sid)["address"] if sid else None
+            return JSONResponse(outbound.status_view(mailbox))
+
+        if path in {"send/history", "send/messages"} and method == "GET":
+            mailbox = outbound.session_mailbox(sid)["address"]
+            limit = int(request.query_params.get("limit", "20") or 20)
+            return JSONResponse({"messages": outbound.history_view(mailbox, limit)})
+
+        if path == "send" and method == "POST":
+            mailbox = outbound.session_mailbox(sid)["address"]
+            if not config.smtp_configured():
+                raise outbound.OutboundError("SMTP relay is not configured", 503)
+            outbound.enforce_limits(mailbox)
+            values = outbound.validate(payload, mailbox)
+            message = outbound.build_message(mailbox, values)
+            message_id = db.save_outbound_message(mailbox, ", ".join(values["to"]), values["subject"])
+            try:
+                smtp_code = await outbound.send(message)
+            except outbound.OutboundError as exc:
+                db.finish_outbound_message(message_id, "failed", smtp_code=exc.smtp_code, error=str(exc))
+                return JSONResponse(
+                    status_code=exc.status,
+                    content={"detail": str(exc), "id": message_id, "smtpCode": exc.smtp_code},
+                )
+            db.finish_outbound_message(message_id, "sent", smtp_code=smtp_code)
+            return JSONResponse(
+                {
+                    "id": message_id,
+                    "status": "sent",
+                    "accepted": len(values["to"]),
+                    "recipients": values["to"],
+                    "smtpCode": smtp_code,
+                },
+                status_code=202,
+            )
         if path == "status" and method == "GET":
             return JSONResponse(await providers.provider_status())
 
@@ -693,6 +744,11 @@ async def mail_proxy(path: str, request: Request) -> Response:
                 "permanent": exc.permanent,
                 "retryable": exc.retryable,
             },
+        )
+    except outbound.OutboundError as exc:
+        return JSONResponse(
+            status_code=exc.status,
+            content={"detail": str(exc), "smtpCode": exc.smtp_code},
         )
     except providers.MailNotFound as exc:
         return JSONResponse(status_code=404, content={"detail": str(exc)})

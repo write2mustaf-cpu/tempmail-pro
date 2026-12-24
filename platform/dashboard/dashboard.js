@@ -258,6 +258,29 @@
       ? `السر الحالي: ${secret} — احفظه في Worker ولا تشاركه.`
       : (data.secretConfigured ? 'السر محفوظ في الخادم ولن يُعرض مرة أخرى. يمكنك توليد سر جديد.' : '');
     $('#workerSnippet').value = workerCode(data, secret);
+    const readiness = (data.records || []).map((record) => {
+      const inbound = record.inbound || {};
+      return `${record.domain}: استقبال ${record.receiveReady ? '✓' : '—'} · SPF ${record.spf ? '✓' : '—'} · DMARC ${record.dmarc ? '✓' : '—'} · وارد ${inbound.total || 0}`;
+    }).join(' · ');
+    $('#customDomainReadiness').textContent = readiness;
+    renderSending(data.sending || {});
+  }
+
+  function renderSending(send) {
+    const configured = Boolean(send && send.configured);
+    const badge = $('#sendState');
+    badge.className = `status ${configured ? 'success' : 'idle'}`;
+    badge.textContent = configured ? 'مهيأ' : 'غير مهيأ';
+    $('#sendRelay').textContent = configured
+      ? `${send.host || '—'}:${send.port || '—'} (${send.security || '—'})`
+      : '—';
+    $('#sendAuth').textContent = send && send.authConfigured ? 'نعم' : 'لا';
+    const limits = (send && send.limits) || {};
+    $('#sendLimits').textContent = `${limits.perHour || '—'}/ساعة · ${limits.perDay || '—'}/يوم · ${limits.recipients || '—'} مستلم`;
+    $('#sendReadiness').textContent = configured
+      ? `النطاقات المسموحة للإرسال: ${(send.allowedDomains || []).join(', ') || 'أضف نطاقًا مخصصًا أولًا'}.`
+      : 'أضف SMTP_HOST وSMTP_PORT وSMTP_SECURITY وبيانات الدخول إلى بيئة تشغيل المنصة، ثم أعد تشغيلها.';
+    $('#sendEnv').textContent = configured ? '' : `المطلوب: ${(send.requiredEnvironment || []).join(', ')}`;
   }
 
   async function saveCustomMail(extra = {}) {
