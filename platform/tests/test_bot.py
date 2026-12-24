@@ -231,6 +231,7 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
         def __init__(self):
             self.sent = []
             self.edited = []
+            self.documents = []
 
         async def send(self, chat_id, text, *, reply_markup=None):
             self.sent.append((chat_id, text, reply_markup))
@@ -238,8 +239,11 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
         async def edit(self, chat_id, message_id, text, *, reply_markup=None):
             self.edited.append((chat_id, message_id, text, reply_markup))
 
-        async def typing(self, chat_id):
+        async def typing(self, chat_id, action="typing"):
             pass
+
+        async def send_document(self, chat_id, path, caption=""):
+            self.documents.append((chat_id, path, caption))
 
         async def answer(self, callback_id, text=""):
             pass
@@ -286,6 +290,9 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
         async def domains(self):
             return ["euploading.com", "example.test"]
 
+        async def release(self):
+            return {"versionName": "1.10.0"}
+
     async def test_accounts_switch_and_inbox_rendering(self):
         previous = os.environ.get("TELEGRAM_ADMIN_IDS")
         os.environ["TELEGRAM_ADMIN_IDS"] = ""
@@ -320,6 +327,28 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
                 os.environ.pop("TELEGRAM_ADMIN_IDS", None)
             else:
                 os.environ["TELEGRAM_ADMIN_IDS"] = previous
+
+    async def test_apk_file_delivery_uses_local_artifact(self):
+        previous = bot.local_apk_path
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                apk = Path(tmp) / "TempMailPro-1.10.0.apk"
+                apk.write_bytes(b"fake apk")
+                bot.local_apk_path = lambda version: apk if version == "1.10.0" else None
+                sessions = bot.Sessions(Path(tmp) / "sessions.json")
+                telegram = self.Telegram()
+                platform = self.Platform()
+                handler = bot.Bot(
+                    telegram,
+                    platform,
+                    sessions,
+                    bot.OffsetStore(Path(tmp) / "offset.json"),
+                )
+                await handler.apk_file(1)
+                self.assertEqual(telegram.documents[-1][1], apk)
+                self.assertIn("1.10.0", telegram.documents[-1][2])
+        finally:
+            bot.local_apk_path = previous
 
     async def test_new_mailbox_accepts_selected_domain(self):
         with tempfile.TemporaryDirectory() as tmp:

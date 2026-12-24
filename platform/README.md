@@ -159,6 +159,7 @@ a full mailbox and deployment console, not a separate data store:
 - paginated inbox with unread state and verification-code previews;
 - manual refresh plus a 30–300 second watcher that alerts on a new message;
 - address creation on a chosen domain (`/new name@domain` or the domain buttons);
+- APK delivery inside Telegram, using the exact artifact published by the platform;
 - destructive actions behind confirmation, with per-chat rate limits;
 - an admin panel for web/Android/backend/all deployments, versions, and logs.
 
@@ -210,7 +211,8 @@ Commands:
 | `/watch [30-300]` | Alert when a new message arrives |
 | `/cancel` | Stop the active watcher |
 | `/site` | Public website URL |
-| `/apk` | Android APK URL |
+| `/apk` | Android APK URL and direct file button |
+| `/apkfile` | Send the published APK as a Telegram document |
 | `/status` | Website, APK, backend and deployment status |
 | `/backend` | Backend container health |
 | `/versions` | Published web and APK versions |

@@ -46,6 +46,8 @@ PREFERRED_DOMAINS = ("euploading.com", "punkproof.com", "deltajohnsons.com", "ma
 DEPLOY_TARGETS = {"web", "android", "backend", "all"}
 INBOX_PAGE_SIZE = 8
 MAX_ACCOUNTS = 10
+MAX_UPLOAD_BYTES = 49 * 1024 * 1024
+APK_VERSION_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$")
 
 MAIN_KEYBOARD = {
     "keyboard": [
@@ -126,6 +128,15 @@ def split_address(value: str) -> tuple[str, str | None]:
     if not DOMAIN_RE.fullmatch(domain):
         raise ValueError("النطاق غير صالح")
     return local, domain
+
+
+def local_apk_path(version: str) -> Path | None:
+    """Return a published APK only for a safe version and an existing file."""
+    version = str(version or "").strip()
+    if not APK_VERSION_RE.fullmatch(version):
+        return None
+    path = ROOT / "dist" / f"TempMailPro-{version}.apk"
+    return path if path.is_file() else None
 
 
 def parse_deploy_args(rest: str) -> tuple[str, str | None]:
@@ -237,6 +248,9 @@ class Platform:
 
     async def backend(self) -> dict[str, Any]:
         return await self.request("GET", "/api/v1/backend")
+
+    async def release(self) -> dict[str, Any]:
+        return await self.request("GET", "/api/v1/releases/latest")
 
     async def deploy(self, target: str, version: str | None = None) -> dict[str, Any]:
         payload = {"version": version} if version else {}
@@ -590,11 +604,37 @@ class Telegram:
         except RuntimeError:
             pass
 
-    async def typing(self, chat_id: int) -> None:
+    async def typing(self, chat_id: int, action: str = "typing") -> None:
         try:
-            await self.call("sendChatAction", chat_id=chat_id, action="typing")
+            await self.call("sendChatAction", chat_id=chat_id, action=action)
         except RuntimeError:
             pass
+
+    async def send_document(self, chat_id: int, path: Path, caption: str = "") -> Any:
+        with path.open("rb") as handle:
+            response = await self.client.post(
+                f"https://api.telegram.org/bot{self.token}/sendDocument",
+                data={
+                    "chat_id": str(chat_id),
+                    "caption": clip(caption, 900),
+                    "parse_mode": "HTML",
+                },
+                files={
+                    "document": (
+                        path.name,
+                        handle,
+                        "application/vnd.android.package-archive",
+                    )
+                },
+                timeout=httpx.Timeout(300.0, connect=10.0),
+            )
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise RuntimeError(f"Telegram returned HTTP {response.status_code}") from exc
+        if not data.get("ok"):
+            raise RuntimeError(str(data.get("description") or "Telegram API error"))
+        return data.get("result")
 
 
 class Bot:
@@ -666,6 +706,7 @@ class Bot:
             {"command": "versions", "description": "الإصدارات المنشورة"},
             {"command": "site", "description": "رابط الموقع"},
             {"command": "apk", "description": "رابط تطبيق Android"},
+            {"command": "apkfile", "description": "إرسال ملف APK عبر تلغرام"},
             {"command": "admin", "description": "لوحة الإدارة (للمشرف)"},
             {"command": "deploy", "description": "نشر خدمة (للمشرف)"},
             {"command": "logs", "description": "سجل عملية نشر (للمشرف)"},
@@ -734,6 +775,8 @@ class Bot:
             await self.site(chat_id)
         elif command == "apk":
             await self.apk(chat_id)
+        elif command == "apkfile":
+            await self.apk_file(chat_id)
         elif command == "backend":
             await self.backend(chat_id)
         elif command in {"new", "mail"}:
@@ -880,9 +923,53 @@ class Bot:
     async def apk(self, chat_id: int) -> None:
         try:
             info = await self.platform.info()
-            await self._link(chat_id, "📱 <b>تطبيق Android</b>", info.get("android", {}).get("url"))
+            android = info.get("android") or {}
+            url = str(android.get("url") or "").strip()
+            version = str(android.get("activeVersion") or "—")
         except PlatformError as exc:
             await self.tg.send(chat_id, f"⚠️ {esc(exc)}")
+            return
+        if not url:
+            await self.tg.send(chat_id, "⚠️ رابط التطبيق غير متاح حاليًا.")
+            return
+        await self.tg.send(
+            chat_id,
+            f"📱 <b>تطبيق Android</b>\nالإصدار: <code>{esc(version)}</code>\n"
+            f"<code>{esc(url)}</code>",
+            reply_markup={
+                "inline_keyboard": [
+                    [{"text": "🌐 فتح الرابط", "url": url}],
+                    [{"text": "📥 إرسال ملف APK", "callback_data": "apkfile"}],
+                ]
+            },
+        )
+
+    async def apk_file(self, chat_id: int) -> None:
+        if not await self._rate_limited(chat_id, "apkfile", 1, 30):
+            return
+        try:
+            release = await self.platform.release()
+        except PlatformError as exc:
+            await self.tg.send(chat_id, f"⚠️ تعذر قراءة إصدار التطبيق: {esc(exc)}")
+            return
+        version = str(release.get("versionName") or "").strip()
+        path = local_apk_path(version)
+        if path is None:
+            await self.tg.send(chat_id, "⚠️ ملف APK لهذا الإصدار غير موجود على خادم البوت.")
+            return
+        size = path.stat().st_size
+        if size > MAX_UPLOAD_BYTES:
+            await self.tg.send(chat_id, "⚠️ حجم الملف أكبر من حد تيليجرام؛ استخدم رابط التحميل.")
+            return
+        await self.tg.typing(chat_id, "upload_document")
+        caption = (
+            f"📱 <b>TempMail Pro {esc(version)}</b>\n"
+            f"الحجم: {size / (1024 * 1024):.1f} MB"
+        )
+        try:
+            await self.tg.send_document(chat_id, path, caption)
+        except RuntimeError as exc:
+            await self.tg.send(chat_id, f"⚠️ تعذر إرسال الملف: {esc(exc)}")
 
     async def backend(self, chat_id: int) -> None:
         try:
@@ -1610,6 +1697,8 @@ class Bot:
                 await self.site(chat_id)
             elif data == "apk":
                 await self.apk(chat_id)
+            elif data == "apkfile":
+                await self.apk_file(chat_id)
             elif data == "status":
                 await self.status(chat_id)
             elif message_id:
