@@ -503,6 +503,49 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
             message["contact"] = contact
         return message
 
+
+    async def test_profile_and_json_export(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            telegram = self.Telegram()
+            platform = self.Platform()
+            sessions = bot.Sessions(Path(tmp) / "sessions.json")
+            store = bot.RegistrationStore(Path(tmp) / "registrations.db")
+            store.register(7, 7, "+201234567890")
+            await sessions.put(7, {"address": "box@example.test", "password": "p", "token": "t"})
+            handler = bot.Bot(
+                telegram,
+                platform,
+                sessions,
+                bot.OffsetStore(Path(tmp) / "offset.json"),
+                store,
+            )
+            await handler.dispatch({"message": self._message(7, "/profile")})
+            self.assertIn("ملف حسابي", telegram.sent[-1][1])
+            self.assertIn("box@example.test", telegram.sent[-1][1])
+            self.assertNotIn("+201234567890", telegram.sent[-1][1])
+
+            await handler.dispatch({"message": self._message(7, "/export")})
+            _, path, caption, mime = telegram.documents[-1]
+            self.assertEqual(mime, "application/json")
+            self.assertIn("تصدير بيانات", caption)
+            self.assertTrue(str(path).endswith(".json"))
+
+    async def test_export_without_mailbox_is_safe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            telegram = self.Telegram()
+            store = bot.RegistrationStore(Path(tmp) / "registrations.db")
+            store.register(7, 7, "+201234567890")
+            handler = bot.Bot(
+                telegram,
+                self.Platform(),
+                bot.Sessions(Path(tmp) / "sessions.json"),
+                bot.OffsetStore(Path(tmp) / "offset.json"),
+                store,
+            )
+            await handler.dispatch({"message": self._message(7, "/export")})
+            self.assertIn("لا يوجد صندوق نشط", telegram.sent[-1][1])
+            self.assertEqual(telegram.documents, [])
+
     async def test_unregistered_users_are_locked_out(self):
         with tempfile.TemporaryDirectory() as tmp:
             telegram = self.Telegram()

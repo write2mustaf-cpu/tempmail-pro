@@ -95,6 +95,7 @@ class RegistrationStore:
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.path, timeout=10)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout = 5000")
         return conn
 
     def get(self, user_id: int) -> dict[str, object] | None:

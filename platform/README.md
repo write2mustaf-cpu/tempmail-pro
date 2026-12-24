@@ -172,7 +172,9 @@ a full mailbox console, not a separate data store:
 - mandatory phone registration before any command, button, or callback can run;
 - a server-side registration middleware gate (not just hidden UI) that accepts only the sender's own Telegram contact;
 - persistent registration in `platform/state/bot_users.db` with a unique phone number, status, and verification state;
-- account self-service: update the registered phone, review the privacy policy, or delete the registration and saved mailboxes;
+- account self-service: `/profile`, phone update, privacy policy, and deletion of the registration and saved mailboxes;
+- JSON data export (`/export`) containing the registration summary, saved mailbox addresses, and up to 200 inbox message summaries, without passwords or tokens;
+- per-update timeout plus an unexpected-error reply, so one stuck request cannot freeze polling forever;
 - one-tap mark-all-read with a result summary;
 - automatic re-login when a mailbox token expires (the saved password is used once, then the new token is persisted);
 - confirmed `/clear` to remove every message in the active mailbox while keeping the mailbox;
@@ -228,7 +230,10 @@ the locked-access prompt for every other command, button, or callback. Registere
 users keep their registration across bot restarts; `/phone` replaces the number
 after another self-contact share, and `/privacy` or `/deleteaccount confirm`
 lets them review or remove their data. Registration attempts are rate-limited to
-five per ten minutes per chat.
+five per ten minutes per chat. Registration SQLite connections set a five-second
+busy timeout, and every update is bounded by a 360-second handler timeout; an
+unexpected failure sends a short generic reply instead of leaving the user
+without feedback.
 
 Commands:
 
@@ -246,6 +251,8 @@ Commands:
 | `/phone` | Re-share the sender's own contact to update the registered phone |
 | `/privacy` | Show the privacy policy and the currently stored registration data |
 | `/deleteaccount confirm` | Delete the registration, phone number, and saved mailboxes |
+| `/profile` | Show registration, masked phone, mailbox count, active address, and unread count |
+| `/export` | Send a JSON export of the account, mailbox addresses, and message summaries |
 | `/delete ID` | Delete a message |
 | `/clear confirm` | Delete every message in the active mailbox after confirmation |
 | `/accounts` | List saved mailboxes and switch/delete |

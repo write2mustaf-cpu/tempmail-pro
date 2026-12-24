@@ -25,6 +25,7 @@ from platform.bot.registration import (
     RegistrationError,
     RegistrationStore,
     mask_phone,
+    utc_now,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -58,13 +59,14 @@ RETRYABLE_STATUS = {408, 425, 429, 500, 502, 503, 504}
 GET_ATTEMPTS = 3
 COMMAND_LIMIT = 40
 CALLBACK_LIMIT = 80
+UPDATE_TIMEOUT = 360
 
 MAIN_KEYBOARD = {
     "keyboard": [
         [{"text": "📥 صندوق جديد"}, {"text": "📨 الرسائل"}],
         [{"text": "📋 الحسابات"}, {"text": "🌐 النطاقات"}],
         [{"text": "🌐 الموقع"}, {"text": "📱 التطبيق"}, {"text": "🩺 الحالة"}],
-        [{"text": "📱 رقمي"}, {"text": "🔐 الخصوصية"}],
+        [{"text": "👤 حسابي"}, {"text": "📱 رقمي"}, {"text": "🔐 الخصوصية"}],
     ],
     "resize_keyboard": True,
     "is_persistent": True,
@@ -719,9 +721,13 @@ class Bot:
                 for update in updates or []:
                     offset = max(offset, int(update.get("update_id", 0)) + 1)
                     try:
-                        await self.dispatch(update)
+                        await asyncio.wait_for(self.dispatch(update), timeout=UPDATE_TIMEOUT)
+                    except asyncio.TimeoutError:
+                        LOG.warning("update %s timed out", update.get("update_id"))
+                        await self._report_update_error(update)
                     except Exception:
                         LOG.exception("failed to handle update %s", update.get("update_id"))
+                        await self._report_update_error(update)
                     try:
                         self.offset_store.set(offset)
                     except OSError as exc:
@@ -757,6 +763,8 @@ class Bot:
             {"command": "apkfile", "description": "إرسال ملف APK عبر تلغرام"},
             {"command": "privacy", "description": "سياسة الخصوصية وبياناتي"},
             {"command": "deleteaccount", "description": "حذف حسابي وبياناتي"},
+            {"command": "profile", "description": "ملخص حسابي وصناديقي"},
+            {"command": "export", "description": "تصدير بياناتي ورسائلي كملف JSON"},
             {"command": "help", "description": "المساعدة"},
         ]
         try:
@@ -792,6 +800,27 @@ class Bot:
             await self.on_message(message)
         elif callback:
             await self.on_callback(callback)
+
+    @staticmethod
+    def _update_chat_id(update: dict[str, Any]) -> int:
+        message = update.get("message") or {}
+        callback = update.get("callback_query") or {}
+        callback_message = callback.get("message") or {}
+        source = message.get("chat") or callback_message.get("chat") or {}
+        user = message.get("from") or callback.get("from") or {}
+        return int(source.get("id") or user.get("id") or 0)
+
+    async def _report_update_error(self, update: dict[str, Any]) -> None:
+        chat_id = self._update_chat_id(update)
+        if not chat_id:
+            return
+        try:
+            await self.tg.send(
+                chat_id,
+                "⚠️ حدث خطأ غير متوقع أثناء تنفيذ الطلب. حاول مرة أخرى.",
+            )
+        except Exception:
+            LOG.exception("failed to report update error chat=%s", chat_id)
 
     async def on_unregistered(
         self,
@@ -935,6 +964,122 @@ class Bot:
             reply_markup={"inline_keyboard": rows} if rows else REGISTRATION_KEYBOARD,
         )
 
+
+    async def profile(self, chat_id: int, user_id: int) -> None:
+        record = self.registration.get(user_id)
+        accounts = await self.sessions.all(chat_id)
+        active = next((item for item in accounts if item.get("active")), None)
+        await self.tg.typing(chat_id)
+        unread = "—"
+        if active is not None:
+            try:
+                items = await self._mailbox_call(
+                    chat_id, active, lambda token: self.platform.messages(token)
+                )
+                unread = str(sum(1 for item in items if not item.get("seen")))
+            except (PlatformError, RuntimeError):
+                unread = "تعذر الجلب"
+        lines = [
+            "👤 <b>ملف حسابي</b>",
+            f"Telegram ID: <code>{user_id}</code>",
+            f"الهاتف: <code>{esc(mask_phone(str((record or {}).get('phone') or '—')))}</code>",
+            f"تاريخ التسجيل: <code>{esc((record or {}).get('registered_at') or '—')}</code>",
+            f"حالة الحساب: <b>{esc((record or {}).get('status') or '—')}</b>",
+            f"الصناديق المحفوظة: <b>{len(accounts)}</b> / {MAX_ACCOUNTS}",
+        ]
+        if active is not None:
+            lines += [
+                f"الصندوق النشط: <code>{esc(active.get('address'))}</code>",
+                f"غير المقروء: <b>{esc(unread)}</b>",
+            ]
+        else:
+            lines.append("لا يوجد صندوق نشط بعد.")
+        rows = [
+            [
+                {"text": "📥 صندوق جديد", "callback_data": "new"},
+                {"text": "📨 الرسائل", "callback_data": "messages:0"},
+            ],
+            [
+                {"text": "📤 تصدير بياناتي", "callback_data": "export"},
+                {"text": "🔐 الخصوصية", "callback_data": "privacy"},
+            ],
+        ]
+        await self.tg.send(chat_id, "\n".join(lines), reply_markup={"inline_keyboard": rows})
+
+    async def export_data(self, chat_id: int, user_id: int) -> None:
+        if not await self._rate_limited(chat_id, "export", 2, 600):
+            return
+        session = await self.sessions.get(chat_id)
+        if session is None:
+            await self.tg.send(
+                chat_id,
+                "ℹ️ لا يوجد صندوق نشط لتصديره. أنشئ صندوقاً أولاً عبر /new.",
+                reply_markup=MAIN_KEYBOARD,
+            )
+            return
+        try:
+            items = await self._mailbox_call(
+                chat_id, session, lambda token: self.platform.messages(token)
+            )
+        except (PlatformError, RuntimeError) as exc:
+            await self.tg.send(chat_id, f"⚠️ تعذر جلب الرسائل للتصدير: {esc(exc)}")
+            return
+        record = self.registration.get(user_id) or {}
+        accounts = await self.sessions.all(chat_id)
+        exported = {
+            "exportedAt": utc_now(),
+            "account": {
+                "telegramUserId": user_id,
+                "phone": record.get("phone"),
+                "registeredAt": record.get("registered_at"),
+                "status": record.get("status"),
+            },
+            "mailbox": {
+                "address": session.get("address"),
+                "createdAt": session.get("createdAt"),
+            },
+            "accounts": [
+                {"address": item.get("address"), "active": bool(item.get("active"))}
+                for item in accounts
+            ],
+            "messageCount": len(items),
+            "truncated": len(items) > 200,
+            "messages": [
+                {
+                    "id": item.get("id"),
+                    "subject": item.get("subject"),
+                    "from": item.get("from"),
+                    "seen": item.get("seen"),
+                    "createdAt": item.get("createdAt"),
+                    "intro": item.get("intro"),
+                }
+                for item in items[:200]
+            ],
+        }
+        safe_address = re.sub(r"[^A-Za-z0-9._-]", "_", str(session.get("address") or "mailbox"))
+        handle = tempfile.NamedTemporaryFile(
+            "w",
+            encoding="utf-8",
+            suffix=".json",
+            prefix="tempmail-export-",
+            delete=False,
+        )
+        try:
+            with handle:
+                json.dump(exported, handle, ensure_ascii=False, indent=2)
+            path = Path(handle.name)
+            await self.tg.send_document(
+                chat_id,
+                path,
+                caption=f"📤 تصدير بيانات <code>{esc(safe_address)}</code>",
+                mime="application/json",
+            )
+        finally:
+            try:
+                Path(handle.name).unlink(missing_ok=True)
+            except OSError:
+                pass
+
     async def delete_account(
         self,
         chat_id: int,
@@ -1006,6 +1151,7 @@ class Bot:
             "🩺 الحالة": "status",
             "⏹ إيقاف": "cancel",
             "🔄 تحديث": "messages",
+            "👤 حسابي": "profile",
             "📱 رقمي": "phone",
             "🔐 الخصوصية": "privacy",
         }
@@ -1076,6 +1222,10 @@ class Bot:
             await self.privacy(chat_id, int(user.get("id") or 0))
         elif command == "deleteaccount":
             await self.delete_account(chat_id, int(user.get("id") or 0), rest)
+        elif command == "profile":
+            await self.profile(chat_id, int(user.get("id") or 0))
+        elif command == "export":
+            await self.export_data(chat_id, int(user.get("id") or 0))
         elif command == "accounts":
             await self.accounts(chat_id)
         elif command == "switch":
@@ -1128,7 +1278,7 @@ class Bot:
             "<b>المتابعة</b>\n"
             "/watch [ثواني] · /cancel\n\n"
             "<b>الحساب</b>\n"
-            "/phone · /privacy · /deleteaccount\n\n"
+            "/profile · /phone · /privacy · /export · /deleteaccount\n\n"
             "<b>الخدمة</b>\n"
             "/status · /backend · /versions · /site · /apk · /apkfile · /id\n\n"
             "كل الأوامر تعمل بالعربية، والبحث يشمل الموضوع والمرسل والرمز.",
@@ -1155,7 +1305,10 @@ class Bot:
                 {"text": "🌐 الموقع", "callback_data": "site"},
                 {"text": "📱 التطبيق", "callback_data": "apk"},
             ],
-            [{"text": "🩺 الحالة", "callback_data": "status"}],
+            [
+                {"text": "👤 حسابي", "callback_data": "profile"},
+                {"text": "🩺 الحالة", "callback_data": "status"},
+            ],
         ]
         return {"inline_keyboard": rows}
 
@@ -2088,6 +2241,7 @@ class Bot:
                 self.watchers.pop(chat_id, None)
 
     async def cancel(self, chat_id: int) -> None:
+        self.pending_phone_updates.discard(chat_id)
         task = self.watchers.pop(chat_id, None)
         if task:
             task.cancel()
@@ -2153,6 +2307,12 @@ class Bot:
                 await self.read_all(chat_id, message_id)
             elif data == "clear:confirm":
                 await self.clear(chat_id, "confirm", message_id)
+            elif data == "profile":
+                await self.profile(chat_id, int(user.get("id") or 0))
+            elif data == "export":
+                await self.export_data(chat_id, int(user.get("id") or 0))
+            elif data == "privacy":
+                await self.privacy(chat_id, int(user.get("id") or 0))
             elif data == "reg:phone":
                 await self.phone(chat_id, int(user.get("id") or 0))
             elif data == "reg:delete":
