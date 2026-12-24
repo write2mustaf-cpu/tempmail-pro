@@ -2,10 +2,16 @@
 from __future__ import annotations
 
 import asyncio
+import csv
+import hmac
+import io
 import json
 import mimetypes
+import os
 import pathlib
 import re
+import secrets
+import time
 import urllib.parse
 from contextlib import asynccontextmanager
 from typing import Any
@@ -18,7 +24,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, deployer, providers
+from . import config, db, deployer, inbound as inbound_mail, providers
+from .multi import engine as multi_engine
+from .multi.base import ProviderError
 
 TARGETS = ("web", "android", "backend")
 _running: set[asyncio.Task] = set()
@@ -32,7 +40,15 @@ async def lifespan(_: FastAPI):
     interrupted = db.mark_interrupted()
     if interrupted:
         print(f"[platform] marked {interrupted} interrupted deployment(s) as failed")
-    yield
+    monitor = asyncio.create_task(multi_engine.health_monitor())
+    try:
+        yield
+    finally:
+        monitor.cancel()
+        try:
+            await monitor
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(title="TempMail Pro delivery platform", version="1.0.0", lifespan=lifespan)
@@ -160,7 +176,11 @@ def app_config() -> dict[str, Any]:
         "siteUrl": config.site_url(),
         "apkUrl": f"{config.PUBLIC_BASE_URL}/downloads/android/TempMailPro-{version}.apk",
         "backendUrl": config.BACKEND_PUBLIC_URL,
-        "features": ["addresses", "inbox", "categories", "verification-codes", "attachments", "qr"],
+        "features": [
+            "addresses", "inbox", "categories", "verification-codes", "attachments", "qr",
+            "domain-health", "domain-stats", "domain-quarantine", "provider-health",
+            *(["custom-domains"] if providers.custom_domains() else []),
+        ],
     }
 
 
@@ -299,11 +319,114 @@ async def set_backend_environment(request: Request) -> dict[str, Any]:
 # ----------------------------------------------------------------------- mail API
 
 
+@app.post("/api/v1/inbound")
+async def inbound_webhook(request: Request) -> dict[str, Any]:
+    """Receive raw MIME from Cloudflare Email Routing / an Email Worker."""
+    secret = config.inbound_secret()
+    if not secret:
+        raise HTTPException(status_code=503, detail="inbound mail is not configured")
+    authorization = request.headers.get("authorization", "")
+    provided = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
+    provided = provided or request.headers.get("x-inbound-secret", "").strip()
+    if not hmac.compare_digest(provided.encode("utf-8"), secret.encode("utf-8")):
+        raise HTTPException(status_code=401, detail="invalid inbound secret")
+    raw = await request.body()
+    if not raw:
+        raise HTTPException(status_code=422, detail="empty message")
+    if len(raw) > config.INBOUND_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="message too large")
+    domains = providers.custom_domains()
+    if not domains:
+        raise HTTPException(status_code=409, detail="no custom mail domains configured")
+    messages = inbound_mail.parse(raw, domains)
+    if not messages:
+        raise HTTPException(status_code=422, detail="no recipient on a configured custom domain")
+    accepted = sum(1 for message in messages if db.save_custom_message(message.as_record()))
+    return {
+        "accepted": accepted,
+        "duplicates": len(messages) - accepted,
+        "recipients": [message.recipient for message in messages],
+    }
+
+
+def _custom_mail_view(secret: str = "") -> dict[str, Any]:
+    domains = providers.custom_domains()
+    return {
+        "domains": domains,
+        "configured": bool(domains),
+        "secret": secret,
+        "secretConfigured": bool(config.inbound_secret()),
+        "inboundUrl": f"{config.PUBLIC_BASE_URL}/api/v1/inbound",
+        "mxTarget": "route via Cloudflare Email Routing to the Worker below",
+    }
+
+
+@app.get("/api/v1/mail/custom")
+def custom_mail_config() -> dict[str, Any]:
+    return _custom_mail_view()
+
+
+@app.post("/api/v1/mail/custom")
+async def set_custom_mail_config(request: Request) -> dict[str, Any]:
+    try:
+        payload = await request.json()
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=422, detail="invalid JSON") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=422, detail="expected an object")
+    if "domains" in payload:
+        raw_domains = payload.get("domains") or []
+        if isinstance(raw_domains, str):
+            raw_domains = re.split(r"[,\s]+", raw_domains)
+        if not isinstance(raw_domains, list):
+            raise HTTPException(status_code=422, detail="domains must be a list")
+        domains = []
+        for value in raw_domains[:10]:
+            domain = inbound_mail_domain(value)
+            if domain and domain not in domains:
+                domains.append(domain)
+        db.set_setting("custom_mail_domains", json.dumps(domains))
+    response_secret = ""
+    if payload.get("generateSecret"):
+        response_secret = secrets.token_urlsafe(32)
+        db.set_setting("inbound_secret", response_secret)
+    elif "secret" in payload:
+        secret = str(payload.get("secret") or "").strip()
+        if secret and len(secret) < 16:
+            raise HTTPException(status_code=422, detail="secret must be at least 16 characters")
+        db.set_setting("inbound_secret", secret)
+        response_secret = secret
+    return _custom_mail_view(response_secret)
+
+
+def inbound_mail_domain(value: Any) -> str | None:
+    from . import domains as domain_service
+
+    return domain_service.normalize(value)
+
+
 HOP_BY_HOP = {
     "host", "connection", "content-length", "accept-encoding", "transfer-encoding",
     "upgrade", "keep-alive", "proxy-authorization", "te", "trailer",
 }
 ALLOWED_MAIL_METHODS = {"GET", "POST", "PATCH", "DELETE"}
+
+
+def _admin_allowed(request: Request) -> bool:
+    expected = os.environ.get("PLATFORM_ADMIN_TOKEN", "").strip()
+    if not expected:
+        return True
+    provided = request.headers.get("x-admin-token", "")
+    if not provided:
+        authorization = request.headers.get("authorization", "")
+        if authorization.lower().startswith("bearer "):
+            provided = authorization[7:].strip()
+    return bool(provided) and hmac.compare_digest(provided, expected)
+
+
+def _require_admin(request: Request) -> None:
+    if not _admin_allowed(request):
+        raise HTTPException(status_code=401, detail="admin token required")
 
 
 @app.api_route("/api/v1/mail/{path:path}", methods=sorted(ALLOWED_MAIL_METHODS))
@@ -328,6 +451,152 @@ async def mail_proxy(path: str, request: Request) -> Response:
         if path == "status" and method == "GET":
             return JSONResponse(await providers.provider_status())
 
+        if path in {"providers/catalog", "provider/catalog"} and method == "GET":
+            return JSONResponse(
+                {"providers": await multi_engine.provider_catalog(), "checkedAt": providers._iso(time.time())}
+            )
+
+        if path in {"providers/diagnostics", "provider/diagnostics"} and method in {"GET", "POST"}:
+            create = request.query_params.get("create", "").strip().lower() in {"1", "true", "yes"}
+            return JSONResponse(await multi_engine.diagnostics(create=create))
+
+        if path in {"providers/errors", "provider/errors"} and method == "GET":
+            limit = int(request.query_params.get("limit", "100") or 100)
+            provider = request.query_params.get("provider") or None
+            rows = await multi_engine.provider_events(limit=limit, provider=provider)
+            if request.query_params.get("format", "").lower() == "csv":
+                buffer = io.StringIO()
+                writer = csv.DictWriter(
+                    buffer,
+                    fieldnames=["id", "provider", "kind", "http_status", "permanent", "message", "created_at"],
+                    extrasaction="ignore",
+                )
+                writer.writeheader()
+                writer.writerows(rows)
+                return Response(
+                    content=buffer.getvalue(),
+                    media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": "attachment; filename=provider-errors.csv"},
+                )
+            return JSONResponse({"events": rows, "count": len(rows)})
+
+        if path in {"providers/refresh", "provider/refresh"} and method == "POST":
+            await multi_engine.domain_catalog(force=True)
+            return JSONResponse(await multi_engine.diagnostics(create=False))
+
+        if path.startswith("providers/") and path.count("/") == 2:
+            _, provider_id, action = path.split("/")
+            adapter = multi_engine.get_adapter(provider_id)
+            if adapter is None:
+                raise HTTPException(status_code=404, detail="unknown provider")
+            if action == "test" and method in {"GET", "POST"}:
+                create = request.query_params.get("create", "").strip().lower() in {"1", "true", "yes"}
+                return JSONResponse(await multi_engine.test_adapter(adapter, create=create))
+            if action == "domains" and method == "GET":
+                secret = multi_engine.secret_for(adapter)
+                try:
+                    domains = await adapter.domains(secret)
+                except ProviderError as exc:
+                    return JSONResponse(
+                        status_code=exc.status if exc.status and 400 <= exc.status < 600 else 502,
+                        content={"provider": provider_id, "error": str(exc)},
+                    )
+                return JSONResponse(
+                    {
+                        "provider": provider_id,
+                        "domains": [
+                            {"domain": item.domain, "active": item.active, "selectable": item.selectable}
+                            for item in domains
+                        ],
+                    }
+                )
+            if action == "key" and method == "POST":
+                _require_admin(request)
+                key = str(payload.get("apiKey") or payload.get("key") or "").strip()
+                result = await multi_engine.save_key(provider_id, key)
+                return JSONResponse(result)
+            if action == "key" and method == "DELETE":
+                _require_admin(request)
+                removed = multi_engine.remove_key(provider_id)
+                return JSONResponse({"provider": provider_id, "removed": bool(removed)})
+            if action == "enable" and method == "POST":
+                _require_admin(request)
+                enabled = bool(payload.get("enabled", True))
+                db.set_provider_enabled(provider_id, enabled)
+                return JSONResponse({"provider": provider_id, "enabled": enabled})
+            if action == "inbox-test" and method == "POST":
+                _require_admin(request)
+                secret = multi_engine.secret_for(adapter)
+                account = await adapter.create(secret)
+                messages = await adapter.inbox(secret, account.token)
+                try:
+                    await adapter.delete_account(secret, account.token)
+                    cleaned = True
+                except ProviderError:
+                    cleaned = False
+                return JSONResponse(
+                    {
+                        "provider": provider_id,
+                        "address": account.address,
+                        "messages": len(messages),
+                        "cleaned": cleaned,
+                    }
+                )
+
+        if path in {"providers", "provider"} and method == "GET":
+            force = request.query_params.get("refresh", "").strip().lower() in {"1", "true", "yes"}
+            payload = await providers.provider_catalog(force=force)
+            return JSONResponse(
+                payload,
+                headers={
+                    "X-Mail-Provider": payload["activeProvider"],
+                    "X-Mail-Recommended": payload.get("recommendedDomain") or "",
+                    "Cache-Control": "public, max-age=30, stale-while-revalidate=300",
+                },
+            )
+
+        if path in {"domains/best", "domains/recommended"} and method == "GET":
+            force = request.query_params.get("refresh", "").strip().lower() in {"1", "true", "yes"}
+            payload = await providers.best_domain(force=force)
+            if not payload.get("domain"):
+                raise HTTPException(status_code=503, detail="no usable mail domain")
+            return JSONResponse(
+                payload,
+                headers={
+                    "X-Mail-Domain": payload["domain"],
+                    "Cache-Control": "public, max-age=30, stale-while-revalidate=300",
+                },
+            )
+
+        if path == "domains/refresh" and method == "POST":
+            payload = await providers.domain_health(force=True)
+            return JSONResponse(
+                payload,
+                headers={
+                    "X-Mail-Provider": payload["activeProvider"],
+                    "X-Mail-Recommended": payload.get("recommendedDomain") or "",
+                },
+            )
+
+        if path.startswith("domains/") and path.endswith("/check") and method == "POST":
+            name = path[len("domains/"):-len("/check")].strip("/")
+            detail = await providers.domain_detail(name, force=True)
+            if detail is None:
+                raise HTTPException(status_code=404, detail="unknown domain")
+            return JSONResponse(detail)
+
+        if (
+            path.startswith("domains/")
+            and path.count("/") == 1
+            and method == "GET"
+            and path.split("/", 1)[1] not in {"health", "best", "recommended", "refresh"}
+        ):
+            name = path.split("/", 1)[1]
+            detail = await providers.domain_detail(name)
+            if detail is None:
+                raise HTTPException(status_code=404, detail="unknown domain")
+            return JSONResponse(detail)
+
         if path in {"domains", "domains/health"} and method == "GET":
             force = request.query_params.get("refresh", "").strip().lower() in {"1", "true", "yes"}
             if path == "domains/health":
@@ -337,6 +606,7 @@ async def mail_proxy(path: str, request: Request) -> Response:
                     headers={
                         "Cache-Control": "public, max-age=30, stale-while-revalidate=300",
                         "X-Mail-Provider": payload["activeProvider"],
+                        "X-Mail-Recommended": payload.get("recommendedDomain") or "",
                     },
                 )
             status = await providers.provider_status(force=force)
@@ -348,9 +618,15 @@ async def mail_proxy(path: str, request: Request) -> Response:
                 records,
                 headers={
                     "X-Mail-Provider": status["activeProvider"],
-                    "X-Mail-Domains-Source": "mail.tm" if status["primary"]["active"] else "fallback",
+                    "X-Mail-Recommended": status.get("recommendedDomain") or "",
+                    "X-Mail-Domains-Source": (
+                        "custom" if (status.get("custom") or {}).get("configured")
+                        else ("linshi" if (status.get("linshi") or {}).get("active")
+                              else ("mail.tm" if status["primary"]["active"] else "fallback"))
+                    ),
                     "X-Mail-Domains-Count": str(len(records)),
                     "X-Mail-Domains-Healthy": str(health.get("healthy", 0)),
+                    "X-Mail-Domains-Quarantined": str(health.get("quarantined", 0)),
                     "X-Mail-Domains-Checked": str(status.get("checkedAt") or ""),
                     "X-Mail-Domains-Stale": "1" if status.get("stale") else "0",
                     "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
@@ -376,6 +652,7 @@ async def mail_proxy(path: str, request: Request) -> Response:
                 if method == "GET":
                     return JSONResponse(await providers.message_detail(sid, message_id))
                 if method == "PATCH":
+                    await providers.mark_seen(sid, message_id)
                     return JSONResponse({"id": message_id, "seen": True})
                 if method == "DELETE":
                     await providers.delete_message(sid, message_id)
@@ -391,6 +668,20 @@ async def mail_proxy(path: str, request: Request) -> Response:
         return JSONResponse(status_code=502, content={"detail": "mail provider unreachable", "error": str(exc)})
     except RuntimeError as exc:
         return JSONResponse(status_code=502, content={"detail": str(exc)})
+    except ProviderError as exc:
+        status = exc.status if exc.status and 400 <= exc.status < 600 else 502
+        return JSONResponse(
+            status_code=status,
+            content={
+                "detail": str(exc),
+                "provider": exc.provider,
+                "code": exc.code,
+                "permanent": exc.permanent,
+                "retryable": exc.retryable,
+            },
+        )
+    except providers.MailNotFound as exc:
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
 
     headers = {
         key: value
@@ -421,6 +712,38 @@ async def mail_proxy(path: str, request: Request) -> Response:
 
 @app.get("/api/v1/attachment")
 async def attachment_proxy(url: str, request: Request) -> Response:
+    if url.startswith(providers.CUSTOM_PREFIX):
+        sid = providers.token_secret(request.headers.get("authorization"))
+        if not sid:
+            raise HTTPException(status_code=401, detail="mailbox token required")
+        try:
+            content, media_type = providers.custom_attachment(sid, url[len(providers.CUSTOM_PREFIX):])
+        except providers.MailNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return Response(
+            content=content,
+            media_type=media_type,
+            headers={"Content-Disposition": "attachment"},
+        )
+    if url.startswith(providers.LINSHI_PREFIX):
+        sid = providers.token_secret(request.headers.get("authorization"))
+        if not sid:
+            raise HTTPException(status_code=401, detail="mailbox token required")
+        try:
+            content, media_type = await providers.linshi_attachment(
+                sid, url[len(providers.LINSHI_PREFIX):]
+            )
+        except providers.MailNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        return Response(
+            content=content,
+            media_type=media_type,
+            headers={"Content-Disposition": "attachment"},
+        )
     if url.startswith(providers.GUERRILLA_PREFIX):
         sid = providers.token_secret(request.headers.get("authorization"))
         if not sid:

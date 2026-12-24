@@ -5,7 +5,8 @@
   const DOMAINS_KEY = 'tempmailpro.domains.v3';
   const DOMAIN_RE = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
   const RETIRED_DOMAINS = new Set(['mail.tm', 'punkproof.com', 'deltajohnsons.com', 'telegmail.com', 'wireconnected.com', 'laafd.com', 'tidissajiiu.com', 'bltiwd.com', 'ozelgun.com']);
-  const FALLBACK_DOMAINS = ['guerrillamail.com', 'grr.la', 'sharklasers.com', 'guerrillamailblock.com', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamail.biz', 'guerrillamail.de', 'spam4.me', 'pokemail.net', 'guerrillamail.info'];
+  const FALLBACK_DOMAINS = ['tempm.email', 'linshi.xyz', 'guerrillamail.com', 'grr.la', 'sharklasers.com', 'guerrillamailblock.com', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamail.biz', 'guerrillamail.de', 'spam4.me', 'pokemail.net', 'guerrillamail.info'];
+  const CLEAN_DOMAINS = new Set(['tempm.email', 'linshi.xyz']);
   const DOMAINS_TTL = 10 * 60 * 1000;
   const MAX_ACCOUNTS = 5;
   const REFRESH_MS = 15000;
@@ -33,7 +34,7 @@
       verificationCode: 'رمز التحقق', from: 'من', to: 'إلى', date: 'التاريخ', share: 'مشاركة',
       customTitle: 'عنوان تخصيصي', customSub: 'اختر الاسم والنطاق قبل الإنشاء', username: 'اسم المستخدم',
       create: 'إنشاء', manageTitle: 'إدارة العناوين', manageSub: 'حتى خمسة عناوين محفوظة على هذا المتصفح',
-      copied: 'تم النسخ', copyFailed: 'تعذّر النسخ', created: 'تم إنشاء عنوان جديد',
+      copied: 'تم النسخ', copyFailed: 'تعذّر النسخ', created: 'تم إنشاء عنوان جديد', fallbackAddress: 'العنوان المطلوب غير متاح؛ أنشأنا بديلاً على المزود {provider}',
       installApp: 'تثبيت كتطبيق', installed: 'تم تثبيت التطبيق', version: 'الإصدار',
       offlineBanner: 'أنت غير متصل — سيعود التحديث تلقائيًا عند عودة الشبكة.',
       offline: 'لا يوجد اتصال بالإنترنت.', backOnline: 'عاد الاتصال',
@@ -53,7 +54,7 @@
       imported: 'تم استيراد النسخة', importFailed: 'ملف النسخة غير صالح', shareFailed: 'تعذّرت المشاركة',
       all: 'الكل', code: 'رمز', security: 'أمان', billing: 'فواتير', social: 'تواصل', promo: 'عروض', other: 'أخرى',
       justNow: 'الآن', minutesAgo: 'د', hoursAgo: 'س', daysAgo: 'ي',
-      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm'
+      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm', providerCustom: 'نطاقك المخصص', providerLinshi: 'Linshi'
     },
     en: {
       brand: 'TempMail Pro', brandSub: 'Web edition', skip: 'Skip to inbox',
@@ -75,7 +76,7 @@
       verificationCode: 'Verification code', from: 'From', to: 'To', date: 'Date', share: 'Share',
       customTitle: 'Custom address', customSub: 'Pick the name and domain before creating', username: 'Username',
       create: 'Create', manageTitle: 'Manage addresses', manageSub: 'Up to five addresses saved in this browser',
-      copied: 'Copied', copyFailed: 'Copy failed', created: 'New address created',
+      copied: 'Copied', copyFailed: 'Copy failed', created: 'New address created', fallbackAddress: 'The requested address was unavailable; a fallback was created on {provider}',
       installApp: 'Install app', installed: 'App installed', version: 'Version',
       offlineBanner: 'You are offline — refreshing resumes automatically when the connection returns.',
       offline: 'You are offline.', backOnline: 'Back online',
@@ -95,7 +96,7 @@
       imported: 'Backup imported', importFailed: 'Invalid backup file', shareFailed: 'Sharing failed',
       all: 'All', code: 'Code', security: 'Security', billing: 'Billing', social: 'Social', promo: 'Offers', other: 'Other',
       justNow: 'now', minutesAgo: 'm', hoursAgo: 'h', daysAgo: 'd',
-      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm'
+      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm', providerCustom: 'نطاقك المخصص', providerLinshi: 'Linshi'
     },
     ru: {
       brand: 'TempMail Pro', brandSub: 'Веб-версия', skip: 'Перейти к входящим',
@@ -137,7 +138,7 @@
       imported: 'Копия импортирована', importFailed: 'Неверный файл копии', shareFailed: 'Не удалось поделиться',
       all: 'Все', code: 'Код', security: 'Безопасность', billing: 'Счета', social: 'Соцсети', promo: 'Предложения', other: 'Другое',
       justNow: 'сейчас', minutesAgo: 'м', hoursAgo: 'ч', daysAgo: 'д',
-      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm'
+      providerGuerrilla: 'مزوّد متوافق', providerMailtm: 'Mail.tm', providerCustom: 'نطاقك المخصص', providerLinshi: 'Linshi'
     }
   };
 
@@ -157,6 +158,8 @@
     token: null,
     domains: [],
     domainStatus: {},
+    domainScores: {},
+    domainSources: {},
     filter: 'all',
     search: '',
     loading: false,
@@ -284,14 +287,46 @@
     return '';
   }
 
+  const PROVIDER_LABELS = {
+    'tempm.email': 'tempm.email',
+    tempfastmail: 'Temp Fast Mail',
+    dropmail: 'DropMail',
+    'mail.tm': 'Mail.tm',
+    'mail.gw': 'Mail.gw',
+    'tempmail.lol': 'TempMail.lol',
+    'temp-mail.plus': 'Temp-Mail.plus',
+    tempinboxtool: 'TempInboxTool',
+    yelmail: 'YelMail',
+    'tempmail.fish': 'TempMail.fish',
+    mailsac: 'Mailsac',
+    mailslurp: 'MailSlurp',
+    'temp-mail.org': 'Temp-Mail.org',
+    linshi: 'Linshi',
+    guerrilla: 'Guerrilla Mail',
+    custom: 'Custom domain'
+  };
+
   function providerFromToken(token, fallback) {
     if (token && token.startsWith('guerrilla:')) return 'guerrilla';
+    if (token && token.startsWith('custom:')) return 'custom';
+    if (token && token.startsWith('linshi:')) return 'linshi';
+    if (token && token.startsWith('mp.')) {
+      const rest = token.slice(3);
+      const match = Object.keys(PROVIDER_LABELS)
+        .sort((left, right) => right.length - left.length)
+        .find((id) => rest.startsWith(`${id}.`));
+      if (match) return match;
+    }
     return fallback || 'guerrilla';
   }
 
   function providerName(account) {
     const provider = account ? providerFromToken(account.token, account.provider) : 'guerrilla';
-    return provider === 'guerrilla' ? t('providerGuerrilla') : t('providerMailtm');
+    if (provider === 'guerrilla') return t('providerGuerrilla');
+    if (provider === 'custom') return t('providerCustom');
+    if (provider === 'linshi') return t('providerLinshi');
+    if (provider === 'mail.tm' || provider === 'mail.gw') return t('providerMailtm');
+    return PROVIDER_LABELS[provider] || provider || t('providerMailtm');
   }
 
   function addressSizeClass(length) {
@@ -383,11 +418,18 @@
     }
   }
 
+  function domainPriority(domain) {
+    if (CLEAN_DOMAINS.has(domain)) return 0;
+    const source = state.domainSources && state.domainSources[domain];
+    return source === 'custom' || source === 'linshi' || source === 'tempm.email' || source === 'tempfastmail' ? 0 : 1;
+  }
+
   function domainRank(record) {
-    if (!record) return 3;
+    if (!record) return 4;
+    if (record.quarantined === true || record.status === 'quarantined') return 4;
     if (record.healthy === true || record.status === 'healthy') return 0;
     if (record.status === 'degraded') return 2;
-    if (record.status === 'unreachable' || record.isActive === false) return 3;
+    if (record.status === 'unreachable' || record.isActive === false) return 4;
     return 1;
   }
 
@@ -479,11 +521,13 @@
       const records = members(payload)
         .map((entry) => (typeof entry === 'string' ? { domain: entry } : entry || {}))
         .map((entry) => ({ ...entry, domain: normalizeDomain(entry.domain) }))
-        .filter((entry) => entry.domain && entry.isActive !== false)
-        .sort((left, right) => domainRank(left) - domainRank(right));
+        .filter((entry) => entry.domain && entry.isActive !== false && entry.quarantined !== true)
+        .sort((left, right) => domainRank(left) - domainRank(right) || (Number(right.score) || 0) - (Number(left.score) || 0));
       if (records.length) {
         state.domains = uniqueDomains(records);
         state.domainStatus = Object.fromEntries(records.map((entry) => [entry.domain, domainRank(entry)]));
+        state.domainScores = Object.fromEntries(records.map((entry) => [entry.domain, Number(entry.score) || 0]));
+        state.domainSources = Object.fromEntries(records.map((entry) => [entry.domain, entry.source]));
         writeDomainCache(state.domains);
       }
     } catch (error) {
@@ -551,8 +595,11 @@
       if (domain && !candidates.includes(domain)) candidates.push(domain);
     };
     addCandidate(customDomain);
-    shuffle(domains.filter((domain) => domain !== currentDomain)).forEach(addCandidate);
-    shuffle(domains).forEach(addCandidate);
+    const clean = domains.filter((domain) => domainPriority(domain) === 0);
+    const rest = domains.filter((domain) => domainPriority(domain) !== 0);
+    clean.forEach(addCandidate);
+    shuffle(rest.filter((domain) => domain !== currentDomain)).forEach(addCandidate);
+    shuffle(rest).forEach(addCandidate);
 
     let lastError = null;
     const attempts = Math.min(Math.max(candidates.length * 2, 1), 8);
@@ -583,6 +630,9 @@
         renderAccounts();
         await activateAccount(account);
         toast(t('created'));
+        if (created.fallback) {
+          toast(t('fallbackAddress').replace('{provider}', providerName(account)), 'info');
+        }
         return account;
       } catch (error) {
         lastError = error;

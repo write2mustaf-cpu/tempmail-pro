@@ -5,6 +5,7 @@ laptop, in CI, or behind a reverse proxy without edits.
 """
 from __future__ import annotations
 
+import json
 import os
 import pathlib
 import re
@@ -96,6 +97,39 @@ DOMAIN_HEALTH_ENABLED = os.environ.get("DOMAIN_HEALTH_ENABLED", "1").strip().low
 }
 DOMAIN_HEALTH_TTL = float(os.environ.get("DOMAIN_HEALTH_TTL", "600"))
 DOMAIN_HEALTH_TIMEOUT = float(os.environ.get("DOMAIN_HEALTH_TIMEOUT", "5"))
+
+# Custom mail domains are domains the operator owns and routes to the inbound
+# webhook. They are the only domains that sites do not classify as disposable.
+# Values can come from the environment or from the dashboard setting.
+CUSTOM_MAIL_DOMAINS = [
+    item.strip().lower().rstrip(".")
+    for item in os.environ.get("CUSTOM_MAIL_DOMAINS", "").split(",")
+    if item.strip()
+]
+INBOUND_SECRET = os.environ.get("INBOUND_SECRET", "").strip()
+INBOUND_MAX_BYTES = int(os.environ.get("INBOUND_MAX_BYTES", str(10 * 1024 * 1024)))
+CUSTOM_MAIL_TTL_HOURS = int(os.environ.get("CUSTOM_MAIL_TTL_HOURS", "72"))
+
+
+def custom_mail_domains() -> list[str]:
+    """Dashboard value wins; otherwise use the environment."""
+    from . import db
+
+    raw = db.get_setting("custom_mail_domains")
+    try:
+        values = json.loads(raw) if raw else CUSTOM_MAIL_DOMAINS
+    except (TypeError, ValueError):
+        values = CUSTOM_MAIL_DOMAINS
+    if not isinstance(values, list):
+        return []
+    return [str(value).strip().lower().rstrip(".") for value in values if str(value).strip()]
+
+
+def inbound_secret() -> str:
+    from . import db
+
+    return (db.get_setting("inbound_secret") or INBOUND_SECRET).strip()
+
 
 DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION", "1.9.10")
 DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.10")

@@ -16,6 +16,7 @@ internal object DomainStore {
 
     val fallback =
         listOf(
+            "linshi.xyz",
             "guerrillamail.com",
             "grr.la",
             "sharklasers.com",
@@ -28,6 +29,8 @@ internal object DomainStore {
             "pokemail.net",
             "guerrillamail.info",
         )
+
+    private val clean = setOf("linshi.xyz")
 
     private val retired =
         setOf(
@@ -85,8 +88,8 @@ internal object DomainStore {
 
     /**
      * Ordered candidates for a new account: an explicit pick first, then the current domain when
-     * allowed, then other domains in random order. This is what lets the caller rotate away from a
-     * domain the provider rejects without repeating the same domain four times.
+     * allowed, then clean domains in server order, then other domains in random order. This lets
+     * the caller rotate away from a rejected domain without repeating it four times.
      */
     fun candidates(
         domains: List<String>,
@@ -100,7 +103,10 @@ internal object DomainStore {
         normalize(preferred)?.takeIf { it in pool }?.let(result::add)
         if (!forceNew) normalize(current)?.takeIf { it in pool }?.let(result::add)
         val currentDomain = normalize(current)
-        result.addAll(pool.filter { it != currentDomain }.shuffled())
+        val cleanPool = pool.filter { it in clean }
+        val rest = pool.filter { it !in clean && it != currentDomain }.shuffled()
+        result.addAll(cleanPool)
+        result.addAll(rest)
         if (result.isEmpty()) result.addAll(pool)
         return result.toList()
     }

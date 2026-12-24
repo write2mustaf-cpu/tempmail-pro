@@ -37,6 +37,18 @@ class DomainStoreTest {
     }
 
     @Test
+    fun cleanDomainsComeBeforeBlocklistedFallbacks() {
+        val candidates =
+            DomainStore.candidates(
+                listOf("guerrillamail.com", "linshi.xyz", "grr.la"),
+                preferred = null,
+                current = null,
+                forceNew = true,
+            )
+        assertEquals("linshi.xyz", candidates.first())
+    }
+
+    @Test
     fun theCurrentDomainIsKeptWhenReplacingIsNotForced() {
         val candidates =
             DomainStore.candidates(

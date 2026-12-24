@@ -37,7 +37,16 @@ RETIRED_DOMAINS = frozenset(
 
 _HEALTH: dict[str, dict[str, Any]] = {}
 _HEALTH_LOCK = asyncio.Lock()
-_STATUS_ORDER = {"healthy": 0, "degraded": 1, "unknown": 2, "unreachable": 3}
+_STATUS_ORDER = {"healthy": 0, "degraded": 1, "unknown": 2, "unreachable": 3, "quarantined": 4}
+_SOURCE_ORDER = {
+    "custom": 0,
+    "tempm.email": 1,
+    "tempfastmail": 2,
+    "linshi": 3,
+    "mail.tm": 4,
+    "guerrilla": 5,
+}
+_BASE_SCORE = {"healthy": 100.0, "degraded": 70.0, "unknown": 50.0, "unreachable": 10.0, "quarantined": 0.0}
 
 
 def normalize(value: Any) -> str | None:
@@ -71,24 +80,86 @@ def _health_for(domain: str) -> dict[str, Any]:
     )
 
 
-def rank(domains: Iterable[str]) -> list[str]:
-    """Keep the provider order inside each health bucket, best domains first."""
+def _stats_for(domains: Iterable[str]) -> dict[str, dict[str, Any]]:
+    names = normalize_all(domains)
+    if not names:
+        return {}
+    try:
+        from . import db
+
+        return db.domain_stats(names)
+    except Exception:
+        # A stats failure must never take the domain inventory down with it.
+        return {}
+
+
+def effective_status(domain: str, stats: dict[str, Any] | None = None) -> str:
+    health = _health_for(domain)["status"]
+    if health == "unreachable":
+        return health
+    if (stats or {}).get("quarantined"):
+        return "quarantined"
+    return health
+
+
+def score(domain: str, status: str | None = None, stats: dict[str, Any] | None = None) -> float:
+    """Reliability score: DNS health first, then observed provider success."""
+    status = status or effective_status(domain, stats)
+    stats = stats or {}
+    successes = int(stats.get("successes") or 0)
+    failures = int(stats.get("failures") or 0)
+    attempts = successes + failures
+    reliability = successes / attempts if attempts else 0.5
+    streak = int(stats.get("consecutive_failures") or 0)
+    return round(max(0.0, _BASE_SCORE.get(status, 0.0) + reliability * 30 - min(streak, 6) * 5), 1)
+
+
+def rank(
+    domains: Iterable[str],
+    sources: dict[str, str] | None = None,
+    stats: dict[str, dict[str, Any]] | None = None,
+) -> list[str]:
+    """Health first, then clean source, then observed reliability."""
     ordered = normalize_all(domains)
-    return sorted(ordered, key=lambda domain: _STATUS_ORDER.get(_health_for(domain)["status"], 9))
+    sources = sources or {}
+    stats = stats if stats is not None else _stats_for(ordered)
+    position = {domain: index for index, domain in enumerate(ordered)}
+    return sorted(
+        ordered,
+        key=lambda domain: (
+            _STATUS_ORDER.get(effective_status(domain, stats.get(domain)), 9),
+            _SOURCE_ORDER.get(sources.get(domain, "provider"), 9),
+            -score(domain, effective_status(domain, stats.get(domain)), stats.get(domain)),
+            position[domain],
+        ),
+    )
 
 
 def records(domains: Iterable[str], sources: dict[str, str] | None = None) -> list[dict[str, Any]]:
     sources = sources or {}
+    names = normalize_all(domains)
+    stats = _stats_for(names)
     result = []
-    for domain in rank(domains):
+    for domain in rank(names, sources, stats):
         health = _health_for(domain)
+        stat = stats.get(domain) or {}
+        status = effective_status(domain, stat)
         result.append(
             {
                 "domain": domain,
-                "isActive": health["status"] != "unreachable",
-                "healthy": health["status"] == "healthy",
-                "status": health["status"],
+                "isActive": status not in {"unreachable", "quarantined"},
+                "healthy": status == "healthy",
+                "status": status,
                 "source": sources.get(domain, "provider"),
+                "score": score(domain, status, stat),
+                "successes": int(stat.get("successes") or 0),
+                "failures": int(stat.get("failures") or 0),
+                "consecutiveFailures": int(stat.get("consecutive_failures") or 0),
+                "quarantined": status == "quarantined",
+                "lastError": stat.get("last_error"),
+                "lastSuccessAt": stat.get("last_success_at"),
+                "lastFailureAt": stat.get("last_failure_at"),
+                "quarantineUntil": stat.get("quarantine_until") if status == "quarantined" else None,
                 "mx": health.get("mx", []),
                 "checkedAt": _iso(health["checkedAt"]) if health.get("checkedAt") else None,
                 "latencyMs": health.get("latencyMs"),
@@ -99,9 +170,11 @@ def records(domains: Iterable[str], sources: dict[str, str] | None = None) -> li
 
 
 def summary(domains: Iterable[str]) -> dict[str, int]:
-    counts = {"healthy": 0, "degraded": 0, "unknown": 0, "unreachable": 0}
-    for domain in normalize_all(domains):
-        status = _health_for(domain)["status"]
+    counts = {"healthy": 0, "degraded": 0, "unknown": 0, "unreachable": 0, "quarantined": 0}
+    names = normalize_all(domains)
+    stats = _stats_for(names)
+    for domain in names:
+        status = effective_status(domain, stats.get(domain))
         counts[status] = counts.get(status, 0) + 1
     return counts
 
