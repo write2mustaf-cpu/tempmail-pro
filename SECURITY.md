@@ -122,7 +122,7 @@ signer differs from the expected value and proves that a modified copy fails
 ```bash
 ./gradlew :app:testDebugUnitTest :app:ktlintCheck :app:lintDebug
 ./gradlew :app:assembleRelease
-./scripts/security-self-test.sh app/build/outputs/apk/release/app-release-unsigned.apk
+./scripts/security-self-test.sh dist/TempMailPro-1.10.0.apk 9eef790382f96126fda57c45eaee203d648d074e9b868124b5c592549197f975
 .venv/bin/python -m unittest discover -s platform/tests -v
 ```
 
