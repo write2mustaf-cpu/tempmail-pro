@@ -58,7 +58,7 @@ object SecurityLog {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.getString(KEY_INSTALL, null)?.let { return it }
         val value = UUID.randomUUID().toString()
-        prefs.edit().putString(KEY_INSTALL, value).apply()
+        prefs.edit { putString(KEY_INSTALL, value) }
         return value
     }
 
