@@ -25,6 +25,8 @@
       emptyTitle: 'لا رسائل بعد',
       emptyBody: 'استخدم العنوان أعلاه في أي نموذج تسجيل، وستظهر رسالة التحقق هنا تلقائيًا.',
       noResults: 'لا نتائج مطابقة',
+      noUnreadTitle: 'لا رسائل غير مقروءة',
+      noUnreadBody: 'كل رسائلك مقروءة حاليًا. اختر «الكل» لعرضها، أو انتظر وصول رسالة جديدة.',
       errorTitle: 'تعذّر التحديث', retry: 'إعادة المحاولة',
       addresses: 'عناوينك', manage: 'إدارة', addAddress: 'إضافة عنوان', noAccounts: 'لا عناوين محفوظة بعد',
       settings: 'الإعدادات', autoRefresh: 'تحديث تلقائي كل ١٥ ثانية', autoCopy: 'نسخ رمز التحقق عند الفتح',
@@ -67,6 +69,8 @@
       emptyTitle: 'No messages yet',
       emptyBody: 'Use the address above in any sign-up form and the verification mail will land here automatically.',
       noResults: 'No matching messages',
+      noUnreadTitle: 'No unread messages',
+      noUnreadBody: 'Everything is read. Choose All to see your inbox, or wait for a new message.',
       errorTitle: 'Could not refresh', retry: 'Retry',
       addresses: 'Your addresses', manage: 'Manage', addAddress: 'Add address', noAccounts: 'No saved addresses yet',
       settings: 'Settings', autoRefresh: 'Auto-refresh every 15s', autoCopy: 'Copy verification code when opened',
@@ -109,6 +113,8 @@
       emptyTitle: 'Писем пока нет',
       emptyBody: 'Укажите адрес выше в любой форме регистрации — письмо с кодом появится здесь автоматически.',
       noResults: 'Ничего не найдено',
+      noUnreadTitle: 'Нет непрочитанных писем',
+      noUnreadBody: 'Все письма прочитаны. Выберите «Все», чтобы увидеть ящик, или дождитесь нового письма.',
       errorTitle: 'Не удалось обновить', retry: 'Повторить',
       addresses: 'Ваши адреса', manage: 'Управление', addAddress: 'Добавить адрес', noAccounts: 'Сохранённых адресов нет',
       settings: 'Настройки', autoRefresh: 'Автообновление каждые 15 с', autoCopy: 'Копировать код при открытии',
@@ -1033,15 +1039,31 @@
     $('providerNote').textContent = t('privacy').replace('{provider}', providerName(activeAccount()));
   }
 
+  const CATEGORY_ORDER = ['code', 'security', 'billing', 'social', 'promo', 'other'];
+
+  function unreadCount() {
+    return state.messages.filter((message) => !message.seen).length;
+  }
+
+  function normalizeFilter() {
+    const unread = unreadCount();
+    if (!state.settings.categories && state.filter !== 'all' && state.filter !== 'unread') state.filter = 'all';
+    if (state.filter === 'unread' && !unread) state.filter = 'all';
+  }
+
   function renderChips() {
+    normalizeFilter();
     const chips = $('categoryChips');
-    chips.hidden = !state.settings.categories;
-    if (!state.settings.categories) return;
-    const counts = { all: state.messages.length };
-    state.messages.forEach((message) => {
-      counts[message.category] = (counts[message.category] || 0) + 1;
-    });
-    const order = ['all', 'code', 'security', 'billing', 'social', 'promo', 'other'];
+    const unread = unreadCount();
+    chips.hidden = !state.settings.categories && !unread;
+    if (chips.hidden) return;
+    const counts = { all: state.messages.length, unread };
+    if (state.settings.categories) {
+      state.messages.forEach((message) => {
+        counts[message.category] = (counts[message.category] || 0) + 1;
+      });
+    }
+    const order = ['all', 'unread', ...(state.settings.categories ? CATEGORY_ORDER : [])];
     chips.innerHTML = order
       .filter((key) => key === 'all' || counts[key])
       .map((key) => `<button class="chip" type="button" role="tab" data-filter="${key}"
@@ -1052,10 +1074,11 @@
   function visibleMessages() {
     const needle = state.search.trim().toLowerCase();
     return state.messages.filter((message) => {
-      if (state.filter !== 'all' && message.category !== state.filter) return false;
+      if (state.filter === 'unread' && message.seen) return false;
+      if (state.filter !== 'all' && state.filter !== 'unread' && message.category !== state.filter) return false;
       if (!needle) return true;
       const from = message.from || {};
-      const haystack = `${message.subject || ''} ${message.intro || ''} ${from.name || ''} ${from.address || ''} ${message.category}`.toLowerCase();
+      const haystack = `${message.subject || ''} ${message.intro || ''} ${from.name || ''} ${from.address || ''} ${message.category} ${message.code || ''}`.toLowerCase();
       return haystack.includes(needle);
     });
   }
@@ -1064,28 +1087,30 @@
     const list = $('inboxList');
     const empty = $('emptyState');
     const emptyTitle = empty.querySelector('h2');
+    normalizeFilter();
     const rows = visibleMessages();
     const hasError = !$('errorState').hidden;
-    const filtering = Boolean(state.search.trim()) || state.filter !== 'all';
+    const searching = Boolean(state.search.trim());
+    const filtering = searching || state.filter !== 'all';
 
     $('searchSummary').hidden = !filtering || !state.messages.length;
     $('searchSummary').textContent = filtering ? t('results').replace('{count}', rows.length) : '';
 
-    const showEmpty = (noResults) => {
+    const showEmpty = (noResults, noUnread = false) => {
       empty.hidden = false;
-      emptyTitle.textContent = t(noResults ? 'noResults' : 'emptyTitle');
-      $('emptyBody').textContent = t(noResults ? 'noResultsBody' : 'emptyBody');
+      emptyTitle.textContent = t(noUnread ? 'noUnreadTitle' : noResults ? 'noResults' : 'emptyTitle');
+      $('emptyBody').textContent = t(noUnread ? 'noUnreadBody' : noResults ? 'noResultsBody' : 'emptyBody');
       $('emptyRefresh').hidden = noResults;
-      $('clearFilters').hidden = !noResults;
+      $('clearFilters').hidden = !noResults && !noUnread;
     };
 
     if (!state.messages.length) {
       list.innerHTML = '';
       if (hasError || state.loading) empty.hidden = true;
-      else showEmpty(filtering);
+      else showEmpty(false);
     } else if (!rows.length) {
       list.innerHTML = '';
-      showEmpty(true);
+      showEmpty(searching, !searching && state.filter === 'unread');
     } else {
       empty.hidden = true;
       list.innerHTML = rows.map((message) => {
