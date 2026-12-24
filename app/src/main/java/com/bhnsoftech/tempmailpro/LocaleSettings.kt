@@ -4,7 +4,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 
 object LocaleSettings {
-    val supported = listOf("", "ar", "en", "ru")
+    val supported = listOf("", "ar", "en", "ru", "tr", "de", "zh", "ja", "hi")
 
     fun currentTag(): String = AppCompatDelegate.getApplicationLocales().toLanguageTags()
 

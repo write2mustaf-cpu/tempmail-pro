@@ -150,7 +150,7 @@ internal object MessageInsights {
     fun isolate(text: String): String = "\u2066$text\u2069"
 
     /** Languages the on-device model can translate into; the first one is the fallback. */
-    val TRANSLATION_TARGETS = listOf("ar", "en", "tr", "fr", "es", "de", "ru")
+    val TRANSLATION_TARGETS = listOf("ar", "en", "tr", "fr", "es", "de", "ru", "zh", "ja", "hi")
 
     fun clock(remainingMs: Long): String {
         val total = (remainingMs.coerceAtLeast(0) / 1000).toInt()
