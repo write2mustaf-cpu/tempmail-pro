@@ -6,7 +6,7 @@
 <title>عمليات النشر — TempMail Pro</title>
 <meta name="theme-color" content="#6750A4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236750A4'/%3E%3Cpath d='M18 40V24h28v16z' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M18 25l14 10 14-10' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="dashboard.css?v=20261224">
 </head>
 <body>
 <header class="topbar">
@@ -71,6 +71,28 @@
     </div>
     <p class="muted" id="mailSummary">يتم فحص نطاقات Mail.tm والمزوّد النشط.</p>
     <p class="fine" id="mailDetails" dir="auto"></p>
+  </section>
+
+  <section class="panel" id="providersPanel">
+    <div class="panel-head">
+      <h2>مزوّدات البريد المتعددة</h2>
+      <span class="status idle" id="providersState">جارٍ الفحص…</span>
+    </div>
+    <p class="muted">كل مزوّد له أولوية ومفاتيح خاصة. عند فشل مزوّد ينتقل النظام تلقائيًا إلى التالي، وتُسجَّل الأخطاء هنا مع إمكانية تصديرها.</p>
+    <div class="controls">
+      <input class="version" id="adminToken" type="password" dir="ltr" placeholder="رمز الإدارة (اختياري)" autocomplete="new-password">
+      <button class="filled" id="refreshProviders" type="button">فحص الكل</button>
+      <button class="ghost" id="providerDiagnosticsBtn" type="button">تشخيص كامل</button>
+      <a class="ghost" id="providerErrorsCsv" href="/api/v1/mail/providers/errors?format=csv" target="_blank" rel="noopener">تصدير الأخطاء CSV</a>
+    </div>
+    <div class="table-wrap">
+      <table id="providersTable">
+        <thead><tr><th>المزوّد</th><th>الحالة</th><th>الأولوية</th><th>المفتاح</th><th>النطاقات</th><th>الزمن</th><th>إجراءات</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="fine" id="providersSummary"></p>
+    <pre id="providerDiagnostics" dir="ltr" hidden></pre>
   </section>
 
   <section class="panel">
@@ -191,6 +213,6 @@
 </dialog>
 
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-<script src="dashboard.js" defer></script>
+<script src="dashboard.js?v=20261224" defer></script>
 </body>
 </html>

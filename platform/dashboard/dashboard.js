@@ -13,7 +13,7 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
-  const state = { platform: null, deployments: null, site: null, mail: null, customMail: null, customMailSecret: '', activeLog: null, pollTimer: null };
+  const state = { platform: null, deployments: null, site: null, mail: null, customMail: null, customMailSecret: '', providers: [], activeLog: null, pollTimer: null };
 
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -49,9 +49,15 @@
   }
 
   async function api(path, options = {}) {
+    const admin = $('#adminToken') ? $('#adminToken').value.trim() : '';
     const response = await fetch(`${API}${path}`, {
-      headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
-      ...options
+      ...options,
+      headers: {
+        Accept: 'application/json',
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(admin ? { 'X-Admin-Token': admin } : {}),
+        ...(options.headers || {})
+      }
     });
     if (!response.ok) {
       let detail = `HTTP ${response.status}`;
@@ -93,15 +99,23 @@
     const records = mail.domainRecords || [];
     const count = (mail.domains || []).length;
     const quarantined = Number(health.quarantined || 0);
-    const labels = { linshi: 'Linshi', guerrilla: 'Guerrilla', custom: 'نطاق مخصص', 'mail.tm': 'Mail.tm' };
+    const labels = {
+      linshi: 'Linshi', guerrilla: 'Guerrilla', custom: 'نطاق مخصص', 'mail.tm': 'Mail.tm',
+      'tempm.email': 'tempm.email', tempfastmail: 'Temp Fast Mail', dropmail: 'DropMail',
+      'mail.gw': 'Mail.gw', 'tempmail.lol': 'TempMail.lol', 'temp-mail.plus': 'Temp-Mail.plus',
+      tempinboxtool: 'TempInboxTool', yelmail: 'YelMail', 'tempmail.fish': 'TempMail.fish',
+      mailsac: 'Mailsac', mailslurp: 'MailSlurp', 'temp-mail.org': 'Temp-Mail.org'
+    };
     badge.className = quarantined ? 'status running' : 'status success';
     badge.textContent = `${labels[provider] || provider} · ${count}${quarantined ? ` · ${quarantined} معزول` : ''}`;
     if (provider === 'linshi') {
       $('#mailSummary').textContent = `Linshi يوفّر ${count} نطاقًا نظيفًا يعمل الآن، ويُستخدم قبل نطاقات Guerrilla المحظورة في كثير من مواقع التسجيل.`;
-    } else if (primary.active) {
-      $('#mailSummary').textContent = `Mail.tm يعلن ${primary.domains.length} نطاقًا نشطًا، والبريد يعمل عبره.`;
     } else if (provider === 'custom') {
       $('#mailSummary').textContent = 'البريد يعمل عبر نطاقك المخصص. المواقع تراه نطاقًا حقيقيًا، وتظهر رسائله في الموقع والتطبيق.';
+    } else if (provider === 'mail.tm' && primary.active) {
+      $('#mailSummary').textContent = `Mail.tm يعلن ${primary.domains.length} نطاقًا نشطًا، والبريد يعمل عبره.`;
+    } else if (labels[provider]) {
+      $('#mailSummary').textContent = `البريد يعمل عبر ${labels[provider]} (${count} نطاق). عند تعطّل المزوّد ينتقل النظام تلقائيًا إلى المزوّد التالي حسب الأولوية.`;
     } else {
       $('#mailSummary').textContent = 'النطاقات تعمل الآن عبر مزوّد متوافق مع Mail.tm. لا يعلن Mail.tm نطاقًا حاليًا، وتتم العودة إليه تلقائيًا عند توفره.';
     }
@@ -119,6 +133,89 @@
       primary.error ? `ملاحظة Mail.tm: ${primary.error}` : '',
       `آخر فحص: ${formatTime(primary.checkedAt || (linshi.api && linshi.api.checkedAt) || linshi.checkedAt)}`
     ].filter(Boolean).join(' · ');
+  }
+
+  function renderProviders(payload) {
+    const providers = (payload && payload.providers) || [];
+    state.providers = providers;
+    const body = $('#providersTable tbody');
+    if (!body) return;
+    if (!providers.length) {
+      body.innerHTML = '<tr><td colspan="7">لا توجد بيانات مزوّدات بعد.</td></tr>';
+    } else {
+      body.innerHTML = providers.map((provider) => {
+        const status = provider.status || 'unchecked';
+        const statusClass = status === 'healthy' ? 'success'
+          : status === 'unhealthy' || status === 'unavailable' ? 'error'
+            : status === 'degraded' ? 'running' : 'idle';
+        const key = provider.requiresKey
+          ? (provider.configured ? 'محفوظ' : 'ناقص')
+          : 'لا يحتاج';
+        const domainCount = Array.isArray(provider.domains) ? provider.domains.length : 0;
+        const keyActions = provider.requiresKey
+          ? `<button class="ghost" type="button" data-paction="key">${provider.configured ? 'تغيير المفتاح' : 'إضافة مفتاح'}</button>
+             ${provider.configured ? '<button class="ghost" type="button" data-paction="remove-key">حذف المفتاح</button>' : ''}`
+          : '';
+        return `<tr data-provider="${esc(provider.id)}">
+          <td><strong>${esc(provider.name || provider.id)}</strong><br><small dir="ltr">${esc(provider.id)}</small></td>
+          <td><span class="status ${statusClass}">${esc(status)}</span>${provider.active ? ' <small>متاح</small>' : ''}${provider.error ? `<br><small title="${esc(provider.error)}">${esc(String(provider.error).slice(0, 60))}</small>` : ''}</td>
+          <td>${Number(provider.priority) || 0}</td>
+          <td>${key}</td>
+          <td>${domainCount}</td>
+          <td>${provider.latencyMs == null ? '—' : `${Number(provider.latencyMs)}ms`}</td>
+          <td class="provider-actions">
+            <button class="ghost" type="button" data-paction="test">اختبار</button>
+            ${keyActions}
+            <button class="ghost" type="button" data-paction="enable">${provider.enabled === false ? 'تفعيل' : 'تعطيل'}</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+    const healthy = providers.filter((provider) => provider.status === 'healthy').length;
+    const active = providers.find((provider) => provider.active);
+    const badge = $('#providersState');
+    badge.className = `status ${healthy ? 'success' : 'running'}`;
+    badge.textContent = `${healthy}/${providers.length} سليم${active ? ` · ${active.name}` : ''}`;
+    $('#providersSummary').textContent = active
+      ? `المزوّد المفضل: ${active.name} — الأولوية ${active.priority}، النطاقات ${Array.isArray(active.domains) ? active.domains.length : 0}.`
+      : 'لا يوجد مزوّد نشط حاليًا؛ سيُستخدم الاحتياطي عند توفر نطاق.';
+  }
+
+  async function loadProviders() {
+    const payload = await api('/mail/providers/catalog');
+    renderProviders(payload);
+    return payload;
+  }
+
+  async function providerAction(providerId, action) {
+    const provider = state.providers.find((item) => item.id === providerId);
+    if (!provider) return;
+    try {
+      if (action === 'test') {
+        const result = await api(`/mail/providers/${encodeURIComponent(providerId)}/test?create=1`, { method: 'POST' });
+        const sample = result.createdAddress || (result.details && result.details.address);
+        toast(`${provider.name}: ${result.status}${sample ? ` — ${sample}` : ''}`);
+      } else if (action === 'key') {
+        const apiKey = window.prompt(`مفتاح API لمزوّد ${provider.name}`, '');
+        if (apiKey === null) return;
+        if (!apiKey.trim()) { toast('المفتاح فارغ', 'error'); return; }
+        await api(`/mail/providers/${encodeURIComponent(providerId)}/key`, { method: 'POST', body: JSON.stringify({ apiKey: apiKey.trim() }) });
+        toast(`حُفظ مفتاح ${provider.name}`);
+      } else if (action === 'remove-key') {
+        if (!window.confirm(`حذف مفتاح ${provider.name}؟`)) return;
+        await api(`/mail/providers/${encodeURIComponent(providerId)}/key`, { method: 'DELETE' });
+        toast(`حُذف مفتاح ${provider.name}`);
+      } else if (action === 'enable') {
+        await api(`/mail/providers/${encodeURIComponent(providerId)}/enable`, {
+          method: 'POST',
+          body: JSON.stringify({ enabled: provider.enabled === false })
+        });
+        toast(provider.enabled === false ? `فُعّل ${provider.name}` : `عُطّل ${provider.name}`);
+      }
+      await loadProviders();
+    } catch (error) {
+      toast(`تعذّر تنفيذ الإجراء: ${error.message}`, 'error');
+    }
   }
 
   function workerCode(data, secret) {
@@ -291,12 +388,13 @@
 
   async function load() {
     try {
-      const [platform, deployments, site, mail, customMail] = await Promise.all([
+      const [platform, deployments, site, mail, customMail, providerCatalog] = await Promise.all([
         api('/platform'),
         api('/deployments'),
         api('/site'),
         api('/mail/status'),
-        api('/mail/custom')
+        api('/mail/custom'),
+        api('/mail/providers/catalog').catch(() => ({ providers: [] }))
       ]);
       state.platform = platform;
       state.deployments = deployments;
@@ -306,6 +404,7 @@
       renderLinks(platform);
       renderSite(site);
       renderMail(mail);
+      renderProviders(providerCatalog);
       renderCustomMail(customMail);
       renderTargets(deployments);
       renderHistory(deployments);
@@ -406,6 +505,59 @@
       if (!link) return;
       event.preventDefault();
       openLogs(link.dataset.log, `السجل #${link.dataset.log}`);
+    });
+
+    $('#providersTable').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-paction]');
+      if (!button) return;
+      const row = button.closest('[data-provider]');
+      if (row) providerAction(row.dataset.provider, button.dataset.paction);
+    });
+
+    $('#refreshProviders').addEventListener('click', async () => {
+      const button = $('#refreshProviders');
+      button.disabled = true;
+      try {
+        await api('/mail/providers/refresh', { method: 'POST' });
+        await loadProviders();
+        toast('تم فحص المزوّدات');
+      } catch (error) {
+        toast(`تعذّر الفحص: ${error.message}`, 'error');
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    $('#providerDiagnosticsBtn').addEventListener('click', async () => {
+      const panel = $('#providerDiagnostics');
+      panel.hidden = false;
+      panel.textContent = 'جارٍ التشخيص…';
+      try {
+        const result = await api('/mail/providers/diagnostics?create=1', { method: 'POST' });
+        panel.textContent = JSON.stringify(result, null, 2);
+      } catch (error) {
+        panel.textContent = `فشل التشخيص: ${error.message}`;
+      }
+    });
+
+    $('#providerErrorsCsv').addEventListener('click', async (event) => {
+      event.preventDefault();
+      try {
+        const admin = $('#adminToken').value.trim();
+        const response = await fetch(`${API}/mail/providers/errors?format=csv`, {
+          headers: admin ? { 'X-Admin-Token': admin } : {}
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'provider-errors.csv';
+        link.click();
+        URL.revokeObjectURL(url);
+      } catch (error) {
+        toast(`تعذّر التصدير: ${error.message}`, 'error');
+      }
     });
 
     $('#deployAll').addEventListener('click', deployAll);

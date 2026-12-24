@@ -26,6 +26,7 @@ from typing import Any
 import httpx
 
 from . import config, db, domains as domain_service
+from .multi import engine as multi_engine
 
 GUERRILLA_API = "https://api.guerrillamail.com/ajax.php"
 GUERRILLA_PREFIX = "guerrilla:"
@@ -116,6 +117,8 @@ def token_secret(authorization: str | None) -> str | None:
     if token.startswith(CUSTOM_PREFIX):
         return token
     if token.startswith(LINSHI_PREFIX):
+        return token
+    if token.startswith(multi_engine.TOKEN_PREFIX):
         return token
     return None
 
@@ -368,16 +371,23 @@ async def domain_inventory(force: bool = False) -> dict[str, Any]:
     configured = domain_service.normalize_all(config.MAILTM_DOMAINS)
     custom = custom_domains()
     primary_domains = domain_service.normalize_all([*primary, *configured])
+    multi = await multi_engine.domain_catalog(force=force)
+    multi_domains = domain_service.normalize_all(item["domain"] for item in multi["items"])
     candidates = domain_service.normalize_all(
-        [*custom, *LINSHI_DOMAINS, *primary_domains, *GUERRILLA_DOMAINS]
+        [*custom, *LINSHI_DOMAINS, *multi_domains, *primary_domains, *GUERRILLA_DOMAINS]
     )
     await domain_service.check(candidates, force=force)
+    multi_sources = {
+        item["domain"]: item["provider"] for item in multi["items"] if item.get("domain")
+    }
     sources = {}
     for domain in candidates:
         if domain in custom:
             sources[domain] = "custom"
         elif domain in LINSHI_DOMAINS:
             sources[domain] = "linshi"
+        elif domain in multi_sources:
+            sources[domain] = multi_sources[domain]
         elif domain in primary_domains:
             sources[domain] = "mail.tm"
         else:
@@ -392,6 +402,7 @@ async def domain_inventory(force: bool = False) -> dict[str, Any]:
         "primary": primary_domains,
         "custom": custom,
         "linshi": LINSHI_DOMAINS,
+        "multi": multi["items"],
         "fallback": GUERRILLA_DOMAINS,
         "health": domain_service.summary(candidates),
         "error": _domain_cache["error"],
@@ -471,17 +482,21 @@ async def provider_status(force: bool = False) -> dict[str, Any]:
             "api": linshi_api,
         },
         "fallback": {"provider": "guerrilla", "domains": GUERRILLA_DOMAINS},
+        "multi": inventory.get("multi", []),
         "capabilities": [
             "domains", "domain-detail", "domain-best", "domain-health",
             "domain-refresh", "domain-stats", "domain-quarantine",
             "accounts", "token", "messages", "message-detail", "message-delete",
             "message-seen", "attachments", "otp", "custom-domains", "clean-domains",
+            "multi-provider", "provider-fallback", "provider-diagnostics",
+            "provider-credentials", "provider-errors",
         ],
     }
 
 
 async def provider_catalog(force: bool = False) -> dict[str, Any]:
     status = await provider_status(force=force)
+    multi_providers = await multi_engine.provider_catalog()
     return {
         "activeProvider": status["activeProvider"],
         "recommendedDomain": status["recommendedDomain"],
@@ -520,6 +535,7 @@ async def provider_catalog(force: bool = False) -> dict[str, Any]:
                 "blocklisted": True,
             },
         ],
+        "multiProviders": multi_providers,
         "health": status["health"],
         "capabilities": status["capabilities"],
         "checkedAt": status["checkedAt"],
@@ -621,33 +637,13 @@ async def create_account(address: str, password: str) -> dict[str, Any]:
     custom = _custom_address(address)
     if custom:
         return await _create_custom_account(custom)
-    linshi = _linshi_address(address)
-    if linshi:
-        return _create_linshi_account(linshi)
-    domain = address.split("@")[-1].lower()
-    domains = await mailtm_domains()
-    if domains and domain in domains:
-        try:
-            async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
-                response = await client.post(
-                    f"{config.MAIL_API_BASE}/accounts",
-                    json={"address": address, "password": password},
-                    headers={"Accept": "application/json", "User-Agent": AGENT},
-                )
-            if response.status_code < 300:
-                payload = response.json()
-                db.save_mail_session(payload.get("address", address), "mail.tm", password)
-                _record_success(address)
-                return payload
-            _record_failure(address, f"mail.tm HTTP {response.status_code}")
-        except httpx.HTTPError as exc:
-            _record_failure(address, exc)
-            raise
-    created = await _guerrilla_account(address)
-    return {"id": created["id"], "address": created["address"], "provider": "guerrilla"}
+    return await multi_engine.create_account(address, password)
 
 
 async def issue_token(address: str, password: str) -> dict[str, Any]:
+    multi = multi_engine.issue_token(address)
+    if multi:
+        return multi
     custom = _custom_address(address)
     if custom:
         session = db.get_mail_session(custom)
@@ -774,6 +770,8 @@ async def _custom_list(sid: str) -> list[dict[str, Any]]:
 
 
 async def list_messages(sid: str) -> list[dict[str, Any]]:
+    if multi_engine.parse_token(sid):
+        return await multi_engine.inbox(sid)
     if sid.startswith(CUSTOM_PREFIX):
         return await _custom_list(sid)
     if sid.startswith(LINSHI_PREFIX):
@@ -797,6 +795,8 @@ async def list_messages(sid: str) -> list[dict[str, Any]]:
 
 
 async def message_detail(sid: str, message_id: str) -> dict[str, Any]:
+    if multi_engine.parse_token(sid):
+        return await multi_engine.message(sid, message_id)
     if sid.startswith(LINSHI_PREFIX):
         address = _linshi_session(sid)
         if message_id in db.hidden_message_ids(address):
@@ -882,6 +882,9 @@ async def message_detail(sid: str, message_id: str) -> dict[str, Any]:
 
 
 async def mark_seen(sid: str, message_id: str) -> None:
+    if multi_engine.parse_token(sid):
+        await multi_engine.mark_seen(sid, message_id)
+        return
     if sid.startswith(LINSHI_PREFIX):
         _linshi_session(sid)
         return
@@ -891,6 +894,9 @@ async def mark_seen(sid: str, message_id: str) -> None:
 
 
 async def delete_message(sid: str, message_id: str) -> None:
+    if multi_engine.parse_token(sid):
+        await multi_engine.delete_message(sid, message_id)
+        return
     if sid.startswith(LINSHI_PREFIX):
         address = _linshi_session(sid)
         await _linshi_find(address, message_id)
@@ -904,6 +910,9 @@ async def delete_message(sid: str, message_id: str) -> None:
 
 
 async def forget(sid: str) -> None:
+    if multi_engine.parse_token(sid):
+        await multi_engine.forget(sid)
+        return
     if sid.startswith(LINSHI_PREFIX):
         address = _linshi_session(sid)
         db.clear_tombstones(address)

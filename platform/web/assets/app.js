@@ -5,8 +5,8 @@
   const DOMAINS_KEY = 'tempmailpro.domains.v3';
   const DOMAIN_RE = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
   const RETIRED_DOMAINS = new Set(['mail.tm', 'punkproof.com', 'deltajohnsons.com', 'telegmail.com', 'wireconnected.com', 'laafd.com', 'tidissajiiu.com', 'bltiwd.com', 'ozelgun.com']);
-  const FALLBACK_DOMAINS = ['linshi.xyz', 'guerrillamail.com', 'grr.la', 'sharklasers.com', 'guerrillamailblock.com', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamail.biz', 'guerrillamail.de', 'spam4.me', 'pokemail.net', 'guerrillamail.info'];
-  const CLEAN_DOMAINS = new Set(['linshi.xyz']);
+  const FALLBACK_DOMAINS = ['tempm.email', 'linshi.xyz', 'guerrillamail.com', 'grr.la', 'sharklasers.com', 'guerrillamailblock.com', 'guerrillamail.net', 'guerrillamail.org', 'guerrillamail.biz', 'guerrillamail.de', 'spam4.me', 'pokemail.net', 'guerrillamail.info'];
+  const CLEAN_DOMAINS = new Set(['tempm.email', 'linshi.xyz']);
   const DOMAINS_TTL = 10 * 60 * 1000;
   const MAX_ACCOUNTS = 5;
   const REFRESH_MS = 15000;
@@ -34,7 +34,7 @@
       verificationCode: 'رمز التحقق', from: 'من', to: 'إلى', date: 'التاريخ', share: 'مشاركة',
       customTitle: 'عنوان تخصيصي', customSub: 'اختر الاسم والنطاق قبل الإنشاء', username: 'اسم المستخدم',
       create: 'إنشاء', manageTitle: 'إدارة العناوين', manageSub: 'حتى خمسة عناوين محفوظة على هذا المتصفح',
-      copied: 'تم النسخ', copyFailed: 'تعذّر النسخ', created: 'تم إنشاء عنوان جديد',
+      copied: 'تم النسخ', copyFailed: 'تعذّر النسخ', created: 'تم إنشاء عنوان جديد', fallbackAddress: 'العنوان المطلوب غير متاح؛ أنشأنا بديلاً على المزود {provider}',
       installApp: 'تثبيت كتطبيق', installed: 'تم تثبيت التطبيق', version: 'الإصدار',
       offlineBanner: 'أنت غير متصل — سيعود التحديث تلقائيًا عند عودة الشبكة.',
       offline: 'لا يوجد اتصال بالإنترنت.', backOnline: 'عاد الاتصال',
@@ -76,7 +76,7 @@
       verificationCode: 'Verification code', from: 'From', to: 'To', date: 'Date', share: 'Share',
       customTitle: 'Custom address', customSub: 'Pick the name and domain before creating', username: 'Username',
       create: 'Create', manageTitle: 'Manage addresses', manageSub: 'Up to five addresses saved in this browser',
-      copied: 'Copied', copyFailed: 'Copy failed', created: 'New address created',
+      copied: 'Copied', copyFailed: 'Copy failed', created: 'New address created', fallbackAddress: 'The requested address was unavailable; a fallback was created on {provider}',
       installApp: 'Install app', installed: 'App installed', version: 'Version',
       offlineBanner: 'You are offline — refreshing resumes automatically when the connection returns.',
       offline: 'You are offline.', backOnline: 'Back online',
@@ -287,10 +287,36 @@
     return '';
   }
 
+  const PROVIDER_LABELS = {
+    'tempm.email': 'tempm.email',
+    tempfastmail: 'Temp Fast Mail',
+    dropmail: 'DropMail',
+    'mail.tm': 'Mail.tm',
+    'mail.gw': 'Mail.gw',
+    'tempmail.lol': 'TempMail.lol',
+    'temp-mail.plus': 'Temp-Mail.plus',
+    tempinboxtool: 'TempInboxTool',
+    yelmail: 'YelMail',
+    'tempmail.fish': 'TempMail.fish',
+    mailsac: 'Mailsac',
+    mailslurp: 'MailSlurp',
+    'temp-mail.org': 'Temp-Mail.org',
+    linshi: 'Linshi',
+    guerrilla: 'Guerrilla Mail',
+    custom: 'Custom domain'
+  };
+
   function providerFromToken(token, fallback) {
     if (token && token.startsWith('guerrilla:')) return 'guerrilla';
     if (token && token.startsWith('custom:')) return 'custom';
     if (token && token.startsWith('linshi:')) return 'linshi';
+    if (token && token.startsWith('mp.')) {
+      const rest = token.slice(3);
+      const match = Object.keys(PROVIDER_LABELS)
+        .sort((left, right) => right.length - left.length)
+        .find((id) => rest.startsWith(`${id}.`));
+      if (match) return match;
+    }
     return fallback || 'guerrilla';
   }
 
@@ -299,7 +325,8 @@
     if (provider === 'guerrilla') return t('providerGuerrilla');
     if (provider === 'custom') return t('providerCustom');
     if (provider === 'linshi') return t('providerLinshi');
-    return t('providerMailtm');
+    if (provider === 'mail.tm' || provider === 'mail.gw') return t('providerMailtm');
+    return PROVIDER_LABELS[provider] || provider || t('providerMailtm');
   }
 
   function addressSizeClass(length) {
@@ -394,7 +421,7 @@
   function domainPriority(domain) {
     if (CLEAN_DOMAINS.has(domain)) return 0;
     const source = state.domainSources && state.domainSources[domain];
-    return source === 'custom' || source === 'linshi' ? 0 : 1;
+    return source === 'custom' || source === 'linshi' || source === 'tempm.email' || source === 'tempfastmail' ? 0 : 1;
   }
 
   function domainRank(record) {
@@ -603,6 +630,9 @@
         renderAccounts();
         await activateAccount(account);
         toast(t('created'));
+        if (created.fallback) {
+          toast(t('fallbackAddress').replace('{provider}', providerName(account)), 'info');
+        }
         return account;
       } catch (error) {
         lastError = error;

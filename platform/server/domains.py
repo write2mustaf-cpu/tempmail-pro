@@ -38,7 +38,14 @@ RETIRED_DOMAINS = frozenset(
 _HEALTH: dict[str, dict[str, Any]] = {}
 _HEALTH_LOCK = asyncio.Lock()
 _STATUS_ORDER = {"healthy": 0, "degraded": 1, "unknown": 2, "unreachable": 3, "quarantined": 4}
-_SOURCE_ORDER = {"custom": 0, "linshi": 1, "mail.tm": 2, "guerrilla": 3}
+_SOURCE_ORDER = {
+    "custom": 0,
+    "tempm.email": 1,
+    "tempfastmail": 2,
+    "linshi": 3,
+    "mail.tm": 4,
+    "guerrilla": 5,
+}
 _BASE_SCORE = {"healthy": 100.0, "degraded": 70.0, "unknown": 50.0, "unreachable": 10.0, "quarantined": 0.0}
 
 

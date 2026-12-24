@@ -2,12 +2,16 @@
 from __future__ import annotations
 
 import asyncio
+import csv
 import hmac
+import io
 import json
 import mimetypes
+import os
 import pathlib
 import re
 import secrets
+import time
 import urllib.parse
 from contextlib import asynccontextmanager
 from typing import Any
@@ -21,6 +25,8 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Red
 from fastapi.staticfiles import StaticFiles
 
 from . import config, db, deployer, inbound as inbound_mail, providers
+from .multi import engine as multi_engine
+from .multi.base import ProviderError
 
 TARGETS = ("web", "android", "backend")
 _running: set[asyncio.Task] = set()
@@ -34,7 +40,15 @@ async def lifespan(_: FastAPI):
     interrupted = db.mark_interrupted()
     if interrupted:
         print(f"[platform] marked {interrupted} interrupted deployment(s) as failed")
-    yield
+    monitor = asyncio.create_task(multi_engine.health_monitor())
+    try:
+        yield
+    finally:
+        monitor.cancel()
+        try:
+            await monitor
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(title="TempMail Pro delivery platform", version="1.0.0", lifespan=lifespan)
@@ -398,6 +412,23 @@ HOP_BY_HOP = {
 ALLOWED_MAIL_METHODS = {"GET", "POST", "PATCH", "DELETE"}
 
 
+def _admin_allowed(request: Request) -> bool:
+    expected = os.environ.get("PLATFORM_ADMIN_TOKEN", "").strip()
+    if not expected:
+        return True
+    provided = request.headers.get("x-admin-token", "")
+    if not provided:
+        authorization = request.headers.get("authorization", "")
+        if authorization.lower().startswith("bearer "):
+            provided = authorization[7:].strip()
+    return bool(provided) and hmac.compare_digest(provided, expected)
+
+
+def _require_admin(request: Request) -> None:
+    if not _admin_allowed(request):
+        raise HTTPException(status_code=401, detail="admin token required")
+
+
 @app.api_route("/api/v1/mail/{path:path}", methods=sorted(ALLOWED_MAIL_METHODS))
 async def mail_proxy(path: str, request: Request) -> Response:
     """One API for the website and for the Android client.
@@ -419,6 +450,98 @@ async def mail_proxy(path: str, request: Request) -> Response:
     try:
         if path == "status" and method == "GET":
             return JSONResponse(await providers.provider_status())
+
+        if path in {"providers/catalog", "provider/catalog"} and method == "GET":
+            return JSONResponse(
+                {"providers": await multi_engine.provider_catalog(), "checkedAt": providers._iso(time.time())}
+            )
+
+        if path in {"providers/diagnostics", "provider/diagnostics"} and method in {"GET", "POST"}:
+            create = request.query_params.get("create", "").strip().lower() in {"1", "true", "yes"}
+            return JSONResponse(await multi_engine.diagnostics(create=create))
+
+        if path in {"providers/errors", "provider/errors"} and method == "GET":
+            limit = int(request.query_params.get("limit", "100") or 100)
+            provider = request.query_params.get("provider") or None
+            rows = await multi_engine.provider_events(limit=limit, provider=provider)
+            if request.query_params.get("format", "").lower() == "csv":
+                buffer = io.StringIO()
+                writer = csv.DictWriter(
+                    buffer,
+                    fieldnames=["id", "provider", "kind", "http_status", "permanent", "message", "created_at"],
+                    extrasaction="ignore",
+                )
+                writer.writeheader()
+                writer.writerows(rows)
+                return Response(
+                    content=buffer.getvalue(),
+                    media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": "attachment; filename=provider-errors.csv"},
+                )
+            return JSONResponse({"events": rows, "count": len(rows)})
+
+        if path in {"providers/refresh", "provider/refresh"} and method == "POST":
+            await multi_engine.domain_catalog(force=True)
+            return JSONResponse(await multi_engine.diagnostics(create=False))
+
+        if path.startswith("providers/") and path.count("/") == 2:
+            _, provider_id, action = path.split("/")
+            adapter = multi_engine.get_adapter(provider_id)
+            if adapter is None:
+                raise HTTPException(status_code=404, detail="unknown provider")
+            if action == "test" and method in {"GET", "POST"}:
+                create = request.query_params.get("create", "").strip().lower() in {"1", "true", "yes"}
+                return JSONResponse(await multi_engine.test_adapter(adapter, create=create))
+            if action == "domains" and method == "GET":
+                secret = multi_engine.secret_for(adapter)
+                try:
+                    domains = await adapter.domains(secret)
+                except ProviderError as exc:
+                    return JSONResponse(
+                        status_code=exc.status if exc.status and 400 <= exc.status < 600 else 502,
+                        content={"provider": provider_id, "error": str(exc)},
+                    )
+                return JSONResponse(
+                    {
+                        "provider": provider_id,
+                        "domains": [
+                            {"domain": item.domain, "active": item.active, "selectable": item.selectable}
+                            for item in domains
+                        ],
+                    }
+                )
+            if action == "key" and method == "POST":
+                _require_admin(request)
+                key = str(payload.get("apiKey") or payload.get("key") or "").strip()
+                result = await multi_engine.save_key(provider_id, key)
+                return JSONResponse(result)
+            if action == "key" and method == "DELETE":
+                _require_admin(request)
+                removed = multi_engine.remove_key(provider_id)
+                return JSONResponse({"provider": provider_id, "removed": bool(removed)})
+            if action == "enable" and method == "POST":
+                _require_admin(request)
+                enabled = bool(payload.get("enabled", True))
+                db.set_provider_enabled(provider_id, enabled)
+                return JSONResponse({"provider": provider_id, "enabled": enabled})
+            if action == "inbox-test" and method == "POST":
+                _require_admin(request)
+                secret = multi_engine.secret_for(adapter)
+                account = await adapter.create(secret)
+                messages = await adapter.inbox(secret, account.token)
+                try:
+                    await adapter.delete_account(secret, account.token)
+                    cleaned = True
+                except ProviderError:
+                    cleaned = False
+                return JSONResponse(
+                    {
+                        "provider": provider_id,
+                        "address": account.address,
+                        "messages": len(messages),
+                        "cleaned": cleaned,
+                    }
+                )
 
         if path in {"providers", "provider"} and method == "GET":
             force = request.query_params.get("refresh", "").strip().lower() in {"1", "true", "yes"}
@@ -545,6 +668,18 @@ async def mail_proxy(path: str, request: Request) -> Response:
         return JSONResponse(status_code=502, content={"detail": "mail provider unreachable", "error": str(exc)})
     except RuntimeError as exc:
         return JSONResponse(status_code=502, content={"detail": str(exc)})
+    except ProviderError as exc:
+        status = exc.status if exc.status and 400 <= exc.status < 600 else 502
+        return JSONResponse(
+            status_code=status,
+            content={
+                "detail": str(exc),
+                "provider": exc.provider,
+                "code": exc.code,
+                "permanent": exc.permanent,
+                "retryable": exc.retryable,
+            },
+        )
     except providers.MailNotFound as exc:
         return JSONResponse(status_code=404, content={"detail": str(exc)})
 

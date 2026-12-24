@@ -67,8 +67,46 @@ CREATE TABLE IF NOT EXISTS domain_stats (
     last_failure_at      TEXT,
     quarantine_until     TEXT
 );
+CREATE TABLE IF NOT EXISTS provider_credentials (
+    provider   TEXT PRIMARY KEY,
+    secret_enc TEXT NOT NULL,
+    enabled    INTEGER NOT NULL DEFAULT 1,
+    priority   INTEGER,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS provider_health (
+    provider       TEXT PRIMARY KEY,
+    status         TEXT NOT NULL,
+    http_status    INTEGER,
+    latency_ms     INTEGER,
+    error          TEXT,
+    failures       INTEGER NOT NULL DEFAULT 0,
+    cooldown_until TEXT,
+    last_checked   TEXT,
+    last_success   TEXT,
+    last_error_at  TEXT,
+    detail         TEXT
+);
+CREATE TABLE IF NOT EXISTS provider_domains (
+    provider   TEXT NOT NULL,
+    domain     TEXT NOT NULL,
+    active     INTEGER NOT NULL DEFAULT 1,
+    checked_at TEXT NOT NULL,
+    error      TEXT,
+    PRIMARY KEY (provider, domain)
+);
+CREATE TABLE IF NOT EXISTS provider_events (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    provider    TEXT NOT NULL,
+    kind        TEXT NOT NULL,
+    http_status INTEGER,
+    permanent   INTEGER NOT NULL DEFAULT 0,
+    message     TEXT NOT NULL,
+    created_at  TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_deployments_target ON deployments(target, id DESC);
 CREATE INDEX IF NOT EXISTS idx_custom_messages_recipient ON custom_messages(recipient, id DESC);
+CREATE INDEX IF NOT EXISTS idx_provider_events_provider ON provider_events(provider, id DESC);
 """
 
 
@@ -395,3 +433,182 @@ def delete_custom_messages(recipient: str) -> None:
     with _lock:
         conn.execute("DELETE FROM custom_messages WHERE recipient = ?", (recipient,))
         conn.commit()
+
+
+def set_provider_credential(
+    provider: str,
+    secret_enc: str,
+    *,
+    enabled: bool = True,
+    priority: int | None = None,
+) -> None:
+    conn = connect()
+    with _lock:
+        conn.execute(
+            "INSERT INTO provider_credentials (provider, secret_enc, enabled, priority, updated_at)"
+            " VALUES (?, ?, ?, ?, datetime('now'))"
+            " ON CONFLICT(provider) DO UPDATE SET secret_enc = excluded.secret_enc,"
+            " enabled = excluded.enabled, priority = COALESCE(excluded.priority, provider_credentials.priority),"
+            " updated_at = datetime('now')",
+            (provider, secret_enc, 1 if enabled else 0, priority),
+        )
+        conn.commit()
+
+
+def get_provider_credential(provider: str) -> dict[str, Any] | None:
+    conn = connect()
+    with _lock:
+        return _row(
+            conn.execute("SELECT * FROM provider_credentials WHERE provider = ?", (provider,)).fetchone()
+        )
+
+
+def list_provider_credentials() -> list[dict[str, Any]]:
+    conn = connect()
+    with _lock:
+        return [
+            dict(row)
+            for row in conn.execute("SELECT * FROM provider_credentials ORDER BY provider").fetchall()
+        ]
+
+
+def delete_provider_credential(provider: str) -> int:
+    conn = connect()
+    with _lock:
+        cur = conn.execute("DELETE FROM provider_credentials WHERE provider = ?", (provider,))
+        conn.commit()
+        return cur.rowcount
+
+
+def set_provider_enabled(provider: str, enabled: bool) -> None:
+    conn = connect()
+    with _lock:
+        conn.execute(
+            "INSERT INTO provider_credentials (provider, secret_enc, enabled, priority, updated_at)"
+            " VALUES (?, '', ?, NULL, datetime('now'))"
+            " ON CONFLICT(provider) DO UPDATE SET enabled = excluded.enabled, updated_at = datetime('now')",
+            (provider, 1 if enabled else 0),
+        )
+        conn.commit()
+
+
+def record_provider_health(
+    provider: str,
+    status: str,
+    *,
+    http_status: int | None = None,
+    latency_ms: int | None = None,
+    error: str | None = None,
+    failures: int | None = None,
+    cooldown_until: str | None = None,
+    detail: dict[str, Any] | None = None,
+) -> None:
+    import json
+
+    conn = connect()
+    with _lock:
+        conn.execute(
+            "INSERT INTO provider_health"
+            " (provider, status, http_status, latency_ms, error, failures, cooldown_until,"
+            "  last_checked, last_success, last_error_at, detail)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'),"
+            "  CASE WHEN ? = 'healthy' THEN datetime('now') END,"
+            "  CASE WHEN ? = 'healthy' THEN NULL ELSE datetime('now') END, ?)"
+            " ON CONFLICT(provider) DO UPDATE SET"
+            " status = excluded.status, http_status = excluded.http_status,"
+            " latency_ms = excluded.latency_ms, error = excluded.error,"
+            " failures = COALESCE(excluded.failures, provider_health.failures),"
+            " cooldown_until = excluded.cooldown_until, last_checked = datetime('now'),"
+            " last_success = CASE WHEN excluded.status = 'healthy' THEN datetime('now')"
+            "   ELSE provider_health.last_success END,"
+            " last_error_at = CASE WHEN excluded.status = 'healthy' THEN provider_health.last_error_at"
+            "   ELSE datetime('now') END,"
+            " detail = excluded.detail",
+            (
+                provider,
+                status,
+                http_status,
+                latency_ms,
+                error,
+                failures if failures is not None else (0 if status == "healthy" else 1),
+                cooldown_until,
+                status,
+                status,
+                json.dumps(detail or {}, ensure_ascii=False),
+            ),
+        )
+        conn.commit()
+
+
+def provider_health_all() -> dict[str, dict[str, Any]]:
+    import json
+
+    conn = connect()
+    with _lock:
+        rows = conn.execute("SELECT * FROM provider_health").fetchall()
+    result = {}
+    for row in rows:
+        item = dict(row)
+        try:
+            item["detail"] = json.loads(item.get("detail") or "{}")
+        except (TypeError, ValueError):
+            item["detail"] = {}
+        result[str(item["provider"])] = item
+    return result
+
+
+def record_provider_event(
+    provider: str,
+    kind: str,
+    message: str,
+    *,
+    http_status: int | None = None,
+    permanent: bool = False,
+) -> None:
+    conn = connect()
+    with _lock:
+        conn.execute(
+            "INSERT INTO provider_events (provider, kind, http_status, permanent, message, created_at)"
+            " VALUES (?, ?, ?, ?, ?, datetime('now'))",
+            (provider, kind[:40], http_status, 1 if permanent else 0, message[:500]),
+        )
+        conn.commit()
+
+
+def provider_events(limit: int = 100, provider: str | None = None) -> list[dict[str, Any]]:
+    conn = connect()
+    with _lock:
+        if provider:
+            rows = conn.execute(
+                "SELECT * FROM provider_events WHERE provider = ? ORDER BY id DESC LIMIT ?",
+                (provider, max(1, min(limit, 1000))),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM provider_events ORDER BY id DESC LIMIT ?",
+                (max(1, min(limit, 1000)),),
+            ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def replace_provider_domains(provider: str, domains: list[str], *, error: str | None = None) -> None:
+    conn = connect()
+    with _lock:
+        conn.execute("DELETE FROM provider_domains WHERE provider = ?", (provider,))
+        conn.executemany(
+            "INSERT INTO provider_domains (provider, domain, active, checked_at, error)"
+            " VALUES (?, ?, 1, datetime('now'), ?)",
+            [(provider, domain, error) for domain in domains],
+        )
+        conn.commit()
+
+
+def provider_domains_all() -> dict[str, list[dict[str, Any]]]:
+    conn = connect()
+    with _lock:
+        rows = conn.execute("SELECT * FROM provider_domains ORDER BY provider, domain").fetchall()
+    result: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        item = dict(row)
+        result.setdefault(str(item["provider"]), []).append(item)
+    return result
