@@ -31,16 +31,20 @@ platform/platformctl.sh start
 platform/platformctl.sh status
 platform/platformctl.sh restart
 platform/platformctl.sh logs 80
-platform/platformctl.sh docker     # start the Docker daemon if it is down
+platform/platformctl.sh docker     # start Docker, backend and bot if needed
+platform/backendctl.sh status      # backend container / health
+platform/backendctl.sh start       # recreate it if missing
+platform/backendctl.sh logs 100
 ```
 
 `platformctl.sh` writes `platform/state/platform.pid`, verifies
 `/api/v1/health`, and discovers an existing uvicorn process if the PID file is
 missing. On start it also tries to launch a stopped Docker daemon (using
-`sudo -n dockerd`, log at `platform/state/docker.log`) so a backend container
-with `--restart unless-stopped` can come back automatically. The dashboard and
-bot must both be running: the bot reports `تعذر جلب النطاقات` when the platform
-API is down.
+`sudo -n dockerd`, log at `platform/state/docker.log`), redeploys the backend
+container if it is missing, and starts the Telegram bot if it is down. Set
+`AUTO_BACKEND=0` or `AUTO_BOT=0` to disable either automatic step. The
+dashboard and bot must both be running: the bot reports `تعذر جلب النطاقات`
+when the platform API is down.
 
 Configuration is environment-only (see `platform/server/config.py`):
 

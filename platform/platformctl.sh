@@ -63,9 +63,33 @@ ensure_docker() {
   return 1
 }
 
+ensure_backend() {
+  [ "${AUTO_BACKEND:-1}" = "0" ] && return 0
+  healthy || return 0
+  local backend
+  backend=$(curl -fsS --max-time 5 "http://127.0.0.1:${PLATFORM_PORT:-12000}/api/v1/backend" 2>/dev/null || true)
+  if [ -n "$backend" ] && python3 -c 'import json,sys; d=json.load(sys.stdin); raise SystemExit(0 if d.get("running") else 1)' <<<"$backend"; then
+    return 0
+  fi
+  echo "Backend is not running; starting it..."
+  platform/backendctl.sh start || echo "Backend could not be started automatically." >&2
+}
+
+ensure_bot() {
+  [ "${AUTO_BOT:-1}" = "0" ] && return 0
+  healthy || return 0
+  if platform/botctl.sh status >/dev/null 2>&1; then
+    return 0
+  fi
+  echo "Bot is not running; starting it..."
+  platform/botctl.sh start || echo "Bot could not be started automatically." >&2
+}
+
 start_platform() {
   if pid=$(running_pid); then
     echo "Platform already running (PID $pid)."
+    ensure_backend || true
+    ensure_bot || true
     return 0
   fi
   ensure_docker || true
@@ -79,6 +103,8 @@ start_platform() {
       if healthy; then
         echo "Platform started (PID $pid)."
         echo "$pid" > "$PID_FILE"
+        ensure_backend || true
+        ensure_bot || true
         return 0
       fi
     fi
@@ -130,7 +156,7 @@ case "${1:-start}" in
   restart) stop_platform; start_platform ;;
   status) status_platform ;;
   logs) tail -n "${2:-50}" "$LOG_FILE" ;;
-  docker) ensure_docker ;;
+  docker) ensure_docker; ensure_backend || true; ensure_bot || true ;;
   *)
     echo "Usage: platform/platformctl.sh {start|stop|restart|status|logs [lines]|docker}" >&2
     exit 2
