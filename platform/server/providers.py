@@ -12,6 +12,7 @@ also the address the app stores) unchanged.
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -42,6 +43,34 @@ LINSHI_HEADERS = {
 GUERRILLA_DOMAINS = domain_service.normalize_all(config.MAIL_FALLBACK_DOMAINS)
 AGENT = "TempMailPro/1.9.3 (web)"
 CUSTOM_LOCAL_RE = re.compile(r"^[A-Za-z0-9._+-]{1,64}$")
+
+
+_SHARED_CLIENT: httpx.AsyncClient | None = None
+_CLIENT_LOOP: asyncio.AbstractEventLoop | None = None
+
+
+def _client() -> httpx.AsyncClient:
+    global _SHARED_CLIENT, _CLIENT_LOOP
+    loop = asyncio.get_running_loop()
+    if _SHARED_CLIENT is None or _SHARED_CLIENT.is_closed or _CLIENT_LOOP is not loop:
+        _SHARED_CLIENT = httpx.AsyncClient(
+            timeout=config.MAIL_UPSTREAM_TIMEOUT,
+            limits=httpx.Limits(
+                max_connections=50,
+                max_keepalive_connections=20,
+                keepalive_expiry=1800.0,
+            ),
+        )
+        _CLIENT_LOOP = loop
+    return _SHARED_CLIENT
+
+
+async def close_shared_client() -> None:
+    global _SHARED_CLIENT, _CLIENT_LOOP
+    client, _SHARED_CLIENT = _SHARED_CLIENT, None
+    _CLIENT_LOOP = None
+    if client is not None:
+        await client.aclose()
 
 
 class MailNotFound(Exception):
@@ -272,8 +301,9 @@ async def _linshi_fetch(address: str) -> list[dict[str, Any]]:
     local = address.split("@", 1)[0]
     url = f"{LINSHI_API}/api/mails/{urllib.parse.quote(local, safe='')}"
     try:
-        async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
-            response = await client.get(url, headers=LINSHI_HEADERS)
+        response = await _client().get(
+            url, headers=LINSHI_HEADERS, timeout=config.MAIL_UPSTREAM_TIMEOUT
+        )
         response.raise_for_status()
         try:
             payload = response.json()
@@ -318,8 +348,9 @@ def _custom_session(sid: str) -> dict[str, Any] | None:
 
 async def guerrilla(params: dict[str, Any]) -> Any:
     query = {"lang": "en", "agent": AGENT, **params}
-    async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
-        response = await client.get(GUERRILLA_API, params=query)
+    response = await _client().get(
+        GUERRILLA_API, params=query, timeout=config.MAIL_UPSTREAM_TIMEOUT
+    )
     response.raise_for_status()
     try:
         return response.json()
@@ -333,12 +364,12 @@ async def mailtm_domains(force: bool = False) -> list[str]:
     if not force and _domain_cache["at"] and now - _domain_cache["at"] < ttl:
         return list(_domain_cache["primary"])
     try:
-        async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
-            response = await client.get(
-                f"{config.MAIL_API_BASE}/domains",
-                params={"page": 1},
-                headers={"Accept": "application/json", "User-Agent": AGENT},
-            )
+        response = await _client().get(
+            f"{config.MAIL_API_BASE}/domains",
+            params={"page": 1},
+            headers={"Accept": "application/json", "User-Agent": AGENT},
+            timeout=config.MAIL_UPSTREAM_TIMEOUT,
+        )
         response.raise_for_status()
         payload = response.json()
         entries = payload if isinstance(payload, list) else payload.get("hydra:member", [])
@@ -428,8 +459,11 @@ async def linshi_api_health(force: bool = False) -> dict[str, Any]:
         "checkedAt": _iso(now),
     }
     try:
-        async with httpx.AsyncClient(timeout=min(config.MAIL_UPSTREAM_TIMEOUT, 10)) as client:
-            response = await client.get(f"{LINSHI_API}/api/mails/probe", headers=LINSHI_HEADERS)
+        response = await _client().get(
+            f"{LINSHI_API}/api/mails/probe",
+            headers=LINSHI_HEADERS,
+            timeout=min(config.MAIL_UPSTREAM_TIMEOUT, 10),
+        )
         payload["latencyMs"] = round((time.monotonic() - started) * 1000)
         if response.status_code == 200 and isinstance(response.json(), list):
             payload.update(active=True, status="healthy")
@@ -665,12 +699,12 @@ async def issue_token(address: str, password: str) -> dict[str, Any]:
     domains = await mailtm_domains()
     if domains and address.split("@")[-1].lower() in domains:
         try:
-            async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
-                response = await client.post(
-                    f"{config.MAIL_API_BASE}/token",
-                    json={"address": address, "password": password},
-                    headers={"Accept": "application/json", "User-Agent": AGENT},
-                )
+            response = await _client().post(
+                f"{config.MAIL_API_BASE}/token",
+                json={"address": address, "password": password},
+                headers={"Accept": "application/json", "User-Agent": AGENT},
+                timeout=config.MAIL_UPSTREAM_TIMEOUT,
+            )
             if response.status_code < 300:
                 _record_success(address)
                 return response.json()
@@ -961,8 +995,9 @@ async def attachment(sid: str, attachment_id: str) -> tuple[bytes, str]:
     params = {"f": "attachment", "attachment_id": mail_id, "sid_token": sid, "agent": AGENT}
     if part:
         params["part"] = part
-    async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
-        response = await client.get(GUERRILLA_API, params=params)
+    response = await _client().get(
+        GUERRILLA_API, params=params, timeout=config.MAIL_UPSTREAM_TIMEOUT
+    )
     response.raise_for_status()
     if not response.content:
         raise RuntimeError("the provider does not expose this attachment through its API")
@@ -973,5 +1008,6 @@ async def passthrough(method: str, path: str, query: str, headers: dict[str, str
     url = f"{config.MAIL_API_BASE}/{path}"
     if query:
         url = f"{url}?{query}"
-    async with httpx.AsyncClient(timeout=config.MAIL_UPSTREAM_TIMEOUT) as client:
-        return await client.request(method, url, headers=headers, content=body or None)
+    return await _client().request(
+        method, url, headers=headers, content=body or None, timeout=config.MAIL_UPSTREAM_TIMEOUT
+    )

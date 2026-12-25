@@ -7,6 +7,7 @@ unreachable or whose API requires an unpublished schema are represented by
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -23,6 +24,34 @@ from .. import config, db
 from .base import Account, Adapter, Domain, Message, ProviderError
 
 USER_AGENT = "TempMailPro/2.0 (+https://github.com/write2mustaf-cpu/tempmail-pro)"
+_SHARED_CLIENT: httpx.AsyncClient | None = None
+_CLIENT_LOOP: asyncio.AbstractEventLoop | None = None
+
+
+def _client() -> httpx.AsyncClient:
+    """Reuse TLS connections across provider calls; a fresh client per request
+    costs several seconds against the upstream APIs."""
+    global _SHARED_CLIENT, _CLIENT_LOOP
+    loop = asyncio.get_running_loop()
+    if _SHARED_CLIENT is None or _SHARED_CLIENT.is_closed or _CLIENT_LOOP is not loop:
+        _SHARED_CLIENT = httpx.AsyncClient(
+            timeout=config.MAIL_UPSTREAM_TIMEOUT,
+            limits=httpx.Limits(
+                max_connections=50,
+                max_keepalive_connections=20,
+                keepalive_expiry=1800.0,
+            ),
+        )
+        _CLIENT_LOOP = loop
+    return _SHARED_CLIENT
+
+
+async def close_shared_client() -> None:
+    global _SHARED_CLIENT, _CLIENT_LOOP
+    client, _SHARED_CLIENT = _SHARED_CLIENT, None
+    _CLIENT_LOOP = None
+    if client is not None:
+        await client.aclose()
 
 
 def _iso(value: Any) -> str:
@@ -69,6 +98,107 @@ def _sender(raw: str | dict[str, Any] | None) -> tuple[str, str]:
 def _message_id(*parts: Any) -> str:
     seed = "|".join(str(part or "") for part in parts)
     return hashlib.sha256(seed.encode("utf-8")).hexdigest()[:20]
+
+
+def _reversed_json(payload: Any) -> Any:
+    """Decode the reversed-base64 envelope used by the 1Time Mail servers."""
+    if not isinstance(payload, dict):
+        return payload
+    data = payload.get("data")
+    if not isinstance(data, str) or not data:
+        return payload
+    try:
+        raw = base64.urlsafe_b64decode(data[::-1] + "=" * (-len(data) % 4))
+        return json.loads(raw.decode())
+    except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
+        return payload
+
+
+def _one_time_payload(provider: str, payload: Any) -> Any:
+    if isinstance(payload, dict) and payload.get("success") is False:
+        raise ProviderError(
+            str(payload.get("message") or payload.get("error") or "provider rejected the request"),
+            provider=provider,
+            status=400,
+            permanent=True,
+        )
+    return payload
+
+
+def _recipient(value: Any) -> str:
+    if isinstance(value, list) and value:
+        value = value[0]
+    if isinstance(value, dict):
+        return str(value.get("address") or value.get("email") or "")
+    return str(value or "")
+
+
+def _attachments(value: Any) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = []
+    for item in value if isinstance(value, list) else []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            size = int(item.get("size") or 0)
+        except (TypeError, ValueError):
+            size = 0
+        result.append(
+            {
+                "id": str(item.get("id") or item.get("attachmentId") or ""),
+                "name": str(item.get("name") or item.get("filename") or item.get("file_name") or "attachment"),
+                "size": size,
+                "url": str(item.get("url") or item.get("download_url") or ""),
+            }
+        )
+    return result
+
+
+def _parse_message(item: Any, provider: str, fallback_id: str = "") -> Message:
+    if not isinstance(item, dict):
+        raise ProviderError("provider returned an invalid message", provider=provider, permanent=True)
+    if item.get("success") is False or item.get("code") in {101, 404}:
+        raise ProviderError(
+            str(item.get("message") or item.get("error") or "message not found"),
+            provider=provider,
+            status=404,
+            permanent=True,
+        )
+    raw_from = item.get("from") or item.get("sender") or item.get("from_address") or item.get("fromAddress")
+    sender_name, sender_address = _sender(raw_from)
+    if not sender_address:
+        sender_address = str(item.get("from_email") or item.get("sender_email") or "")
+    html = str(item.get("html") or item.get("body_html") or item.get("html_body") or "")
+    text = str(
+        item.get("text")
+        or item.get("body_text")
+        or item.get("body")
+        or item.get("snippet")
+        or item.get("intro")
+        or ""
+    )
+    if not text and html:
+        text = _html_text(html)
+    created = (
+        item.get("created_at")
+        or item.get("createdAt")
+        or item.get("received_at")
+        or item.get("date")
+        or item.get("timestamp")
+    )
+    return Message(
+        id=str(item.get("id") or item.get("_id") or item.get("messageId") or fallback_id or _message_id(provider, sender_address, created)),
+        provider=provider,
+        sender_name=sender_name,
+        sender_address=sender_address,
+        recipient=_recipient(item.get("to") or item.get("recipient")),
+        subject=str(item.get("subject") or item.get("title") or "(no subject)"),
+        intro=text,
+        text=text,
+        html=html,
+        created_at=_iso(created),
+        seen=bool(item.get("seen") or item.get("read") or item.get("is_read")),
+        attachments=_attachments(item.get("attachments")),
+    )
 
 
 def _error(provider: str, response: httpx.Response, *, permanent_codes: set[int] | None = None) -> ProviderError:
@@ -122,10 +252,15 @@ class HttpAdapter(Adapter):
     ) -> httpx.Response:
         merged = {"Accept": "application/json", "User-Agent": USER_AGENT, **(headers or {})}
         try:
-            async with httpx.AsyncClient(timeout=timeout or config.MAIL_UPSTREAM_TIMEOUT) as client:
-                response = await client.request(
-                    method, url, headers=merged, params=params, json=json_body, data=data
-                )
+            response = await _client().request(
+                method,
+                url,
+                headers=merged,
+                params=params,
+                json=json_body,
+                data=data,
+                timeout=timeout or config.MAIL_UPSTREAM_TIMEOUT,
+            )
         except httpx.HTTPError as exc:
             raise ProviderError(
                 f"{self.id} network error: {exc}",
@@ -1517,6 +1652,267 @@ class TempMailOrgAdapter(HttpAdapter):
 
     async def delete_account(self, secret, token) -> None:
         await self._request("DELETE", self._url(f"/email/{urllib.parse.quote(token, safe='')}"), headers=self._headers(secret))
+
+
+class OneTimeMailAdapter(HttpAdapter):
+    """1Time Mail (mail-server.1timetech.com) uses a reversed-base64 JSON envelope."""
+
+    id = "1timetech"
+    name = "1Time Mail"
+    docs = "https://instant-mail.1timetech.com"
+    base = "https://mail-server.1timetech.com/api"
+    priority = 22
+    capabilities = frozenset({"domains", "create", "inbox", "message"})
+
+    async def _payload(self, response: httpx.Response) -> Any:
+        return _one_time_payload(self.id, _reversed_json(response.json()))
+
+    async def health(self, secret: str | None) -> dict[str, Any]:
+        payload = await self._payload(await self._request("GET", self._url("/domains")))
+        domains = payload.get("domains") if isinstance(payload, dict) else []
+        return {"status": "healthy", "domains": len(domains or [])}
+
+    async def domains(self, secret: str | None) -> list[Domain]:
+        payload = await self._payload(await self._request("GET", self._url("/domains")))
+        items = payload.get("domains") if isinstance(payload, dict) else []
+        return [
+            Domain(str(name).strip().lower(), self.id)
+            for name in (items or [])
+            if isinstance(name, str) and "." in name
+        ]
+
+    async def create(self, secret, *, address=None, domain=None, local=None, password=None) -> Account:
+        requested_local = local or (address.split("@")[0] if address and "@" in address else None)
+        requested_domain = domain or (address.split("@")[-1] if address and "@" in address else None)
+        body: dict[str, Any] = {}
+        if requested_local:
+            body["name"] = requested_local
+        if requested_domain:
+            body["domain"] = requested_domain
+        payload = await self._payload(await self._request("POST", self._url("/email"), json_body=body))
+        if not isinstance(payload, dict):
+            raise ProviderError("1Time Mail returned an invalid mailbox", provider=self.id, permanent=True)
+        email = str(payload.get("email") or "").strip()
+        mailbox_id = str(payload.get("id") or payload.get("_id") or "").strip()
+        if not email:
+            raise ProviderError("1Time Mail returned no address", provider=self.id, retryable=True)
+        return Account(
+            address=email,
+            token=mailbox_id or email,
+            provider=self.id,
+            requested_address=address,
+            fallback=bool(address and email.lower() != address.lower()),
+            detail={"mailboxId": mailbox_id},
+        )
+
+    async def inbox(self, secret, token) -> list[Message]:
+        payload = await self._payload(
+            await self._request("GET", self._url(f"/email/{urllib.parse.quote(token, safe='')}/messages"))
+        )
+        items = payload if isinstance(payload, list) else (payload.get("messages") or payload.get("items") or [])
+        result: list[Message] = []
+        for index, item in enumerate(items if isinstance(items, list) else []):
+            try:
+                result.append(_parse_message(item, self.id, f"{token}:{index}"))
+            except ProviderError:
+                continue
+        return result
+
+    async def message(self, secret, token, message_id) -> Message:
+        payload = await self._payload(
+            await self._request(
+                "GET",
+                self._url(
+                    f"/email/{urllib.parse.quote(token, safe='')}/messages/{urllib.parse.quote(message_id, safe='')}"
+                ),
+            )
+        )
+        if isinstance(payload, dict) and isinstance(payload.get("message"), dict):
+            payload = payload["message"]
+        if not payload:
+            raise ProviderError("message not found", provider=self.id, status=404, permanent=True)
+        return _parse_message(payload, self.id, message_id)
+
+
+class OneTimeMail2Adapter(OneTimeMailAdapter):
+    id = "1timetech2"
+    name = "1Time Mail 2"
+    base = "https://mail-server-2.1timetech.com/api"
+    priority = 23
+
+
+class TempMailIoAdapter(HttpAdapter):
+    """The public temp-mail.io web client uses this unauthenticated v3 API."""
+
+    id = "temp-mail.io"
+    name = "Temp Mail (temp-mail.io)"
+    docs = "https://docs.temp-mail.io"
+    base = "https://api.internal.temp-mail.io/api"
+    priority = 24
+    capabilities = frozenset({"domains", "create", "inbox", "message"})
+
+    async def health(self, secret: str | None) -> dict[str, Any]:
+        payload = (await self._request("GET", self._url("/v3/domains"))).json()
+        items = payload.get("domains") if isinstance(payload, dict) else []
+        return {"status": "healthy", "domains": len(items or [])}
+
+    async def domains(self, secret: str | None) -> list[Domain]:
+        payload = (await self._request("GET", self._url("/v3/domains"))).json()
+        items = payload.get("domains") if isinstance(payload, dict) else []
+        return [
+            Domain(str(item.get("name")).strip().lower(), self.id)
+            for item in (items or [])
+            if isinstance(item, dict) and item.get("name") and item.get("type") != "premium"
+        ]
+
+    async def create(self, secret, *, address=None, domain=None, local=None, password=None) -> Account:
+        chosen_local = local or (address.split("@")[0] if address and "@" in address else None) or secrets.token_hex(6)
+        chosen_domain = domain or (address.split("@")[-1] if address and "@" in address else None)
+        body: dict[str, Any] = {"name": re.sub(r"[^a-z0-9._-]", "", chosen_local.lower())[:64] or secrets.token_hex(6)}
+        if chosen_domain:
+            body["domain"] = chosen_domain.lower()
+        payload = (await self._request("POST", self._url("/v3/email/new"), json_body=body)).json()
+        if not isinstance(payload, dict) or not payload.get("email"):
+            raise ProviderError("temp-mail.io returned no address", provider=self.id, retryable=True)
+        email = str(payload["email"]).strip()
+        return Account(
+            address=email,
+            token=email,
+            provider=self.id,
+            requested_address=address,
+            fallback=bool(address and email.lower() != address.lower()),
+            detail={"upstreamToken": payload.get("token")},
+        )
+
+    async def inbox(self, secret, token) -> list[Message]:
+        payload = (
+            await self._request(
+                "GET",
+                self._url(f"/v3/email/{urllib.parse.quote(token, safe='@')}/messages"),
+                params={"limit": 100},
+            )
+        ).json()
+        items = payload if isinstance(payload, list) else (payload.get("messages") or payload.get("items") or [])
+        result: list[Message] = []
+        for index, item in enumerate(items if isinstance(items, list) else []):
+            try:
+                result.append(_parse_message(item, self.id, f"{token}:{index}"))
+            except ProviderError:
+                continue
+        return result
+
+    async def message(self, secret, token, message_id) -> Message:
+        try:
+            payload = (
+                await self._request(
+                    "GET",
+                    self._url(
+                        f"/v3/email/{urllib.parse.quote(token, safe='@')}/messages/"
+                        f"{urllib.parse.quote(message_id, safe='')}"
+                    ),
+                )
+            ).json()
+        except ProviderError as exc:
+            if exc.status not in {400, 404, 405}:
+                raise
+            payload = None
+        if isinstance(payload, dict) and isinstance(payload.get("message"), dict):
+            payload = payload["message"]
+        if isinstance(payload, dict) and (payload.get("code") or payload.get("error")):
+            payload = None
+        if isinstance(payload, dict) and payload:
+            return _parse_message(payload, self.id, message_id)
+        for item in await self.inbox(secret, token):
+            if item.id == message_id:
+                return item
+        raise ProviderError("message not found", provider=self.id, status=404, permanent=True)
+
+
+class TempMailIoOfficialAdapter(HttpAdapter):
+    """Premium API documented at docs.temp-mail.io; needs an X-API-Key."""
+
+    id = "temp-mail.io-official"
+    name = "Temp Mail API (official)"
+    docs = "https://docs.temp-mail.io/docs/getting-started"
+    base = "https://api.temp-mail.io"
+    priority = 26
+    requires_key = True
+    key_label = "Temp Mail API key"
+    capabilities = frozenset({"domains", "create", "inbox", "message", "delete-account", "delete-message"})
+
+    def _headers(self, secret: str | None) -> dict[str, str]:
+        return {"X-API-Key": secret or ""}
+
+    async def health(self, secret: str | None) -> dict[str, Any]:
+        payload = (await self._request("GET", self._url("/v1/domains"), headers=self._headers(secret))).json()
+        items = payload.get("domains") if isinstance(payload, dict) else []
+        return {"status": "healthy", "domains": len(items or [])}
+
+    async def domains(self, secret: str | None) -> list[Domain]:
+        payload = (await self._request("GET", self._url("/v1/domains"), headers=self._headers(secret))).json()
+        items = payload.get("domains") if isinstance(payload, dict) else []
+        return [
+            Domain(str(item.get("domain") or item.get("name")).strip().lower(), self.id)
+            for item in (items or [])
+            if isinstance(item, dict) and (item.get("domain") or item.get("name"))
+        ]
+
+    async def create(self, secret, *, address=None, domain=None, local=None, password=None) -> Account:
+        payload = (
+            await self._request("POST", self._url("/v1/emails"), headers=self._headers(secret), json_body={})
+        ).json()
+        email = str(payload.get("email") or "").strip() if isinstance(payload, dict) else ""
+        if not email:
+            raise ProviderError("Temp Mail API returned no address", provider=self.id, retryable=True)
+        return Account(
+            address=email,
+            token=email,
+            provider=self.id,
+            requested_address=address,
+            fallback=bool(address and email.lower() != address.lower()),
+            detail={"ttl": payload.get("ttl")},
+        )
+
+    async def inbox(self, secret, token) -> list[Message]:
+        payload = (
+            await self._request(
+                "GET",
+                self._url(f"/v1/emails/{urllib.parse.quote(token, safe='@')}/messages"),
+                headers=self._headers(secret),
+            )
+        ).json()
+        items = payload.get("messages") if isinstance(payload, dict) else payload
+        result: list[Message] = []
+        for index, item in enumerate(items if isinstance(items, list) else []):
+            try:
+                result.append(_parse_message(item, self.id, f"{token}:{index}"))
+            except ProviderError:
+                continue
+        return result
+
+    async def message(self, secret, token, message_id) -> Message:
+        payload = (
+            await self._request(
+                "GET",
+                self._url(f"/v1/messages/{urllib.parse.quote(message_id, safe='')}"),
+                headers=self._headers(secret),
+            )
+        ).json()
+        return _parse_message(payload, self.id, message_id)
+
+    async def delete_message(self, secret, token, message_id) -> None:
+        await self._request(
+            "DELETE",
+            self._url(f"/v1/messages/{urllib.parse.quote(message_id, safe='')}"),
+            headers=self._headers(secret),
+        )
+
+    async def delete_account(self, secret, token) -> None:
+        await self._request(
+            "DELETE",
+            self._url(f"/v1/emails/{urllib.parse.quote(token, safe='@')}"),
+            headers=self._headers(secret),
+        )
 
 
 class UnavailableAdapter(Adapter):

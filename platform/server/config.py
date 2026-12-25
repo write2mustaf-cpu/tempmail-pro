@@ -22,7 +22,7 @@ DB_PATH = pathlib.Path(os.environ.get("PLATFORM_DB", STATE_DIR / "platform.db"))
 WEB_SOURCE_DIR = PLATFORM_DIR / "web"
 DASHBOARD_DIR = PLATFORM_DIR / "dashboard"
 DIST_DIR = REPO_ROOT / "dist"
-UPDATES_DIR = REPO_ROOT / "updates"
+UPDATES_DIR = pathlib.Path(os.environ.get("UPDATES_DIR", str(REPO_ROOT / "updates")))
 
 HOST = os.environ.get("PLATFORM_HOST", "0.0.0.0")
 PORT = int(os.environ.get("PLATFORM_PORT", "12000"))
@@ -40,6 +40,11 @@ BACKEND_PUBLIC_URL = os.environ.get(
 SITE_PUBLIC_URL = os.environ.get("SITE_PUBLIC_URL", PUBLIC_BASE_URL).rstrip("/")
 SITE_URL = f"{SITE_PUBLIC_URL}/site/"
 
+# Telegram Mini App. The bot sets the official menu button to this URL; the
+# server verifies WebApp initData before trusting the Telegram identity.
+TELEGRAM_INITDATA_MAX_AGE = int(os.environ.get("TELEGRAM_INITDATA_MAX_AGE", "86400"))
+TELEGRAM_SESSION_TTL = int(os.environ.get("TELEGRAM_SESSION_TTL", str(30 * 24 * 60 * 60)))
+
 
 def site_origin() -> str:
     """Website origin, preferring the dashboard setting over the environment."""
@@ -56,6 +61,14 @@ def site_url() -> str:
 BACKEND_IMAGE = os.environ.get("BACKEND_IMAGE", "ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3")
 BACKEND_CONTAINER = os.environ.get("BACKEND_CONTAINER", "tempmail-pro-backend")
 BACKEND_HOST_PORT = int(os.environ.get("BACKEND_HOST_PORT", "12001"))
+BACKEND_INTERNAL_URL = os.environ.get("BACKEND_INTERNAL_URL", "").rstrip("/")
+BACKEND_DOCKER_SOCKET = os.environ.get("BACKEND_DOCKER_SOCKET", "/var/run/docker.sock")
+BACKEND_MANAGED_EXTERNALLY = os.environ.get("BACKEND_MANAGED_EXTERNALLY", "0").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
 
 MAIL_API_BASE = os.environ.get("MAIL_API_BASE", "https://api.mail.tm").rstrip("/")
 MAIL_UPSTREAM_TIMEOUT = float(os.environ.get("MAIL_UPSTREAM_TIMEOUT", "25"))
@@ -171,7 +184,30 @@ def _web_version() -> str:
 
 
 DEFAULT_WEB_VERSION = os.environ.get("DEFAULT_WEB_VERSION") or _web_version()
-DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.9.11")
+DEFAULT_ANDROID_VERSION = os.environ.get("DEFAULT_ANDROID_VERSION", "1.10.2")
+
+# Android builds run in a short-lived JDK container that mounts the repository,
+# the host SDK and a Gradle cache. BUILD_REPO_DIR is the path this process reads
+# from; HOST_REPO_ROOT is the same directory as Docker sees it on the host.
+BUILD_REPO_DIR = pathlib.Path(os.environ.get("BUILD_REPO_DIR", str(REPO_ROOT)))
+HOST_REPO_ROOT = pathlib.Path(os.environ.get("HOST_REPO_ROOT", str(REPO_ROOT)))
+HOST_ANDROID_SDK = pathlib.Path(os.environ.get("HOST_ANDROID_SDK", "/opt/android-sdk"))
+HOST_ANDROID_GRADLE_HOME = pathlib.Path(
+    os.environ.get("HOST_ANDROID_GRADLE_HOME", str(STATE_DIR / "gradle"))
+)
+ANDROID_BUILDER_IMAGE = os.environ.get("ANDROID_BUILDER_IMAGE", "eclipse-temurin:21-jdk")
+ANDROID_BUILD_USER = os.environ.get("ANDROID_BUILD_USER", "10001:10001")
+ANDROID_BUILD_ENABLED = os.environ.get("ANDROID_BUILD_ENABLED", "1").strip().lower() not in {
+    "0", "false", "no", "off",
+}
+ANDROID_KEYSTORE = os.environ.get("ANDROID_KEYSTORE", "keystore/release.jks")
+ANDROID_KEYSTORE_PASSWORD = os.environ.get("ANDROID_KEYSTORE_PASSWORD", "tempmailpro")
+ANDROID_KEY_ALIAS = os.environ.get("ANDROID_KEY_ALIAS", "tempmail")
+ANDROID_CERT_SHA256 = os.environ.get(
+    "ANDROID_CERT_SHA256",
+    "96d8eeb46a482f38b423be933c62c24ad09d6b5058fcfbd7a7316522e56544ba",
+).replace(":", "").lower()
+ANDROID_BUILD_TIMEOUT = int(os.environ.get("ANDROID_BUILD_TIMEOUT", "1800"))
 
 
 def apk_versions() -> list[str]:
@@ -194,7 +230,7 @@ def apk_path(version: str) -> pathlib.Path:
 
 
 def ensure_dirs() -> None:
-    for path in (STATE_DIR, ARTIFACTS_DIR, LOGS_DIR):
+    for path in (STATE_DIR, ARTIFACTS_DIR, LOGS_DIR, STATE_DIR / "gradle"):
         path.mkdir(parents=True, exist_ok=True)
 
 # Security controls. The admin token protects deployment/site/provider mutations.

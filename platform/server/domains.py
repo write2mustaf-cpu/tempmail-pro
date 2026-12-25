@@ -17,6 +17,35 @@ import httpx
 
 from . import config
 
+_SHARED_CLIENT: httpx.AsyncClient | None = None
+_CLIENT_LOOP: asyncio.AbstractEventLoop | None = None
+
+
+def _client() -> httpx.AsyncClient:
+    global _SHARED_CLIENT, _CLIENT_LOOP
+    loop = asyncio.get_running_loop()
+    if _SHARED_CLIENT is None or _SHARED_CLIENT.is_closed or _CLIENT_LOOP is not loop:
+        _SHARED_CLIENT = httpx.AsyncClient(
+            timeout=config.DOMAIN_HEALTH_TIMEOUT,
+            headers=DNS_HEADERS,
+            limits=httpx.Limits(
+                max_connections=50,
+                max_keepalive_connections=20,
+                keepalive_expiry=1800.0,
+            ),
+        )
+        _CLIENT_LOOP = loop
+    return _SHARED_CLIENT
+
+
+async def close_shared_client() -> None:
+    global _SHARED_CLIENT, _CLIENT_LOOP
+    client, _SHARED_CLIENT = _SHARED_CLIENT, None
+    _CLIENT_LOOP = None
+    if client is not None:
+        await client.aclose()
+
+
 DOMAIN_RE = re.compile(
     r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$"
 )
@@ -237,12 +266,12 @@ async def _query(client: httpx.AsyncClient, name: str, record_type: str) -> tupl
 
 async def _lookup(domain: str) -> dict[str, Any]:
     started = time.monotonic()
-    async with httpx.AsyncClient(timeout=config.DOMAIN_HEALTH_TIMEOUT, headers=DNS_HEADERS) as client:
-        mx_result, txt_result, dmarc_result = await asyncio.gather(
-            _query(client, domain, "MX"),
-            _query(client, domain, "TXT"),
-            _query(client, f"_dmarc.{domain}", "TXT"),
-        )
+    client = _client()
+    mx_result, txt_result, dmarc_result = await asyncio.gather(
+        _query(client, domain, "MX"),
+        _query(client, domain, "TXT"),
+        _query(client, f"_dmarc.{domain}", "TXT"),
+    )
     mx_payload, mx_error = mx_result
     txt_payload, _ = txt_result
     dmarc_payload, _ = dmarc_result

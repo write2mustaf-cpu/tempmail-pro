@@ -269,6 +269,26 @@ img, svg { display: block; max-width: 100%; }
 .brand-text strong { font-size: var(--text-md); font-weight: 800; white-space: nowrap; }
 .brand-text small { color: var(--text-muted); font-size: var(--text-xs); }
 .topbar-actions { display: flex; align-items: center; gap: var(--sp-1); }
+.tg-user {
+  display: inline-flex;
+  align-items: center;
+  max-width: 190px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-soft) 72%, transparent);
+  color: var(--brand-strong);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.tg-user[data-state="pending"] { opacity: .72; cursor: progress; }
+.tg-user[data-state="error"] { border-color: #b3261e; color: #b3261e; }
+:root[data-theme="dark"] .tg-user { color: var(--brand); }
 .icon-sun { display: none; }
 :root[data-theme="dark"] .icon-sun { display: block; }
 :root[data-theme="dark"] .icon-moon { display: none; }
@@ -904,6 +924,7 @@ dialog.popup { width: min(460px, calc(100vw - 20px)); }
   .brand-text strong { font-size: var(--text-sm); }
   .lang-btn { padding: 0 var(--sp-3); }
   .topbar-actions { gap: 0; }
+  .tg-user { max-width: 118px; padding: 5px 8px; }
   .stat dd { font-size: var(--text-md); }
   .btn { font-size: var(--text-xs); }
 }

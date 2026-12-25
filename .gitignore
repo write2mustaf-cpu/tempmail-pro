@@ -13,3 +13,22 @@ __pycache__/
 *.pyc
 
 .venv/
+
+# iOS build artifacts and generated project
+ios/build/
+ios/build-device/
+ios/DerivedData/
+ios/*.xcodeproj
+ios/*.xcworkspace
+ios/*.ipa
+*.xcuserstate
+
+.env
+.env.*
+!.env.example
+
+.openhands/
+
+# Generated social media (rendered by platform/social/render_assets.py)
+platform/social/*.png
+platform/social/*.mp4

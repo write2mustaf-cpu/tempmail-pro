@@ -10,6 +10,8 @@ from __future__ import annotations
 import hashlib
 import json
 import pathlib
+import re
+import shlex
 import shutil
 import subprocess
 import time
@@ -19,6 +21,8 @@ import urllib.request
 import zipfile
 from datetime import datetime, timezone
 from typing import Any, Callable
+
+import httpx
 
 from . import config, db
 
@@ -211,9 +215,142 @@ def _expected_apk_digest(version: str) -> str | None:
     return None
 
 
+def _android_version_code(version: str, log: Callable[[str], None]) -> int:
+    notes = config.UPDATES_DIR / f"{version}.json"
+    if notes.exists():
+        try:
+            code = int(json.loads(notes.read_text(encoding="utf-8")).get("versionCode") or 0)
+        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+            raise DeployError(f"invalid versionCode in {notes}: {exc}") from exc
+        if code > 0:
+            return code
+    build_file = config.BUILD_REPO_DIR / "app" / "build.gradle"
+    if build_file.exists():
+        match = re.search(r"versionCode\s+(\d+)", build_file.read_text(encoding="utf-8"))
+        if match:
+            log(f"no updates/{version}.json; reusing versionCode {match.group(1)}")
+            return int(match.group(1))
+    raise DeployError(
+        f"add updates/{version}.json with a versionCode before building Android {version}"
+    )
+
+
+def _android_build_available(log: Callable[[str], None]) -> bool:
+    if not config.ANDROID_BUILD_ENABLED:
+        log("Android source builds are disabled (ANDROID_BUILD_ENABLED=0)")
+        return False
+    source = config.BUILD_REPO_DIR / "app" / "build.gradle"
+    if not source.is_file():
+        log(f"Android source not mounted at {source}; falling back to a published APK")
+        return False
+    keystore = config.BUILD_REPO_DIR / config.ANDROID_KEYSTORE
+    if not keystore.is_file():
+        log(f"release keystore missing at {keystore}; falling back to a published APK")
+        return False
+    if not str(config.HOST_ANDROID_SDK):
+        log("Android SDK path is not configured; falling back to a published APK")
+        return False
+    return True
+
+
+def _build_android_from_source(version: str, log: Callable[[str], None]) -> pathlib.Path | None:
+    if not _android_build_available(log):
+        return None
+    version_code = _android_version_code(version, log)
+    mail_api = f"{config.PUBLIC_BASE_URL}/api/v1/mail"
+    command = " ".join(
+        [
+            "cd /workspace && ./gradlew :app:clean :app:assembleRelease --no-daemon --stacktrace",
+            f"-PappVersionCode={version_code}",
+            f"-PappVersionName={shlex.quote(version)}",
+            f"-PsecurityCertSha256={config.ANDROID_CERT_SHA256}",
+            f"-PmailApiBase={shlex.quote(mail_api)}",
+            "&& APKSIGNER=$(ls -d /opt/android-sdk/build-tools/*/apksigner | sort -V | tail -1)",
+            "&& \"$APKSIGNER\" verify --print-certs app/build/outputs/apk/release/app-release.apk",
+        ]
+    )
+    name = "tempmail-pro-android-builder"
+    api = DockerAPI()
+    try:
+        log(f"building Android {version} (versionCode {version_code}) from source")
+        api.pull(config.ANDROID_BUILDER_IMAGE, log)
+        api.remove(name)
+        body = {
+            "Image": config.ANDROID_BUILDER_IMAGE,
+            "Cmd": ["bash", "-lc", command],
+            "WorkingDir": "/workspace",
+            "User": config.ANDROID_BUILD_USER,
+            "Env": [
+                "HOME=/tmp",
+                "GRADLE_USER_HOME=/tmp/gradle",
+                "ANDROID_HOME=/opt/android-sdk",
+                "ANDROID_SDK_ROOT=/opt/android-sdk",
+                f"KS_PASS={config.ANDROID_KEYSTORE_PASSWORD}",
+                f"KS_ALIAS={config.ANDROID_KEY_ALIAS}",
+            ],
+            "HostConfig": {
+                "Binds": [
+                    f"{config.HOST_REPO_ROOT}:/workspace",
+                    f"{config.HOST_ANDROID_SDK}:/opt/android-sdk:ro",
+                    f"{config.HOST_ANDROID_GRADLE_HOME}:/tmp/gradle",
+                ],
+                "AutoRemove": False,
+                "NetworkMode": "bridge",
+            },
+        }
+        api.create(name, body)
+        api.start(name)
+        log(f"builder container {name} started")
+
+        deadline = time.time() + config.ANDROID_BUILD_TIMEOUT
+        seen = 0
+        state: dict[str, Any] = {}
+        while time.time() < deadline:
+            time.sleep(3)
+            current = api.inspect_container(name) or {}
+            state = current.get("State") or {}
+            output = api.logs(name, 400)
+            lines = output.splitlines()
+            if len(lines) > seen:
+                for line in lines[seen:]:
+                    log("  " + line.rstrip())
+                seen = len(lines)
+            status = str(state.get("Status") or "")
+            if status in {"exited", "dead"}:
+                exit_code = int(state.get("ExitCode") or 0)
+                if exit_code != 0:
+                    raise DeployError(f"Gradle build failed with exit code {exit_code}")
+                break
+            if status == "created":
+                log("  waiting for the builder container to start")
+        else:
+            raise DeployError(f"Android build timed out after {config.ANDROID_BUILD_TIMEOUT}s")
+        if state.get("Status") not in {"exited", "dead"}:
+            raise DeployError("builder container did not finish")
+    finally:
+        try:
+            api.remove(name)
+        except DeployError:
+            pass
+        api.close()
+
+    built = config.BUILD_REPO_DIR / "app" / "build" / "outputs" / "apk" / "release" / "app-release.apk"
+    if not built.is_file():
+        raise DeployError(f"Gradle finished but {built} was not produced")
+    destination = config.apk_path(version)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(built, destination)
+    log(f"signed APK copied to {destination.name} ({destination.stat().st_size} bytes)")
+    return destination
+
+
 def build_android(version: str, log: Callable[[str], None]) -> dict[str, Any]:
     version = config.latest_apk_version() if version in ("latest", "", None) else version
     source = config.apk_path(version)
+    if not source.exists() or version == config.DEFAULT_ANDROID_VERSION:
+        built = _build_android_from_source(version, log)
+        if built is not None:
+            source = built
     if not source.exists():
         available = ", ".join(config.apk_versions()) or "none"
         raise DeployError(f"APK {source.name} not found in dist/ (available: {available})")
@@ -274,6 +411,275 @@ def _http_ok(url: str, timeout: float = 5.0) -> bool:
         return False
 
 
+class DockerAPI:
+    """Minimal Docker Engine client over the Unix socket.
+
+    The platform runs inside Compose but still owns the backend container. The
+    socket is mounted read-write and access is restricted to platform admins by
+    the API token, so the dashboard can pull and recreate the backend without a
+    Docker CLI inside the image.
+    """
+
+    def __init__(self) -> None:
+        self.client = httpx.Client(
+            transport=httpx.HTTPTransport(uds=config.BACKEND_DOCKER_SOCKET),
+            base_url="http://docker",
+            timeout=httpx.Timeout(60.0, connect=10.0),
+        )
+
+    def close(self) -> None:
+        self.client.close()
+
+    def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        ok_statuses: tuple[int, ...] = (),
+        **kwargs: Any,
+    ) -> httpx.Response:
+        try:
+            response = self.client.request(method, path, **kwargs)
+        except (httpx.HTTPError, OSError) as exc:
+            raise DeployError(
+                f"cannot reach Docker at {config.BACKEND_DOCKER_SOCKET}: {exc}"
+            ) from exc
+        if response.status_code >= 400 and response.status_code not in ok_statuses:
+            try:
+                detail = response.json().get("message")
+            except (ValueError, AttributeError):
+                detail = response.text[:500]
+            raise DeployError(
+                f"Docker API {method} {path} failed ({response.status_code}): {detail}"
+            )
+        return response
+
+    def inspect_container(self, name: str) -> dict[str, Any] | None:
+        path = f"/containers/{urllib.parse.quote(name, safe='')}/json"
+        response = self._request("GET", path, ok_statuses=(404,))
+        return None if response.status_code == 404 else response.json()
+
+    def pull(self, image: str, log: Callable[[str], None]) -> None:
+        if "@" in image:
+            repository, tag = image.split("@", 1)
+            params = {"fromImage": repository}
+        else:
+            tail = image.rsplit("/", 1)[-1]
+            if ":" in tail:
+                repository, tag = image.rsplit(":", 1)
+            else:
+                repository, tag = image, "latest"
+            params = {"fromImage": repository, "tag": tag}
+        log(f"pulling image {repository}:{tag}")
+        last = ""
+        try:
+            with self.client.stream("POST", "/images/create", params=params) as response:
+                if response.status_code >= 400:
+                    detail = response.read().decode("utf-8", "replace")[:500]
+                    raise DeployError(
+                        f"Docker pull failed ({response.status_code}): {detail}"
+                    )
+                for raw in response.iter_lines():
+                    if not raw:
+                        continue
+                    try:
+                        event = json.loads(raw)
+                    except ValueError:
+                        continue
+                    status = str(event.get("status") or "").strip()
+                    progress = str(event.get("progress") or "").strip()
+                    line = f"{status} {progress}".strip()
+                    if line and line != last:
+                        log("  " + line)
+                        last = line
+        except (httpx.HTTPError, OSError) as exc:
+            raise DeployError(f"cannot pull {image}: {exc}") from exc
+        log("image pull complete")
+
+    def stop(self, name: str, timeout: int = 10) -> None:
+        self._request(
+            "POST",
+            f"/containers/{urllib.parse.quote(name, safe='')}/stop",
+            ok_statuses=(204, 304, 404),
+            params={"t": str(timeout)},
+        )
+
+    def remove(self, name: str) -> None:
+        self._request(
+            "DELETE",
+            f"/containers/{urllib.parse.quote(name, safe='')}",
+            ok_statuses=(204, 404),
+            params={"force": "1", "v": "0"},
+        )
+
+    def create(self, name: str, body: dict[str, Any]) -> str:
+        response = self._request(
+            "POST", "/containers/create", params={"name": name}, json=body
+        )
+        payload = response.json()
+        container_id = payload.get("Id")
+        if not container_id:
+            raise DeployError(f"Docker did not return a container id: {payload}")
+        return str(container_id)
+
+    def start(self, name: str) -> None:
+        self._request(
+            "POST",
+            f"/containers/{urllib.parse.quote(name, safe='')}/start",
+            ok_statuses=(204, 304),
+        )
+
+    def logs(self, name: str, tail: int = 200) -> str:
+        response = self._request(
+            "GET",
+            f"/containers/{urllib.parse.quote(name, safe='')}/logs",
+            params={"stdout": "1", "stderr": "1", "tail": str(tail)},
+        )
+        data = response.content
+        if not data:
+            return ""
+        output = bytearray()
+        index = 0
+        while index + 8 <= len(data):
+            frame_type = data[index]
+            size = int.from_bytes(data[index + 4:index + 8], "big")
+            if frame_type not in (0, 1, 2) or size > len(data) - index - 8:
+                output = bytearray(data)
+                break
+            output.extend(data[index + 8:index + 8 + size])
+            index += 8 + size
+        else:
+            if index < len(data):
+                output.extend(data[index:])
+        return output.decode("utf-8", "replace")
+
+    def image_digest(self, image: str) -> str | None:
+        try:
+            response = self._request(
+                "GET", f"/images/{urllib.parse.quote(image, safe='')}/json"
+            )
+        except DeployError:
+            return None
+        payload = response.json()
+        digests = payload.get("RepoDigests") or []
+        return str(digests[0]) if digests else None
+
+
+def _backend_probe_url() -> str:
+    if config.BACKEND_INTERNAL_URL:
+        return f"{config.BACKEND_INTERNAL_URL}/healthz"
+    return f"http://127.0.0.1:{config.BACKEND_HOST_PORT}/healthz"
+
+
+def _deploy_backend_external(version: str, log: Callable[[str], None]) -> dict[str, Any]:
+    api = DockerAPI()
+    try:
+        old = api.inspect_container(config.BACKEND_CONTAINER)
+        if old is None:
+            raise DeployError(
+                f"container {config.BACKEND_CONTAINER} does not exist; start the Compose "
+                "backend once before using the dashboard deploy button"
+            )
+        old_config = old.get("Config") or {}
+        old_host = old.get("HostConfig") or {}
+        networks = (old.get("NetworkSettings") or {}).get("Networks") or {}
+        network_name = next(iter(networks), None)
+        if not network_name:
+            raise DeployError("backend container is not attached to a Docker network")
+        aliases = list((networks.get(network_name) or {}).get("Aliases") or [])
+        for alias in (config.BACKEND_CONTAINER, "backend"):
+            if alias not in aliases:
+                aliases.append(alias)
+
+        environment: dict[str, str] = {}
+        for item in old_config.get("Env") or []:
+            if "=" in item:
+                key, value = item.split("=", 1)
+                environment[key] = value
+        environment.update(backend_env())
+        labels = dict(old_config.get("Labels") or {})
+        labels.update(
+            {
+                "com.tempmailpro.managed": "platform",
+                "com.tempmailpro.version": version or "latest",
+            }
+        )
+        port_bindings = old_host.get("PortBindings") or {
+            "80/tcp": [{"HostIp": "", "HostPort": str(config.BACKEND_HOST_PORT)}]
+        }
+        exposed = old_config.get("ExposedPorts") or {"80/tcp": {}}
+        restart = old_host.get("RestartPolicy") or {
+            "Name": "unless-stopped",
+            "MaximumRetryCount": 0,
+        }
+
+        image = db.get_setting("backend_image", config.BACKEND_IMAGE) or config.BACKEND_IMAGE
+        if version not in ("latest", "", None) and ":" in image:
+            image = f"{image.rsplit(':', 1)[0]}:{version}"
+        log(f"deploying backend image {image} as container {config.BACKEND_CONTAINER}")
+        api.pull(image, log)
+
+        log("stopping and replacing the existing backend container")
+        api.stop(config.BACKEND_CONTAINER)
+        api.remove(config.BACKEND_CONTAINER)
+
+        body: dict[str, Any] = {
+            "Image": image,
+            "Env": [f"{key}={value}" for key, value in sorted(environment.items())],
+            "Labels": labels,
+            "ExposedPorts": exposed,
+            "HostConfig": {
+                "PortBindings": port_bindings,
+                "RestartPolicy": restart,
+                "NetworkMode": old_host.get("NetworkMode") or network_name,
+                "AutoRemove": False,
+            },
+            "NetworkingConfig": {
+                "EndpointsConfig": {network_name: {"Aliases": aliases}}
+            },
+        }
+        api.create(config.BACKEND_CONTAINER, body)
+        api.start(config.BACKEND_CONTAINER)
+        log(f"container started on network {network_name}")
+
+        healthy = False
+        for attempt in range(30):
+            time.sleep(2)
+            current = api.inspect_container(config.BACKEND_CONTAINER) or {}
+            state = current.get("State") or {}
+            status = str(state.get("Status") or "")
+            health = str((state.get("Health") or {}).get("Status") or "")
+            if attempt % 5 == 0:
+                log(f"  state: {status} {health}".strip())
+            if status == "running" and health == "healthy":
+                healthy = True
+                break
+            if status in {"exited", "dead"}:
+                raise DeployError(
+                    "backend container exited during startup\n"
+                    + api.logs(config.BACKEND_CONTAINER, 60)[-1200:]
+                )
+
+        probe_url = _backend_probe_url()
+        if not _http_ok(probe_url):
+            raise DeployError(f"backend health probe failed: {probe_url}")
+        log(f"health probe answered 200: {probe_url}")
+        digest = api.image_digest(image)
+        log(f"image digest {digest or 'unknown'}")
+        if not healthy:
+            log("warning: health status was not reported; HTTP probe succeeded")
+
+        return {
+            "artifact_path": image,
+            "checksum": digest,
+            "size_bytes": None,
+            "public_url": config.BACKEND_PUBLIC_URL,
+            "detail": f"container {config.BACKEND_CONTAINER} on Docker network {network_name}",
+        }
+    finally:
+        api.close()
+
+
 def backend_env() -> dict[str, str]:
     raw = db.get_setting("backend_env", "{}") or "{}"
     try:
@@ -284,6 +690,8 @@ def backend_env() -> dict[str, str]:
 
 
 def deploy_backend(version: str, log: Callable[[str], None]) -> dict[str, Any]:
+    if config.BACKEND_MANAGED_EXTERNALLY:
+        return _deploy_backend_external(version, log)
     docker = docker_prefix()
     image = db.get_setting("backend_image", config.BACKEND_IMAGE) or config.BACKEND_IMAGE
     if version not in ("latest", "", None) and ":" in image:
@@ -358,6 +766,35 @@ def container_status() -> dict[str, Any]:
         "image": db.get_setting("backend_image", config.BACKEND_IMAGE),
         "running": False,
     }
+    if config.BACKEND_MANAGED_EXTERNALLY:
+        base = config.BACKEND_INTERNAL_URL or config.BACKEND_PUBLIC_URL
+        healthy = _http_ok(f"{base}/healthz")
+        info.update(
+            running=healthy,
+            status="running" if healthy else "unavailable",
+            health="healthy" if healthy else "unhealthy",
+            detail="managed by Docker Compose",
+        )
+        try:
+            api = DockerAPI()
+            try:
+                current = api.inspect_container(config.BACKEND_CONTAINER)
+            finally:
+                api.close()
+            if current:
+                state = current.get("State") or {}
+                info.update(
+                    status=state.get("Status") or info.get("status"),
+                    running=bool(state.get("Running")),
+                    startedAt=state.get("StartedAt"),
+                    restartCount=state.get("RestartCount"),
+                    health=(state.get("Health") or {}).get("Status") or info.get("health"),
+                    image=(current.get("Config") or {}).get("Image") or info.get("image"),
+                    containerId=(current.get("Id") or "")[:12],
+                )
+        except DeployError as exc:
+            info["dockerError"] = str(exc)
+        return info
     try:
         docker = docker_prefix()
     except DeployError as exc:
@@ -386,6 +823,19 @@ def container_status() -> dict[str, Any]:
 
 
 def container_logs(tail: int = 200) -> str:
+    if config.BACKEND_MANAGED_EXTERNALLY:
+        try:
+            api = DockerAPI()
+            try:
+                return api.logs(config.BACKEND_CONTAINER, tail)
+            finally:
+                api.close()
+        except DeployError as exc:
+            return (
+                "تعذّر قراءة سجلات Docker من المنصة.\n"
+                f"{exc}\n"
+                "اعرض السجلات على المضيف بالأمر: docker compose logs --tail=200 backend"
+            )
     try:
         docker = docker_prefix()
     except DeployError as exc:

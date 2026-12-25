@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Verify the public website, APK, backend, Compose containers and social assets.
+# Usage: platform/verify_stack.sh [--repair]
+set -u
+cd "$(dirname "$0")/.."
+
+PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev}"
+BACKEND_PUBLIC_URL="${BACKEND_PUBLIC_URL:-https://work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev}"
+SITE_URL="${SITE_URL:-$PUBLIC_BASE_URL/site/}"
+APK_URL="${APK_URL:-$PUBLIC_BASE_URL/downloads/android/latest.apk}"
+BACKEND_URL="${BACKEND_URL:-$BACKEND_PUBLIC_URL/healthz}"
+FAILED=0
+TMP="$(mktemp)"
+trap 'rm -f "$TMP"' EXIT
+
+pass() { printf 'PASS  %s\n' "$*"; }
+fail() { printf 'FAIL  %s\n' "$*"; FAILED=1; }
+
+check_http() {
+  local name="$1" url="$2" needle="${3:-}" code
+  code="$(curl -L -sS -o "$TMP" -w '%{http_code}' --max-time 25 "$url" 2>/dev/null || true)"
+  if [ "$code" != "200" ]; then
+    fail "$name returned HTTP ${code:-none} ($url)"
+    return
+  fi
+  if [ -n "$needle" ] && ! grep -q "$needle" "$TMP"; then
+    fail "$name is missing expected content ($needle)"
+    return
+  fi
+  pass "$name"
+}
+
+check_apk() {
+  local headers size
+  headers="$(curl -sSIL --max-time 25 "$APK_URL" 2>/dev/null || true)"
+  size="$(printf '%s\n' "$headers" | awk 'BEGIN{IGNORECASE=1} /^content-length:/ {gsub("\r",""); print $2}' | tail -1)"
+  if ! printf '%s\n' "$headers" | grep -qE 'HTTP/[0-9.]+ 200'; then
+    fail "APK is not reachable ($APK_URL)"
+    return
+  fi
+  if [ -z "$size" ] || [ "$size" -lt 1000000 ]; then
+    fail "APK is too small or has no content-length (${size:-unknown} bytes)"
+    return
+  fi
+  pass "APK ($size bytes)"
+}
+
+check_compose() {
+  local docker_cmd=() ps line service state health
+  if docker info >/dev/null 2>&1; then
+    docker_cmd=(docker)
+  elif sudo -n docker info >/dev/null 2>&1; then
+    docker_cmd=(sudo -n docker)
+  else
+    fail "Docker daemon is not reachable"
+    return
+  fi
+  if ! ps="$("${docker_cmd[@]}" compose ps --format '{{.Service}}|{{.State}}|{{.Health}}' 2>/dev/null)"; then
+    fail "docker compose ps failed"
+    return
+  fi
+  for service in platform backend bot; do
+    line="$(printf '%s\n' "$ps" | awk -F'|' -v s="$service" '$1 == s {print; exit}')"
+    if [ -z "$line" ]; then
+      fail "Compose service $service is missing"
+      continue
+    fi
+    IFS='|' read -r _ state health <<<"$line"
+    if [ "$state" != "running" ]; then
+      fail "Compose service $service is $state"
+    elif [ "$service" != "bot" ] && [ "$health" != "healthy" ]; then
+      fail "Compose service $service health is ${health:-unknown}"
+    else
+      pass "Compose service $service ($state${health:+, $health})"
+    fi
+  done
+}
+
+check_http "website" "$SITE_URL" "TempMail Pro"
+check_http "platform health" "$PUBLIC_BASE_URL/api/v1/health"
+check_http "backend health" "$BACKEND_URL"
+check_apk
+check_compose
+
+for asset in \
+  platform/social/promo-1080.png \
+  platform/social/promo-1080.mp4 \
+  platform/social/youtube-thumb-1280x720.png; do
+  if [ -s "$asset" ]; then
+    pass "asset $asset"
+  else
+    fail "asset $asset is missing or empty"
+  fi
+done
+
+if [ "$FAILED" -ne 0 ] && [ "${1:-}" = "--repair" ] && [ "${VERIFY_REPAIR_ACTIVE:-0}" != "1" ]; then
+  printf '\nAttempting one repair with platform/stackctl.sh start...\n'
+  VERIFY_REPAIR_ACTIVE=1 platform/stackctl.sh start || true
+  sleep 8
+  export VERIFY_REPAIR_ACTIVE=1
+  exec "$0"
+fi
+
+if [ "$FAILED" -ne 0 ]; then
+  printf '\nStack verification failed.\n'
+  exit 1
+fi
+printf '\nAll checks passed.\n'

@@ -12,6 +12,11 @@ ktlint {
     }
 }
 
+def appVersionCode = (project.findProperty("appVersionCode") ?: "75").toString().toInteger()
+def appVersionName = project.findProperty("appVersionName") ?: "1.10.2"
+def securityCertSha256 = project.findProperty("securityCertSha256") ?: "96d8eeb46a482f38b423be933c62c24ad09d6b5058fcfbd7a7316522e56544ba"
+def mailApiBase = project.findProperty("mailApiBase") ?: "https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/api/v1/mail"
+
 android {
     namespace 'com.bhnsoftech.tempmailpro'
     compileSdk 36
@@ -20,16 +25,16 @@ android {
         applicationId "com.bhnsoftech.tempmailpro"
         minSdk 26
         targetSdk 36
-        versionCode 73
-        versionName "1.10.0"
+        versionCode appVersionCode
+        versionName appVersionName
         resourceConfigurations += ["en", "ar", "ru", "tr", "de", "zh", "ja", "hi"]
         // The on-device translation engine ships as native code; x86 images are not worth 37 MB.
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
         // The one place the release feed lives: change these two and every link follows.
         buildConfigField "String", "UPDATE_OWNER", "\"write2mustaf-cpu\""
         buildConfigField "String", "UPDATE_REPO", "\"tempmail-pro\""
-        buildConfigField "String", "MAIL_API_BASE", "\"https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/api/v1/mail\""
-        buildConfigField "String", "SECURITY_CERT_SHA256", "\"9eef790382f96126fda57c45eaee203d648d074e9b868124b5c592549197f975\""
+        buildConfigField "String", "MAIL_API_BASE", "\"${mailApiBase}\""
+        buildConfigField "String", "SECURITY_CERT_SHA256", "\"${securityCertSha256}\""
         buildConfigField "long", "PLAY_INTEGRITY_CLOUD_PROJECT", "${(System.getenv("PLAY_INTEGRITY_CLOUD_PROJECT") ?: project.findProperty("playIntegrityProject") ?: "0")}L"
     }
 
@@ -56,7 +61,7 @@ android {
             debuggable false
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             buildConfigField "boolean", "SECURITY_ENFORCE_SIGNATURE", "true"
-            buildConfigField "String", "SECURITY_CERT_SHA256", "\"9eef790382f96126fda57c45eaee203d648d074e9b868124b5c592549197f975\""
+            buildConfigField "String", "SECURITY_CERT_SHA256", "\"${securityCertSha256}\""
             buildConfigField "long", "PLAY_INTEGRITY_CLOUD_PROJECT", "${(System.getenv("PLAY_INTEGRITY_CLOUD_PROJECT") ?: project.findProperty("playIntegrityProject") ?: "0")}L"
             if (file("../keystore/release.jks").exists()) {
                 signingConfig signingConfigs.release

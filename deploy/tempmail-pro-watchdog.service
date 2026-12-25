@@ -1,0 +1,10 @@
+[Unit]
+Description=TempMail Pro stack health watchdog
+After=docker.service tempmail-pro.service
+Wants=tempmail-pro.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/tempmail-pro
+ExecStart=/opt/tempmail-pro/platform/verify_stack.sh --repair
+TimeoutStartSec=1200

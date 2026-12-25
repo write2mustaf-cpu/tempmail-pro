@@ -1,0 +1,30 @@
+import unittest
+from unittest.mock import patch
+
+from platform.server import config, deployer
+
+
+class ExternalBackendTest(unittest.TestCase):
+    def test_status_uses_http_probe_when_compose_owns_backend(self):
+        with (
+            patch.object(config, "BACKEND_MANAGED_EXTERNALLY", True),
+            patch.object(config, "BACKEND_INTERNAL_URL", "http://backend:80"),
+            patch.object(deployer, "_http_ok", return_value=True) as probe,
+            patch.object(deployer, "DockerAPI") as docker_api,
+        ):
+            docker_api.return_value.inspect_container.return_value = None
+            info = deployer.container_status()
+        self.assertTrue(info["running"])
+        self.assertEqual(info["health"], "healthy")
+        self.assertEqual(info["detail"], "managed by Docker Compose")
+        probe.assert_called_once_with("http://backend:80/healthz")
+
+    def test_external_backend_delegates_to_docker_api(self):
+        expected = {"public_url": "https://backend.test", "checksum": "sha256:test"}
+        with (
+            patch.object(config, "BACKEND_MANAGED_EXTERNALLY", True),
+            patch.object(deployer, "_deploy_backend_external", return_value=expected) as deploy,
+        ):
+            result = deployer.deploy_backend("1.9.3", lambda _line: None)
+        self.assertEqual(result, expected)
+        deploy.assert_called_once()

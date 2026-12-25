@@ -1,0 +1,110 @@
+name: tempmail-pro
+
+services:
+  backend:
+    image: ${BACKEND_IMAGE:-ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3}
+    container_name: tempmail-pro-backend
+    restart: always
+    stop_grace_period: 20s
+    ports:
+      - "${BACKEND_HOST_PORT:-12001}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  platform:
+    build:
+      context: .
+      dockerfile: platform/Dockerfile
+      args:
+        APK_VERSION: ${APK_VERSION:-1.10.2}
+    image: tempmail-pro-platform:${PLATFORM_TAG:-local}
+    container_name: tempmail-pro-platform
+    restart: always
+    stop_grace_period: 20s
+    depends_on:
+      backend:
+        condition: service_healthy
+    env_file:
+      - platform/state/admin.env
+    environment:
+      PLATFORM_HOST: 0.0.0.0
+      PLATFORM_PORT: "12000"
+      PLATFORM_STATE_DIR: /app/platform/state
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev}
+      SITE_PUBLIC_URL: ${SITE_PUBLIC_URL:-https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev}
+      BACKEND_PUBLIC_URL: ${BACKEND_PUBLIC_URL:-https://work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev}
+      BACKEND_INTERNAL_URL: http://backend:80
+      BACKEND_MANAGED_EXTERNALLY: "1"
+      BACKEND_DOCKER_SOCKET: /var/run/docker.sock
+      BUILD_REPO_DIR: /workspace
+      UPDATES_DIR: /workspace/updates
+      HOST_REPO_ROOT: ${PWD}
+      HOST_ANDROID_SDK: ${ANDROID_SDK_ROOT:-/opt/android-sdk}
+      HOST_ANDROID_GRADLE_HOME: ${PWD}/platform/state/gradle
+      ANDROID_BUILD_USER: ${USER_UID:-10001}:${USER_GID:-10001}
+      ANDROID_BUILD_ENABLED: "1"
+    ports:
+      - "${PLATFORM_HOST_PORT:-12000}:12000"
+    volumes:
+      - ./platform/state:/app/platform/state
+      - ./:/workspace:ro
+      - ./dist:/app/dist
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - "${DOCKER_GID:-995}"
+    user: "${USER_UID:-10001}:${USER_GID:-10001}"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:12000/api/v1/health', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  bot:
+    build:
+      context: .
+      dockerfile: platform/Dockerfile
+      args:
+        APK_VERSION: ${APK_VERSION:-1.10.2}
+    image: tempmail-pro-platform:${PLATFORM_TAG:-local}
+    container_name: tempmail-pro-bot
+    restart: always
+    stop_grace_period: 20s
+    depends_on:
+      platform:
+        condition: service_healthy
+    command: ["python", "-m", "platform.bot.main"]
+    env_file:
+      - platform/state/telegram.env
+      - platform/state/admin.env
+    environment:
+      PLATFORM_INTERNAL_URL: http://platform:12000
+      PLATFORM_STATE_DIR: /app/platform/state
+    volumes:
+      - ./platform/state:/app/platform/state
+    user: "${USER_UID:-10001}:${USER_GID:-10001}"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -12,8 +12,10 @@ import java.io.File
  */
 class ReleaseManifestTest {
     private val gradle = File("build.gradle").readText()
-    private val versionCode = Regex("versionCode\\s+(\\d+)").find(gradle)!!.groupValues[1].toInt()
-    private val versionName = Regex("versionName\\s+\"([^\"]+)\"").find(gradle)!!.groupValues[1]
+    private val versionCode =
+        Regex("findProperty\\(\"appVersionCode\"\\)\\s*\\?:\\s*\"(\\d+)\"").find(gradle)!!.groupValues[1].toInt()
+    private val versionName =
+        Regex("findProperty\\(\"appVersionName\"\\)\\s*\\?:\\s*\"([^\"]+)\"").find(gradle)!!.groupValues[1]
 
     private fun manifest(): JSONObject {
         val file = File("../updates/$versionName.json")

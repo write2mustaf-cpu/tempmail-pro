@@ -328,7 +328,7 @@
     if (!platform) return;
     const defaults = {
       web: platform.site.activeVersion || (platform.site.versions[0] || '1.9.12'),
-      android: platform.android.activeVersion || platform.android.versions[0] || '1.9.11',
+      android: platform.android.activeVersion || platform.android.versions[0] || '1.10.2',
       backend: (platform.backend.image || 'ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3').split(':').pop()
     };
 
