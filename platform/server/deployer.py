@@ -284,6 +284,11 @@ def backend_env() -> dict[str, str]:
 
 
 def deploy_backend(version: str, log: Callable[[str], None]) -> dict[str, Any]:
+    if config.BACKEND_MANAGED_EXTERNALLY:
+        raise DeployError(
+            "الخدمة الخلفية تُدار بواسطة Docker Compose. حدّث خدمة backend عبر "
+            "`docker compose pull backend && docker compose up -d backend`."
+        )
     docker = docker_prefix()
     image = db.get_setting("backend_image", config.BACKEND_IMAGE) or config.BACKEND_IMAGE
     if version not in ("latest", "", None) and ":" in image:
@@ -358,6 +363,16 @@ def container_status() -> dict[str, Any]:
         "image": db.get_setting("backend_image", config.BACKEND_IMAGE),
         "running": False,
     }
+    if config.BACKEND_MANAGED_EXTERNALLY:
+        base = config.BACKEND_INTERNAL_URL or config.BACKEND_PUBLIC_URL
+        healthy = _http_ok(f"{base}/healthz")
+        info.update(
+            running=healthy,
+            status="running" if healthy else "unavailable",
+            health="healthy" if healthy else "unhealthy",
+            detail="managed by Docker Compose",
+        )
+        return info
     try:
         docker = docker_prefix()
     except DeployError as exc:
@@ -386,6 +401,11 @@ def container_status() -> dict[str, Any]:
 
 
 def container_logs(tail: int = 200) -> str:
+    if config.BACKEND_MANAGED_EXTERNALLY:
+        return (
+            "الخدمة الخلفية تُدار بواسطة Docker Compose.\n"
+            "اعرض السجلات بالأمر: docker compose logs --tail=200 backend"
+        )
     try:
         docker = docker_prefix()
     except DeployError as exc:

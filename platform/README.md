@@ -46,6 +46,61 @@ container if it is missing, and starts the Telegram bot if it is down. Set
 dashboard and bot must both be running: the bot reports `تعذر جلب النطاقات`
 when the platform API is down.
 
+## Run 24/7 with Docker Compose
+
+The repository ships a three-service stack with `restart: unless-stopped`:
+the website/API, the Telegram bot, and the backend image. The bot and website
+share `platform/state/`; the backend is managed by Compose and is monitored by
+the dashboard over HTTP.
+
+```bash
+# Docker must be running and enabled at boot:
+sudo systemctl enable --now docker
+
+# One-time: create the private runtime files (never committed):
+ls platform/state/admin.env platform/state/telegram.env
+
+# Build and start in the background:
+USER_UID="$(id -u)" USER_GID="$(id -g)" docker compose up -d --build
+
+# If the old host-run stack is active, stop it first and remove its backend
+# container so Compose can own the same name:
+# platform/botctl.sh stop && platform/platformctl.sh stop
+# docker rm -f tempmail-pro-backend
+
+# Status, health and logs:
+docker compose ps
+curl -fsS http://127.0.0.1:12000/api/v1/health
+docker compose logs -f --tail=100 platform bot backend
+```
+
+The website is `http://<host>:12000/site/`, the dashboard is
+`http://<host>:12000/deploy/`, the API is `http://<host>:12000/docs`, and the
+backend is `http://<host>:12001/healthz`.
+
+Update the platform/bot after a repository change:
+
+```bash
+docker compose up -d --build platform bot
+```
+
+Update the backend image:
+
+```bash
+docker compose pull backend
+docker compose up -d backend
+```
+
+Because Compose owns the backend, the dashboard's backend deploy button returns
+a clear message instead of trying to create a second container. Use the two
+commands above. The backend status card still reflects the live `/healthz`
+probe.
+
+Runtime state, logs, SQLite databases and the bot token stay in the bind mount
+`platform/state/`; `.dockerignore` excludes that directory from the image.
+`platform/state/` must be writable by the container UID/GID. Use
+`USER_UID="$(id -u)" USER_GID="$(id -g)"` if the host user is not UID/GID `10001`.
+
 Configuration is environment-only (see `platform/server/config.py`):
 
 | Variable | Default | Meaning |
@@ -56,6 +111,8 @@ Configuration is environment-only (see `platform/server/config.py`):
 | `SITE_PUBLIC_URL` | `PUBLIC_BASE_URL` | optional custom website origin; set it after DNS + TLS are proxied to this service |
 | `BACKEND_IMAGE` | `ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3` | default image |
 | `BACKEND_HOST_PORT` | `12001` | host port mapped to container port 80 |
+| `BACKEND_INTERNAL_URL` | empty | internal backend base for Compose health probes, e.g. `http://backend:80` |
+| `BACKEND_MANAGED_EXTERNALLY` | `0` | set to `1` when Compose owns the backend; disables dashboard container re-creation |
 | `MAIL_API_BASE` | `https://api.mail.tm` | primary mail provider |
 | `MAIL_FALLBACK_DOMAINS` | 11 verified Guerrilla aliases | comma-separated receiving domains exposed when the primary provider has no active domain |
 | `MAIL_FALLBACK_DOMAIN` | first of `MAIL_FALLBACK_DOMAINS` | legacy single-domain override, still supported |

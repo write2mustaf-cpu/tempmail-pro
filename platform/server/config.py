@@ -61,6 +61,13 @@ def site_url() -> str:
 BACKEND_IMAGE = os.environ.get("BACKEND_IMAGE", "ghcr.io/write2mustaf-cpu/tempmail-pro:1.9.3")
 BACKEND_CONTAINER = os.environ.get("BACKEND_CONTAINER", "tempmail-pro-backend")
 BACKEND_HOST_PORT = int(os.environ.get("BACKEND_HOST_PORT", "12001"))
+BACKEND_INTERNAL_URL = os.environ.get("BACKEND_INTERNAL_URL", "").rstrip("/")
+BACKEND_MANAGED_EXTERNALLY = os.environ.get("BACKEND_MANAGED_EXTERNALLY", "0").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
 
 MAIL_API_BASE = os.environ.get("MAIL_API_BASE", "https://api.mail.tm").rstrip("/")
 MAIL_UPSTREAM_TIMEOUT = float(os.environ.get("MAIL_UPSTREAM_TIMEOUT", "25"))

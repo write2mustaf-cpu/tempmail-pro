@@ -1,3 +1,10 @@
-# The build context is the release payload only; the repository itself is several hundred megabytes.
+# Release mirror (Dockerfile) and platform image (platform/Dockerfile) share this context.
 *
-!packaging
+!packaging/**
+!platform/**
+!dist/**
+
+# Runtime state and caches must never be baked into an image.
+platform/state/**
+platform/**/__pycache__/**
+platform/tests/**
