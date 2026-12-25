@@ -3,10 +3,45 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+init_runtime() {
+  mkdir -p platform/state
+  chmod 700 platform/state
+  if [ ! -f platform/state/admin.env ]; then
+    python3 - <<'PY'
+import pathlib
+import secrets
+
+path = pathlib.Path("platform/state/admin.env")
+path.write_text(
+    "PLATFORM_ADMIN_TOKEN=" + secrets.token_urlsafe(32) + "\n"
+    "PLATFORM_SECURITY_HASH_SECRET=" + secrets.token_hex(32) + "\n",
+    encoding="utf-8",
+)
+path.chmod(0o600)
+PY
+  fi
+  if [ ! -f platform/state/telegram.env ]; then
+    if [ -z "${TELEGRAM_BOT_TOKEN:-}" ]; then
+      echo "TELEGRAM_BOT_TOKEN is required to create platform/state/telegram.env" >&2
+      exit 2
+    fi
+    (
+      umask 077
+      printf 'TELEGRAM_BOT_TOKEN=%s\n' "$TELEGRAM_BOT_TOKEN" > platform/state/telegram.env
+    )
+  fi
+}
+
+if [ "${1:-start}" = "init" ]; then
+  init_runtime
+  echo "runtime env files are ready under platform/state"
+  exit 0
+fi
+
 for file in platform/state/admin.env platform/state/telegram.env; do
   if [ ! -f "$file" ]; then
-    echo "missing $file; start the platform once or create the runtime env files" >&2
-    exit 2
+    init_runtime
+    break
   fi
 done
 

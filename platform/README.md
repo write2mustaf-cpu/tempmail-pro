@@ -35,6 +35,11 @@ platform/platformctl.sh docker     # start Docker, backend and bot if needed
 platform/backendctl.sh status      # backend container / health
 platform/backendctl.sh start       # recreate it if missing
 platform/backendctl.sh logs 100
+platform/stackctl.sh init          # create private runtime env files
+platform/stackctl.sh start         # 24/7 Compose stack
+platform/stackctl.sh status
+platform/stackctl.sh logs
+platform/stackctl.sh stop
 ```
 
 `platformctl.sh` writes `platform/state/platform.pid`, verifies
@@ -57,8 +62,9 @@ the dashboard over HTTP.
 # Docker must be running and enabled at boot:
 sudo systemctl enable --now docker
 
-# One-time: create the private runtime files (never committed):
-ls platform/state/admin.env platform/state/telegram.env
+# One-time: create the private runtime files (never committed).
+# Set TELEGRAM_BOT_TOKEN in the environment for the first run:
+TELEGRAM_BOT_TOKEN=... platform/stackctl.sh init
 
 # Build and start in the background:
 USER_UID="$(id -u)" USER_GID="$(id -g)" docker compose up -d --build
@@ -100,6 +106,23 @@ Runtime state, logs, SQLite databases and the bot token stay in the bind mount
 `platform/state/`; `.dockerignore` excludes that directory from the image.
 `platform/state/` must be writable by the container UID/GID. Use
 `USER_UID="$(id -u)" USER_GID="$(id -g)"` if the host user is not UID/GID `10001`.
+
+### Start at boot with systemd
+
+`deploy/tempmail-pro.service` starts the Compose stack after Docker at boot:
+
+```bash
+sudo cp deploy/tempmail-pro.service /etc/systemd/system/
+sudo sed -i "s|/opt/tempmail-pro|$PWD|" /etc/systemd/system/tempmail-pro.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now tempmail-pro
+sudo systemctl status tempmail-pro
+journalctl -u tempmail-pro -f
+```
+
+Use `systemctl restart tempmail-pro` after changing the repository or the
+Compose file. `systemctl stop tempmail-pro` stops the containers; Docker's
+`restart: unless-stopped` keeps them running until that explicit stop.
 
 Configuration is environment-only (see `platform/server/config.py`):
 
