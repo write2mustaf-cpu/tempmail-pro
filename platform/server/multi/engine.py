@@ -11,11 +11,10 @@ from typing import Any
 
 from .. import config, db
 from . import store
-from .adapters import (
+from .providers import (
     DropMailAdapter,
     GuerrillaAdapter,
     LinshiAdapter,
-    MailGwAdapter,
     MailSlurpAdapter,
     MailTmAdapter,
     MailsacAdapter,
@@ -33,12 +32,16 @@ from .adapters import (
     UnavailableAdapter,
     YelMailAdapter,
 )
-from .base import Account, Adapter, Domain, Message, ProviderError
+from .providers.base import Account, Adapter, Domain, Message, ProviderError
 
 TOKEN_PREFIX = "mp."
 _DOMAIN_CACHE: dict[str, Any] = {"at": 0.0, "items": [], "by_provider": {}}
 _DOMAIN_TTL = 300
 _ACTIVE_COOLDOWN = 45
+# A provider that answers correctly but slowly is still usable; the app shows it
+# as "slow" instead of "down" so the user is not pushed to switch needlessly.
+SLOW_LATENCY_MS = 3000
+ACTIVE_STATUSES = frozenset({"healthy", "slow"})
 
 
 def _utc_now() -> str:
@@ -65,7 +68,6 @@ ADAPTERS: list[Adapter] = [
     DropMailAdapter(),
     LinshiAdapter(),
     MailTmAdapter(),
-    MailGwAdapter(),
     TempMailLolAdapter(),
     TempMailPlusAdapter(),
     TempInboxToolAdapter(),
@@ -269,7 +271,11 @@ async def test_adapter(adapter: Adapter, *, create: bool = False) -> dict[str, A
                 result["cleanup"] = False
         latency = round((time.monotonic() - started) * 1000)
         result["latencyMs"] = latency
-        _record_health(adapter, "healthy", latency_ms=latency, detail={"domains": result.get("domains", 0)})
+        health_status = str((health or {}).get("status") or "").lower()
+        limited = health_status in {"degraded", "unavailable"}
+        status = "slow" if latency >= SLOW_LATENCY_MS or limited else "healthy"
+        result["status"] = status
+        _record_health(adapter, status, latency_ms=latency, detail={"domains": result.get("domains", 0)})
     except ProviderError as exc:
         latency = round((time.monotonic() - started) * 1000)
         result.update(status="unhealthy", error=str(exc), httpStatus=exc.status, latencyMs=latency)
@@ -293,7 +299,9 @@ async def diagnostics(provider: str | None = None, *, create: bool = False) -> d
     return {
         "providers": results,
         "checkedAt": _utc_now(),
-        "healthy": sum(1 for item in results if item.get("status") == "healthy"),
+        "healthy": sum(1 for item in results if item.get("status") in ACTIVE_STATUSES),
+        "slow": sum(1 for item in results if item.get("status") == "slow"),
+        "down": sum(1 for item in results if item.get("status") in {"unhealthy", "error"}),
         "total": len(results),
     }
 
@@ -324,7 +332,7 @@ async def domain_catalog(force: bool = False) -> dict[str, Any]:
             continue
         except Exception as exc:
             _record_event(adapter, "domains", exc)
-            continue
+            domains = [Domain(item, adapter.id) for item in adapter.known_domains]
         by_provider[adapter.id] = []
         for domain in domains:
             if not domain.active:
@@ -368,7 +376,7 @@ async def provider_catalog() -> list[dict[str, Any]]:
                 adapter.available
                 and store.is_enabled(adapter.id)
                 and adapter.configured(secret)
-                and row.get("status") == "healthy"
+                and row.get("status") in ACTIVE_STATUSES
             ),
             error=row.get("error"),
             latencyMs=row.get("latency_ms"),
@@ -396,6 +404,11 @@ def _matching_adapters(address: str | None, provider: str | None) -> list[Adapte
         return ordered
     domain = address.split("@")[-1].lower()
     exact: list[Adapter] = []
+    # A provider declares the domains it is known to hand out; this routes a
+    # requested address to it even before its live domain list has been cached.
+    for adapter in ordered:
+        if domain in {item.lower() for item in adapter.known_domains} and adapter not in exact:
+            exact.append(adapter)
     for provider_id, rows in db.provider_domains_all().items():
         if any(str(row.get("domain") or "").lower() == domain for row in rows):
             adapter = get_adapter(provider_id)
@@ -411,6 +424,20 @@ def _matching_adapters(address: str | None, provider: str | None) -> list[Adapte
             exact.insert(0, adapter)
     rest = [adapter for adapter in ordered if adapter not in exact]
     return [*exact, *rest]
+
+
+def domain_provider_map() -> dict[str, str]:
+    """The static domain -> provider table, used by clients and the app."""
+    result: dict[str, str] = {}
+    for adapter in adapters():
+        for domain in adapter.known_domains:
+            result.setdefault(domain.lower(), adapter.id)
+    for provider_id, rows in db.provider_domains_all().items():
+        for row in rows:
+            domain = str(row.get("domain") or "").lower()
+            if domain:
+                result.setdefault(domain, provider_id)
+    return result
 
 
 def _random_local() -> str:

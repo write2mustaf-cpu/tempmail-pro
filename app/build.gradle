@@ -1,6 +1,7 @@
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
+    id 'com.google.devtools.ksp'
     id 'org.jlleitschuh.gradle.ktlint'
 }
 
@@ -15,7 +16,7 @@ ktlint {
 def appVersionCode = (project.findProperty("appVersionCode") ?: "75").toString().toInteger()
 def appVersionName = project.findProperty("appVersionName") ?: "1.10.2"
 def securityCertSha256 = project.findProperty("securityCertSha256") ?: "96d8eeb46a482f38b423be933c62c24ad09d6b5058fcfbd7a7316522e56544ba"
-def mailApiBase = project.findProperty("mailApiBase") ?: "https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/api/v1/mail"
+def mailApiBase = project.findProperty("mailApiBase") ?: "https://work-1-alyekkzcjnoarydy.prod-runtime.all-hands.dev/api/v1/mail"
 
 android {
     namespace 'com.bhnsoftech.tempmailpro'
@@ -102,6 +103,9 @@ dependencies {
     implementation 'androidx.biometric:biometric:1.1.0'
     implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.2'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
+    implementation 'androidx.room:room-runtime:2.7.2'
+    implementation 'androidx.room:room-ktx:2.7.2'
+    ksp 'androidx.room:room-compiler:2.7.2'
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'

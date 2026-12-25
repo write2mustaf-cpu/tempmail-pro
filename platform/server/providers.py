@@ -570,6 +570,7 @@ async def provider_catalog(force: bool = False) -> dict[str, Any]:
             },
         ],
         "multiProviders": multi_providers,
+        "domainMap": multi_engine.domain_provider_map(),
         "health": status["health"],
         "capabilities": status["capabilities"],
         "checkedAt": status["checkedAt"],
