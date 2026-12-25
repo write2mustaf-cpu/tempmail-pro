@@ -60,9 +60,12 @@ MAX_UPLOAD_BYTES = 49 * 1024 * 1024
 APK_VERSION_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$")
 RETRYABLE_STATUS = {408, 425, 429, 500, 502, 503, 504}
 GET_ATTEMPTS = 3
+TELEGRAM_ATTEMPTS = 3
+TELEGRAM_RETRY_CODES = {429, 500, 502, 503, 504}
 COMMAND_LIMIT = 40
 CALLBACK_LIMIT = 80
 UPDATE_TIMEOUT = 360
+MAX_RATE_KEYS = 2048
 
 MAIN_KEYBOARD = {
     "keyboard": [
@@ -177,6 +180,19 @@ class RateLimiter:
         self.clock = clock
         self._hits: dict[str, list[float]] = {}
 
+    def _prune(self, now: float) -> None:
+        if len(self._hits) <= MAX_RATE_KEYS:
+            return
+        cutoff = now - 3600
+        for key, hits in list(self._hits.items()):
+            if not hits or hits[-1] < cutoff:
+                self._hits.pop(key, None)
+        overflow = len(self._hits) - MAX_RATE_KEYS
+        if overflow > 0:
+            oldest = sorted(self._hits, key=lambda item: self._hits[item][-1])[:overflow]
+            for key in oldest:
+                self._hits.pop(key, None)
+
     def allow(self, key: str, limit: int, window: float) -> tuple[bool, int]:
         now = self.clock()
         hits = self._hits.setdefault(key, [])
@@ -185,6 +201,7 @@ class RateLimiter:
         if len(hits) >= limit:
             return False, max(1, int(window - (now - hits[0])))
         hits.append(now)
+        self._prune(now)
         return True, 0
 
 
@@ -589,22 +606,61 @@ class Telegram:
     async def close(self) -> None:
         await self.client.aclose()
 
+    def _redact(self, value: Any) -> str:
+        text = str(value)
+        return text.replace(self.token, "<telegram-token>") if self.token else text
+
+    @staticmethod
+    def _retry_delay(attempt: int, data: dict[str, Any]) -> float:
+        raw = (data.get("parameters") or {}).get("retry_after")
+        try:
+            delay = float(raw)
+        except (TypeError, ValueError):
+            delay = 0.75 * (2**attempt)
+        return min(30.0, max(1.0, delay))
+
+    async def _post(
+        self,
+        method: str,
+        *,
+        json_payload: dict[str, Any] | None = None,
+        data: dict[str, Any] | None = None,
+        files: dict[str, Any] | None = None,
+        timeout: httpx.Timeout | None = None,
+    ) -> Any:
+        url = f"https://api.telegram.org/bot{self.token}/{method}"
+        for attempt in range(TELEGRAM_ATTEMPTS):
+            kwargs: dict[str, Any] = {}
+            if json_payload is not None:
+                kwargs["json"] = json_payload
+            if data is not None:
+                kwargs["data"] = data
+            if files is not None:
+                kwargs["files"] = files
+            if timeout is not None:
+                kwargs["timeout"] = timeout
+            try:
+                response = await self.client.post(url, **kwargs)
+            except httpx.TransportError as exc:
+                raise RuntimeError(self._redact(f"تعذر الوصول إلى Telegram: {exc}")) from exc
+            try:
+                payload = response.json()
+            except ValueError as exc:
+                if response.status_code in TELEGRAM_RETRY_CODES and attempt + 1 < TELEGRAM_ATTEMPTS:
+                    await asyncio.sleep(0.75 * (2**attempt))
+                    continue
+                raise RuntimeError(f"Telegram returned HTTP {response.status_code}") from exc
+            if payload.get("ok"):
+                return payload.get("result")
+            code = int(payload.get("error_code") or response.status_code or 0)
+            if code in TELEGRAM_RETRY_CODES and attempt + 1 < TELEGRAM_ATTEMPTS:
+                await asyncio.sleep(self._retry_delay(attempt, payload))
+                continue
+            raise RuntimeError(self._redact(str(payload.get("description") or "Telegram API error")))
+
     async def call(self, method: str, **payload: Any) -> Any:
         payload = {key: value for key, value in payload.items() if value is not None}
-        try:
-            response = await self.client.post(
-                f"https://api.telegram.org/bot{self.token}/{method}",
-                json=payload,
-            )
-        except httpx.TransportError as exc:
-            raise RuntimeError(f"تعذر الوصول إلى Telegram: {exc}") from exc
-        try:
-            data = response.json()
-        except ValueError as exc:
-            raise RuntimeError(f"Telegram returned HTTP {response.status_code}") from exc
-        if not data.get("ok"):
-            raise RuntimeError(str(data.get("description") or "Telegram API error"))
-        return data.get("result")
+        return await self._post(method, json_payload=payload)
 
     async def send(
         self,
@@ -659,33 +715,41 @@ class Telegram:
         caption: str = "",
         mime: str = "application/vnd.android.package-archive",
     ) -> Any:
-        with path.open("rb") as handle:
+        for attempt in range(TELEGRAM_ATTEMPTS):
+            with path.open("rb") as handle:
+                try:
+                    response = await self.client.post(
+                        f"https://api.telegram.org/bot{self.token}/sendDocument",
+                        data={
+                            "chat_id": str(chat_id),
+                            "caption": clip(caption, 900),
+                            "parse_mode": "HTML",
+                        },
+                        files={
+                            "document": (
+                                path.name,
+                                handle,
+                                mime,
+                            )
+                        },
+                        timeout=httpx.Timeout(300.0, connect=10.0),
+                    )
+                except httpx.TransportError as exc:
+                    raise RuntimeError(self._redact(f"تعذر الوصول إلى Telegram: {exc}")) from exc
             try:
-                response = await self.client.post(
-                    f"https://api.telegram.org/bot{self.token}/sendDocument",
-                    data={
-                        "chat_id": str(chat_id),
-                        "caption": clip(caption, 900),
-                        "parse_mode": "HTML",
-                    },
-                    files={
-                        "document": (
-                            path.name,
-                            handle,
-                            mime,
-                        )
-                    },
-                    timeout=httpx.Timeout(300.0, connect=10.0),
-                )
-            except httpx.TransportError as exc:
-                raise RuntimeError(f"تعذر الوصول إلى Telegram: {exc}") from exc
-        try:
-            data = response.json()
-        except ValueError as exc:
-            raise RuntimeError(f"Telegram returned HTTP {response.status_code}") from exc
-        if not data.get("ok"):
-            raise RuntimeError(str(data.get("description") or "Telegram API error"))
-        return data.get("result")
+                payload = response.json()
+            except ValueError as exc:
+                if response.status_code in TELEGRAM_RETRY_CODES and attempt + 1 < TELEGRAM_ATTEMPTS:
+                    await asyncio.sleep(0.75 * (2**attempt))
+                    continue
+                raise RuntimeError(f"Telegram returned HTTP {response.status_code}") from exc
+            if payload.get("ok"):
+                return payload.get("result")
+            code = int(payload.get("error_code") or response.status_code or 0)
+            if code in TELEGRAM_RETRY_CODES and attempt + 1 < TELEGRAM_ATTEMPTS:
+                await asyncio.sleep(self._retry_delay(attempt, payload))
+                continue
+            raise RuntimeError(self._redact(str(payload.get("description") or "Telegram API error")))
 
 
 class Bot:
@@ -710,11 +774,27 @@ class Bot:
         self.webapp_url = ""
         self.limiter = RateLimiter()
 
+    async def _connect(self) -> dict[str, Any]:
+        for attempt in range(5):
+            try:
+                return await self.tg.call("getMe")
+            except RuntimeError as exc:
+                if attempt == 4:
+                    raise
+                delay = min(30, 2**attempt)
+                LOG.warning("Telegram getMe failed; retrying in %ss: %s", delay, exc)
+                await asyncio.sleep(delay)
+        raise RuntimeError("Telegram connection failed")
+
     async def run(self) -> None:
-        me = await self.tg.call("getMe")
+        me = await self._connect()
         LOG.info("Telegram bot @%s connected", me.get("username"))
-        await self.configure()
+        try:
+            await self.configure()
+        except Exception:
+            LOG.exception("bot configuration failed; polling will continue")
         offset = self.offset_store.get()
+        failures = 0
         while True:
             try:
                 updates = await self.tg.call(
@@ -723,6 +803,7 @@ class Bot:
                     timeout=30,
                     allowed_updates=["message", "callback_query"],
                 )
+                failures = 0
                 for update in updates or []:
                     offset = max(offset, int(update.get("update_id", 0)) + 1)
                     try:
@@ -738,8 +819,10 @@ class Bot:
                     except OSError as exc:
                         LOG.warning("could not persist update offset: %s", exc)
             except Exception as exc:
-                LOG.warning("polling failed: %s", exc)
-                await asyncio.sleep(4)
+                failures += 1
+                delay = min(60, 4 * (2 ** min(failures - 1, 4)))
+                LOG.warning("polling failed (%s); retrying in %ss: %s", failures, delay, exc)
+                await asyncio.sleep(delay)
 
     async def configure(self) -> None:
         commands = [
@@ -805,7 +888,12 @@ class Bot:
             LOG.info("Telegram OPEN menu button configured: %s", url)
         except RuntimeError as exc:
             LOG.warning("setChatMenuButton failed: %s", exc)
-        for chat_id in self.registration.chat_ids():
+        try:
+            chat_ids = self.registration.chat_ids()
+        except Exception:
+            LOG.exception("could not load chats for menu-button pinning")
+            return
+        for chat_id in chat_ids:
             await self.ensure_menu_button(chat_id)
 
     async def ensure_menu_button(self, chat_id: int) -> None:
@@ -2292,6 +2380,17 @@ class Bot:
                     )
                 return
             await self.tg.send(chat_id, "⏹ انتهت مدة المراقبة دون رسائل جديدة.")
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            LOG.exception("watch loop failed chat=%s", chat_id)
+            try:
+                await self.tg.send(
+                    chat_id,
+                    "⚠️ توقفت المراقبة بسبب خطأ غير متوقع. يمكنك تشغيلها من جديد.",
+                )
+            except Exception:
+                LOG.exception("could not report watch failure chat=%s", chat_id)
         finally:
             if self.watchers.get(chat_id) is asyncio.current_task():
                 self.watchers.pop(chat_id, None)

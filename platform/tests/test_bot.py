@@ -3,6 +3,7 @@ import stat
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import AsyncMock, patch
 
 import httpx
 
@@ -134,6 +135,79 @@ class RateLimiterTest(unittest.TestCase):
         limiter = bot.RateLimiter(lambda: 0.0)
         self.assertTrue(limiter.allow("a", 1, 10)[0])
         self.assertTrue(limiter.allow("b", 1, 10)[0])
+
+    def test_key_store_is_bounded(self):
+        limiter = bot.RateLimiter(lambda: 0.0)
+        for index in range(bot.MAX_RATE_KEYS + 20):
+            limiter.allow(f"chat-{index}", 1, 10)
+        self.assertLessEqual(len(limiter._hits), bot.MAX_RATE_KEYS)
+
+
+class TelegramRetryTest(unittest.IsolatedAsyncioTestCase):
+    class Response:
+        def __init__(self, status: int, payload: dict):
+            self.status_code = status
+            self.payload = payload
+
+        def json(self):
+            return self.payload
+
+    class Client:
+        def __init__(self, responses=None, error: Exception | None = None):
+            self.responses = list(responses or [])
+            self.error = error
+            self.calls = 0
+
+        async def post(self, url, **kwargs):
+            self.calls += 1
+            if self.error is not None:
+                raise self.error
+            return self.responses.pop(0)
+
+        async def aclose(self):
+            return None
+
+    async def asyncSetUp(self):
+        self.telegram = bot.Telegram("123456:UNIT-SECRET")
+        await self.telegram.client.aclose()
+
+    async def test_retries_429_then_succeeds(self):
+        self.telegram.client = self.Client(
+            [
+                self.Response(
+                    429,
+                    {
+                        "ok": False,
+                        "error_code": 429,
+                        "description": "Too Many Requests",
+                        "parameters": {"retry_after": 2},
+                    },
+                ),
+                self.Response(200, {"ok": True, "result": {"id": 1}}),
+            ]
+        )
+        with patch.object(bot.asyncio, "sleep", new=AsyncMock()) as sleep:
+            result = await self.telegram.call("getMe")
+        self.assertEqual(result, {"id": 1})
+        self.assertEqual(self.telegram.client.calls, 2)
+        sleep.assert_awaited_once_with(2.0)
+
+    async def test_non_retryable_error_is_not_repeated(self):
+        self.telegram.client = self.Client(
+            [self.Response(400, {"ok": False, "error_code": 400, "description": "Bad Request"})]
+        )
+        with self.assertRaises(RuntimeError):
+            await self.telegram.call("getMe")
+        self.assertEqual(self.telegram.client.calls, 1)
+
+    async def test_transport_error_redacts_token(self):
+        token = self.telegram.token
+        self.telegram.client = self.Client(
+            error=httpx.ConnectError(f"failed https://api.telegram.org/bot{token}/getMe")
+        )
+        with self.assertRaises(RuntimeError) as raised:
+            await self.telegram.call("getMe")
+        self.assertNotIn(token, str(raised.exception))
 
 
 class MultiAccountSessionsTest(unittest.IsolatedAsyncioTestCase):
