@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the TempMail Pro watchdog every two minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+Persistent=true
+Unit=tempmail-pro-watchdog.service
+
+[Install]
+WantedBy=timers.target

@@ -24,7 +24,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, deployer, inbound as inbound_mail, outbound, providers, security, telegram_auth
+from . import config, db, deployer, domains as domain_service, inbound as inbound_mail, outbound, providers, security, telegram_auth
+from .multi import adapters as multi_adapters
 from .multi import engine as multi_engine
 from .multi.base import ProviderError
 
@@ -49,6 +50,9 @@ async def lifespan(_: FastAPI):
             await monitor
         except asyncio.CancelledError:
             pass
+        await multi_adapters.close_shared_client()
+        await providers.close_shared_client()
+        await domain_service.close_shared_client()
 
 
 app = FastAPI(title="TempMail Pro delivery platform", version="1.0.0", lifespan=lifespan)
@@ -209,12 +213,19 @@ def platform_info() -> dict[str, Any]:
 
 def _site_view() -> dict[str, Any]:
     custom = bool(db.get_setting("site_public_url"))
+    latest = db.latest_deployment("web")
+    deployed = str((latest or {}).get("public_url") or "").rstrip("/")
+    requires = (
+        latest is None
+        or latest.get("status") != "success"
+        or deployed != config.site_url().rstrip("/")
+    )
     return {
         "origin": config.site_origin(),
         "url": config.site_url(),
         "custom": custom,
         "environmentOrigin": config.SITE_PUBLIC_URL,
-        "requiresRedeploy": True,
+        "requiresRedeploy": requires,
     }
 
 

@@ -273,7 +273,7 @@ the same key, so newer versions install over older ones without losing your save
 | نظام التشغيل | Android 8.0 Oreo وأحدث (API 26+) |
 | إصدار الاستهداف | Android 16 (API 36) |
 | المعمارية | APK واحد يضم arm64-v8a وarmeabi-v7a — لا حاجة لاختيار، ولا نسخة لمحاكيات x86 |
-| الحجم | 36.52 ميجابايت (36,515,139 بايت) — أغلبه محرّك الترجمة |
+| الحجم | 32.80 ميجابايت (32,802,481 بايت) — أغلبه محرّك الترجمة |
 | الأذونات | `INTERNET` · `ACCESS_NETWORK_STATE` · `POST_NOTIFICATIONS` (اختياري) · `USE_BIOMETRIC` و`USE_FINGERPRINT` لقفل التطبيق — لا إذن تثبيت ولا خدمة أمامية ولا جدولة في الخلفية |
 | الذاكرة | يعمل على أجهزة بذاكرة 2 جيجابايت |
 | الاتصال | مطلوب لجلب الرسائل (HTTPS) |
@@ -287,19 +287,19 @@ the same key, so newer versions install over older ones without losing your save
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.10.0**
+### ⬇️ أحدث إصدار: **1.10.2**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.10.0.apk`](../../releases/download/v1.10.0/TempMailPro-1.10.0.apk) |
-| **الحجم** | 32,798,385 بايت (32.80 ميجابايت) |
-| **SHA-256** | `42caad0cc8ac0c7d60e885aba820e9d609388644149a87cb9516dcb0e8717d72` — ونفسه في ملف [`SHA256SUMS`](../../releases/download/v1.10.0/SHA256SUMS) المرفق مع الإصدار |
+| **الملف** | [`TempMailPro-1.10.2.apk`](https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.2/TempMailPro-1.10.2.apk) |
+| **الحجم** | 32,802,481 بايت (32.80 ميجابايت) |
+| **SHA-256** | `70ab1491df42e0f1d625b9e90aee33df9dfe57e059c2b96089e522cb24dd1997` — ونفسه في ملف [`SHA256SUMS`](https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.2/SHA256SUMS) المرفق مع الإصدار |
 | **بيانات التحديث** | يقرأ التطبيق [`الإصدارات`](https://api.github.com/repos/write2mustaf-cpu/tempmail-pro/releases/latest) مباشرة؛ وملف `version.json` مرفق للتحقق اليدوي والأدوات |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي (CN=TempMail Pro) |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
-| **Appteka** | [TempMail Pro 1.10.0](https://appteka.store/app/4e8r353048) — نسخة مستقلة عن GitHub، مع حفظ كل الإصدارات السابقة |
+| **Appteka** | [TempMail Pro 1.10.2](https://appteka.store/app/f7br353472) — نفس APK الموقّع، 6 لقطات شاشة، ومطابقة SHA-256 |
 
-<a href="../../releases/download/v1.10.0/TempMailPro-1.10.0.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.10.0-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.10.0"></a>
+<a href="https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.2/TempMailPro-1.10.2.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.10.2-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.10.2"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -797,7 +797,7 @@ cd tempmail-pro
 | :--- | :--- | :--- |
 | الموقع | [`/site/`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/site/) | تجميع `platform/web/` في نسخة مؤرَّخة، التحقق من الملفات، وحساب بصمة SHA-256 |
 | الموقع عبر المستودع | [write2mustaf-cpu.github.io/tempmail-pro](https://write2mustaf-cpu.github.io/tempmail-pro/) | نشر تلقائي لمجلد `platform/web/` عبر GitHub Pages، ويقرأ عنوان الـAPI من متغيّر المستودع `TEMPMAIL_API_BASE` |
-| تطبيق Android | [`/downloads/android/TempMailPro-1.10.0.apk`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/downloads/android/TempMailPro-1.10.0.apk) | مطابقة البصمة مع `dist/SHA256SUMS` وفحص بنية الـ APK قبل النشر |
+| تطبيق Android | [`/downloads/android/TempMailPro-1.10.2.apk`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/downloads/android/TempMailPro-1.10.2.apk) | بناء APK موقّع من شفرة Kotlin داخل حاوية JDK، ثم التحقق من التوقيع والبصمة وبنية الـ APK قبل النشر |
 | الخدمات الخلفية | [work-2](https://work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev) | `docker pull` ثم `docker run` مع متغيّرات البيئة والمنفذ 12001، ثم فحص `/healthz` |
 | لوحة النشر | [`/deploy/`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/deploy/) | حالة كل هدف، السجلات، إعادة البناء، وإدارة الإصدارات |
 | واجهة API | [`/api/v1/mail`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/api/v1/mail/domains) | واجهة بريد موحّدة بين الموقع والتطبيق بنفس عقد mail.tm |
@@ -812,7 +812,7 @@ cd tempmail-pro
 | `/api/v1/mail/domains/{domain}` | `GET` | تفاصيل نطاق واحد: الصحة، المصدر، البصمة، الإحصاءات، سبب العزل |
 | `/api/v1/mail/domains/refresh` | `POST` | إجبار تحديث فحص DNS وإعادة ترتيب النطاقات |
 | `/api/v1/mail/domains/{domain}/check` | `POST` | إجبار فحص نطاق واحد وإرجاع نتيجته |
-| `/api/v1/mail/providers` | `GET` | صحة المزوّدين (Linshi وMail.tm وGuerrilla) وقدرات الـAPI |
+| `/api/v1/mail/providers` | `GET` | صحة جميع المزوّدين وقدرات الـAPI، بما فيها 1Time Mail (سيرفران) وtemp-mail.io |
 | `/api/v1/mail/status` | `GET` | الحالة الكاملة مع `recommendedDomain` وإحصاءات النطاقات |
 
 **عزل النطاقات تلقائيًا:** كل فشل حقيقي في إنشاء صندوق أو جلب رسائل يُسجَّل ضد النطاق.
@@ -848,9 +848,17 @@ The same `platform/web` folder is published to GitHub Pages by `.github/workflow
 
 <div dir="rtl">
 
-**ملاحظة عن بناء APK:** المنصة تنشر الحزمة الموقّعة الموجودة في `dist/` بعد التحقق منها.
-إعادة البناء من شفرة Kotlin تحتاج JDK وAndroid SDK (`./gradlew assembleRelease`)، ولا تدّعي
-المنصة أنها تترجم الكود من دونهما.
+**بناء APK من المصدر:** عند نشر إصدار Android جديد تبني المنصة الحزمة فعليًا من شفرة Kotlin:
+تشغّل حاوية `eclipse-temurin:21-jdk` مؤقتة، تربط المستودع وAndroid SDK وذاكرة Gradle، ثم تنفّذ
+`./gradlew :app:assembleRelease` مع `versionCode` و`versionName` وبصمة الشهادة وعنوان API
+المشترك. بعد البناء يتحقق `apksigner` من التوقيع، ثم تُنشر الحزمة ويُسجَّل SHA-256 والحجم.
+
+- يتطلب البناء مفتاح `keystore/release.jks` (غير مُضمَّن في المستودع) وملف
+  `updates/<version>.json` يحمل `versionCode`.
+- في Compose تُضبط المسارات عبر `BUILD_REPO_DIR` و`HOST_REPO_ROOT` و`HOST_ANDROID_SDK`
+  و`HOST_ANDROID_GRADLE_HOME`؛ راجع `docker-compose.yml`.
+- لتعطيل البناء من المصدر والاكتفاء بحزمة `dist/` الموجودة اضبط `ANDROID_BUILD_ENABLED=0`.
+- الحزم القديمة التي لها ملف في `dist/` تُنشر كما هي دون إعادة بناء.
 
 </div>
 

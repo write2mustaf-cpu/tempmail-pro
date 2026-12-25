@@ -11,7 +11,7 @@ RUN pip install --no-cache-dir -r /app/platform/requirements.txt
 
 COPY platform /app/platform
 COPY dist/SHA256SUMS /app/dist/SHA256SUMS
-ARG APK_VERSION=1.10.0
+ARG APK_VERSION=1.10.2
 COPY dist/TempMailPro-${APK_VERSION}.apk /app/dist/TempMailPro-${APK_VERSION}.apk
 
 RUN find /app/platform -type d -exec chmod 755 {} + \

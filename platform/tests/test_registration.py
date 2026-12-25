@@ -38,13 +38,11 @@ class RegistrationStoreTest(unittest.TestCase):
 
             reopened = RegistrationStore(path)
             self.assertEqual(reopened.get(10)["phone"], "+201234567890")
-            updated = reopened.update_phone(10, "+201234567891")
-            self.assertEqual(updated["phone"], "+201234567891")
             self.assertTrue(reopened.delete(10))
             self.assertFalse(reopened.is_registered(10))
             self.assertIsNone(reopened.get(10))
 
-    def test_blocks_duplicate_user_phone_and_unknown_update(self):
+    def test_blocks_duplicate_user_and_phone(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = RegistrationStore(Path(tmp) / "users.db")
             store.register(1, 1, "+201234567890")
@@ -54,9 +52,7 @@ class RegistrationStoreTest(unittest.TestCase):
             with self.assertRaises(RegistrationError) as duplicate_phone:
                 store.register(2, 2, "+201234567890")
             self.assertEqual(duplicate_phone.exception.code, "phone_in_use")
-            with self.assertRaises(RegistrationError) as unknown:
-                store.update_phone(99, "+201234567892")
-            self.assertEqual(unknown.exception.code, "not_registered")
+            self.assertFalse(hasattr(store, "update_phone"))
 
 
 if __name__ == "__main__":

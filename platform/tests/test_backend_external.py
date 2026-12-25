@@ -10,16 +10,21 @@ class ExternalBackendTest(unittest.TestCase):
             patch.object(config, "BACKEND_MANAGED_EXTERNALLY", True),
             patch.object(config, "BACKEND_INTERNAL_URL", "http://backend:80"),
             patch.object(deployer, "_http_ok", return_value=True) as probe,
+            patch.object(deployer, "DockerAPI") as docker_api,
         ):
+            docker_api.return_value.inspect_container.return_value = None
             info = deployer.container_status()
         self.assertTrue(info["running"])
         self.assertEqual(info["health"], "healthy")
         self.assertEqual(info["detail"], "managed by Docker Compose")
         probe.assert_called_once_with("http://backend:80/healthz")
 
-    def test_external_backend_refuses_duplicate_container(self):
+    def test_external_backend_delegates_to_docker_api(self):
+        expected = {"public_url": "https://backend.test", "checksum": "sha256:test"}
         with (
             patch.object(config, "BACKEND_MANAGED_EXTERNALLY", True),
-            self.assertRaises(deployer.DeployError),
+            patch.object(deployer, "_deploy_backend_external", return_value=expected) as deploy,
         ):
-            deployer.deploy_backend("1.9.3", lambda _line: None)
+            result = deployer.deploy_backend("1.9.3", lambda _line: None)
+        self.assertEqual(result, expected)
+        deploy.assert_called_once()

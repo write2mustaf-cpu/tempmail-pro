@@ -1,6 +1,8 @@
+import asyncio
 import unittest
 
-from platform.server import domains
+from platform.server import domains, providers
+from platform.server.multi import adapters
 
 
 class NormalizeTests(unittest.TestCase):
@@ -83,3 +85,15 @@ class RankingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SharedClientTests(unittest.TestCase):
+    def test_provider_http_clients_are_reused(self):
+        async def check():
+            for module in (domains, providers, adapters):
+                self.assertIs(module._client(), module._client())
+            await domains.close_shared_client()
+            await providers.close_shared_client()
+            await adapters.close_shared_client()
+
+        asyncio.run(check())

@@ -22,3 +22,9 @@ ios/*.xcodeproj
 ios/*.xcworkspace
 ios/*.ipa
 *.xcuserstate
+
+.env
+.env.*
+!.env.example
+
+.openhands/

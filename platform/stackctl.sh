@@ -28,6 +28,9 @@ PY
     (
       umask 077
       printf 'TELEGRAM_BOT_TOKEN=%s\n' "$TELEGRAM_BOT_TOKEN" > platform/state/telegram.env
+      if [ -n "${TELEGRAM_ADMIN_IDS:-}" ]; then
+        printf 'TELEGRAM_ADMIN_IDS=%s\n' "$TELEGRAM_ADMIN_IDS" >> platform/state/telegram.env
+      fi
     )
   fi
 }

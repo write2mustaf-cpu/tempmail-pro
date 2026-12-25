@@ -19,7 +19,11 @@ from .adapters import (
     MailSlurpAdapter,
     MailTmAdapter,
     MailsacAdapter,
+    OneTimeMail2Adapter,
+    OneTimeMailAdapter,
     TempmEmailAdapter,
+    TempMailIoAdapter,
+    TempMailIoOfficialAdapter,
     TempFastMailAdapter,
     TempInboxToolAdapter,
     TempMailFishAdapter,
@@ -54,6 +58,10 @@ def _cooldown_seconds(adapter: Adapter, error: ProviderError) -> int:
 ADAPTERS: list[Adapter] = [
     TempmEmailAdapter(),
     TempFastMailAdapter(),
+    OneTimeMailAdapter(),
+    OneTimeMail2Adapter(),
+    TempMailIoAdapter(),
+    TempMailIoOfficialAdapter(),
     DropMailAdapter(),
     LinshiAdapter(),
     MailTmAdapter(),
@@ -67,6 +75,28 @@ ADAPTERS: list[Adapter] = [
     GuerrillaAdapter(),
     MailSlurpAdapter(),
     TempMailOrgAdapter(),
+    UnavailableAdapter(
+        id="1timetech-custom",
+        name="1Time Mail Custom Domains",
+        docs="https://instant-mail.1timetech.com",
+        reason=(
+            "The /api/custom-mail/v1 base returns 404 without custom-domain credentials; "
+            "the public /api endpoints are served by the 1timetech adapters instead."
+        ),
+        priority=27,
+        requires_key=True,
+        key_label="custom-domain API key",
+    ),
+    UnavailableAdapter(
+        id="temp-mail.org-mobile",
+        name="Temp Mail Mobile (legacy)",
+        docs="https://mob2.temp-mail.org",
+        reason=(
+            "mob2.temp-mail.org is behind Cloudflare and returns 403 to non-browser clients; "
+            "the working temp-mail.io v3 adapter covers the same service."
+        ),
+        priority=28,
+    ),
     UnavailableAdapter(
         id="tempify",
         name="Tempify",

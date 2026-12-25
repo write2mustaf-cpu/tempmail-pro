@@ -1,3 +1,4 @@
+import asyncio
 import json
 import stat
 import tempfile
@@ -349,6 +350,7 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
             self.deleted = []
             self.deleted_messages = []
             self.logins = []
+            self.message_calls = 0
         async def login(self, address, password):
             self.logins.append((address, password))
             return "fresh-token"
@@ -365,6 +367,7 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
             ]
 
         async def message(self, token, message_id):
+            self.message_calls += 1
             return {
                 "id": message_id,
                 "subject": "Your verification code",
@@ -435,7 +438,10 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
             self.assertIn("messages:1", str(markup))
             await handler.read(1, "m0")
             self.assertIn("654321", telegram.sent[-1][1])
+            await asyncio.gather(*handler.tasks)
             self.assertEqual(platform.seen, ["m0"])
+            await handler.read(1, "m0")
+            self.assertEqual(platform.message_calls, 1)
 
     async def test_attachment_listing_and_delivery(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -538,7 +544,7 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
             self.assertIn("123459", text)
             self.assertIn("read:m9", str(markup))
 
-            await handler.show_messages(1, unread=True)
+            await handler.show_messages(1, unread=True, page=1)
             text, markup = telegram.sent[-1][1], telegram.sent[-1][2]
             self.assertIn("غير المقروء", text)
             self.assertIn("read:m7", str(markup))
@@ -723,12 +729,12 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
             )
             self.assertTrue(store.is_registered(7))
             self.assertTrue(any("تم تسجيل رقم هاتفك بنجاح" in item[1] for item in telegram.sent))
-            self.assertIn("القائمة السريعة", telegram.sent[-1][1])
+            self.assertIn("اختر من القائمة", telegram.sent[-1][1])
 
             await handler.dispatch({"message": self._message(7, "/new")})
             self.assertEqual(len(platform.created), 1)
 
-    async def test_phone_update_delete_and_duplicate_phone_protection(self):
+    async def test_removed_phone_ui_duplicate_phone_and_delete_account(self):
         with tempfile.TemporaryDirectory() as tmp:
             telegram = self.Telegram()
             platform = self.Platform()
@@ -742,29 +748,20 @@ class BotHandlersTest(unittest.IsolatedAsyncioTestCase):
                 bot.OffsetStore(Path(tmp) / "offset.json"),
                 store,
             )
+            self.assertFalse(hasattr(bot, "MAIN_KEYBOARD"))
+            self.assertFalse(hasattr(bot, "main_keyboard"))
             await handler.dispatch({"message": self._message(7, "/phone")})
-            self.assertTrue(telegram.sent[-1][2]["keyboard"][0][0]["request_contact"])
-            await handler.dispatch(
-                {
-                    "message": self._message(
-                        7,
-                        contact={"user_id": 7, "phone_number": "+201234567891"},
-                    )
-                }
-            )
-            self.assertEqual(store.get(7)["phone"], "+201234567891")
-
+            self.assertIn("أمر غير معروف", telegram.sent[-1][1])
             await handler.dispatch(
                 {
                     "message": self._message(
                         9,
-                        contact={"user_id": 9, "phone_number": "+201234567891"},
+                        contact={"user_id": 9, "phone_number": "+201234567890"},
                     )
                 }
             )
             self.assertFalse(store.is_registered(9))
             self.assertIn("حساب آخر", telegram.sent[-1][1])
-
             await sessions.put(7, {"address": "a@x.test", "password": "p", "token": "t"})
             await handler.dispatch({"message": self._message(7, "/deleteaccount")})
             self.assertIn("حذف الحساب والبيانات", telegram.sent[-1][1])

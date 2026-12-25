@@ -138,26 +138,6 @@ class RegistrationStore:
             raise RegistrationError("هذا الحساب مسجل بالفعل.", "already_registered") from exc
         return self.get(user_id) or {}
 
-    def update_phone(self, user_id: int, phone: object) -> dict[str, object]:
-        normalized = normalize_phone(phone)
-        if self.get(user_id) is None:
-            raise RegistrationError("لا يوجد تسجيل لهذا الحساب.", "not_registered")
-        try:
-            with closing(self._connect()) as conn:
-                conn.execute(
-                    "UPDATE bot_users SET phone = ?, updated_at = ? "
-                    "WHERE telegram_user_id = ?",
-                    (normalized, utc_now(), int(user_id)),
-                )
-                conn.commit()
-        except sqlite3.IntegrityError as exc:
-            if "phone" in str(exc).lower():
-                raise RegistrationError(
-                    "رقم الهاتف مرتبط بحساب آخر ولا يمكن تكراره.", "phone_in_use"
-                ) from exc
-            raise RegistrationError("تعذر تحديث رقم الهاتف.", "update_failed") from exc
-        return self.get(user_id) or {}
-
     def delete(self, user_id: int) -> bool:
         with closing(self._connect()) as conn:
             cursor = conn.execute(
