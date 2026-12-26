@@ -1,8 +1,8 @@
 {
   "version": "1.10.9",
-  "appApiBase": "https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/api/v1/mail",
+  "appApiBase": "https://work-1-alyekkzcjnoarydy.prod-runtime.all-hands.dev/api/v1/mail",
   "fallbackAppApiBase": "",
-  "webApiBase": "https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/api/v1",
+  "webApiBase": "https://work-1-alyekkzcjnoarydy.prod-runtime.all-hands.dev/api/v1",
   "message": "",
-  "updatedAt": "2026-12-26T09:01:52Z"
+  "updatedAt": "2026-12-26T10:54:59Z"
 }

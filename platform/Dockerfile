@@ -13,7 +13,7 @@ RUN apt-get update \
     && pip install --no-cache-dir -r /app/platform/requirements.txt
 
 COPY platform /app/platform
-ARG APK_VERSION=1.10.5
+ARG APK_VERSION=1.10.9
 ARG APK_URL=https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v${APK_VERSION}/TempMailPro-${APK_VERSION}.apk
 RUN mkdir -p /app/dist \
     && python3 -c "import urllib.request; urllib.request.urlretrieve('${APK_URL}', '/app/dist/TempMailPro-${APK_VERSION}.apk')" \

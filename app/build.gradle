@@ -16,7 +16,7 @@ ktlint {
 def appVersionCode = (project.findProperty("appVersionCode") ?: "82").toString().toInteger()
 def appVersionName = project.findProperty("appVersionName") ?: "1.10.9"
 def securityCertSha256 = project.findProperty("securityCertSha256") ?: "9eef790382f96126fda57c45eaee203d648d074e9b868124b5c592549197f975"
-def mailApiBase = project.findProperty("mailApiBase") ?: "https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/api/v1/mail"
+def mailApiBase = project.findProperty("mailApiBase") ?: "https://work-1-alyekkzcjnoarydy.prod-runtime.all-hands.dev/api/v1/mail"
 
 android {
     namespace 'com.bhnsoftech.tempmailpro'

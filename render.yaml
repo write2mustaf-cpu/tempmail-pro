@@ -25,7 +25,7 @@ services:
       - key: SITE_PUBLIC_URL
         value: https://tempmail-pro.onrender.com
       - key: APK_VERSION
-        value: "1.10.5"
+        value: "1.10.9"
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_ADMIN_IDS
