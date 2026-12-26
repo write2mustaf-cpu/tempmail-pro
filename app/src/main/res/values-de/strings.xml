@@ -239,4 +239,27 @@
     <string name="security_blocked_title">Integritätsprüfung der App fehlgeschlagen</string>
     <string name="security_blocked_message">Diese Kopie wurde verändert, neu signiert oder ist keine offizielle Version. Zu Ihrer Sicherheit kann sie nicht fortgesetzt werden. Installieren Sie die offizielle Version von Google Play, Appteka oder der Release-Seite.</string>
     <string name="security_blocked_close">Schließen</string>
+
+    <string name="provider_unknown">der Anbieter</string>
+    <string name="error_provider_generic">%1$s konnte die Anfrage nicht abschließen. Versuche es erneut.</string>
+    <string name="error_provider_status">%1$s konnte die Anfrage nicht abschließen (Servercode %2$d). Versuche es erneut.</string>
+    <string name="error_provider_not_found">%1$s hat diese Adresse oder Nachricht nicht mehr. Prüfe die Adresse und versuche es erneut.</string>
+    <string name="error_provider_busy">%1$s ist gerade ausgelastet. Versuche es in %2$d s erneut.</string>
+    <string name="error_provider_offline">Keine Verbindung zu %1$s. Prüfe dein Internet und versuche es erneut.</string>
+    <string name="error_provider_session">%1$s hat die Sitzung dieser Adresse beendet. Wir erneuern sie automatisch; falls es weiter fehlschlägt, erstelle eine neue Adresse.</string>
+    <string name="error_server_unavailable">Der TempMail-Pro-Server ist nicht erreichbar (Code %1$d). Die App versucht es automatisch erneut.</string>
+    <string name="provider_status_loading">Wird geprüft…</string>
+    <string name="watch_channel_name">Posteingang beobachten</string>
+    <string name="watch_channel_desc">Prüft im Hintergrund weiter auf neue Mail</string>
+    <string name="watch_title">Dein Posteingang wird beobachtet</string>
+    <string name="watch_text">Neue Mail wird auch bei ausgeschaltetem Bildschirm geprüft</string>
+    <string name="provider_status">Anbieterstatus</string>
+    <string name="provider_status_title">Anbieter</string>
+    <string name="provider_status_failed">Die Anbieter konnten nicht geprüft werden. Versuche es erneut.</string>
+    <string name="provider_status_empty">Keine Anbieter gemeldet.</string>
+    <string name="provider_works">Funktioniert</string>
+    <string name="provider_slow">Langsam</string>
+    <string name="provider_down">Ausgefallen</string>
+    <string name="provider_unknown_state">Nicht geprüft</string>
+    <string name="provider_domains_count">%1$d Domains</string>
 </resources>

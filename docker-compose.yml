@@ -25,7 +25,7 @@ services:
       context: .
       dockerfile: platform/Dockerfile
       args:
-        APK_VERSION: ${APK_VERSION:-1.10.4}
+        APK_VERSION: ${APK_VERSION:-1.10.5}
     image: tempmail-pro-platform:${PLATFORM_TAG:-local}
     container_name: tempmail-pro-platform
     restart: always
@@ -86,7 +86,7 @@ services:
       context: .
       dockerfile: platform/Dockerfile
       args:
-        APK_VERSION: ${APK_VERSION:-1.10.4}
+        APK_VERSION: ${APK_VERSION:-1.10.5}
     image: tempmail-pro-platform:${PLATFORM_TAG:-local}
     container_name: tempmail-pro-bot
     restart: always

@@ -1506,7 +1506,8 @@ class Bot:
         if not channels:
             return True
         now = time.monotonic()
-        if now - self._subscription_cache.get(user_id, 0) < 60:
+        cached = self._subscription_cache.get(user_id)
+        if cached is not None and now - cached < 60:
             return True
         missing: list[dict[str, str]] = []
         for item in channels:

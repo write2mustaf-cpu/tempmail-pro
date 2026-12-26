@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version without the leading v (for example 1.10.3)"
+        description: "Release version without the leading v (for example 1.10.5)"
         required: true
-        default: "1.10.4"
+        default: "1.10.5"
 
 permissions:
   contents: read

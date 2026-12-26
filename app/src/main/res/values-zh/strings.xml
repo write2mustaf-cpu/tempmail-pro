@@ -236,4 +236,27 @@
     <string name="security_blocked_title">应用完整性检查失败</string>
     <string name="security_blocked_message">此副本已被修改、重新签名或不是官方版本。为保障安全，应用无法继续运行。请从 Google Play、Appteka 或项目发布页面安装官方版本。</string>
     <string name="security_blocked_close">关闭</string>
+
+    <string name="provider_unknown">提供商</string>
+    <string name="error_provider_generic">%1$s 无法完成请求。请重试。</string>
+    <string name="error_provider_status">%1$s 无法完成请求（服务器代码 %2$d）。请重试。</string>
+    <string name="error_provider_not_found">%1$s 已不再拥有此地址或邮件。请检查地址后重试。</string>
+    <string name="error_provider_busy">%1$s 当前繁忙。请在 %2$d 秒后重试。</string>
+    <string name="error_provider_offline">无法连接到 %1$s。请检查网络后重试。</string>
+    <string name="error_provider_session">%1$s 已结束此地址的会话。我们会自动续期；如果持续失败，请创建新地址。</string>
+    <string name="error_server_unavailable">TempMail Pro 服务器不可用（代码 %1$d）。应用会自动重试。</string>
+    <string name="provider_status_loading">正在检查…</string>
+    <string name="watch_channel_name">收件箱监控</string>
+    <string name="watch_channel_desc">应用在后台时仍检查新邮件</string>
+    <string name="watch_title">正在监控您的收件箱</string>
+    <string name="watch_text">即使屏幕关闭也会检查新邮件</string>
+    <string name="provider_status">提供商状态</string>
+    <string name="provider_status_title">提供商</string>
+    <string name="provider_status_failed">无法检查提供商。请重试。</string>
+    <string name="provider_status_empty">未报告任何提供商。</string>
+    <string name="provider_works">正常</string>
+    <string name="provider_slow">慢</string>
+    <string name="provider_down">停止</string>
+    <string name="provider_unknown_state">未检查</string>
+    <string name="provider_domains_count">%1$d 个域名</string>
 </resources>

@@ -1,5 +1,5 @@
 {
-  "version": "1.10.4",
+  "version": "1.10.5",
   "appApiBase": "https://work-1-alyekkzcjnoarydy.prod-runtime.all-hands.dev/api/v1/mail",
   "fallbackAppApiBase": "",
   "webApiBase": "https://work-1-alyekkzcjnoarydy.prod-runtime.all-hands.dev/api/v1",

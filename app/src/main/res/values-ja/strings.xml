@@ -236,4 +236,27 @@
     <string name="security_blocked_title">アプリの整合性チェックに失敗しました</string>
     <string name="security_blocked_message">このコピーは改変、再署名、または非公式ビルドです。安全のため続行できません。Google Play、Appteka、またはプロジェクトのリリースページから公式版をインストールしてください。</string>
     <string name="security_blocked_close">閉じる</string>
+
+    <string name="provider_unknown">プロバイダー</string>
+    <string name="error_provider_generic">%1$s はリクエストを完了できませんでした。もう一度お試しください。</string>
+    <string name="error_provider_status">%1$s はリクエストを完了できませんでした（サーバーコード %2$d）。もう一度お試しください。</string>
+    <string name="error_provider_not_found">%1$s にこのアドレスまたはメッセージはもうありません。アドレスを確認して、もう一度お試しください。</string>
+    <string name="error_provider_busy">%1$s は現在混み合っています。%2$d 秒後にもう一度お試しください。</string>
+    <string name="error_provider_offline">%1$s に接続できません。インターネットを確認して、もう一度お試しください。</string>
+    <string name="error_provider_session">%1$s がこのアドレスのセッションを終了しました。自動で更新します。繰り返し失敗する場合は新しいアドレスを作成してください。</string>
+    <string name="error_server_unavailable">TempMail Pro サーバーを利用できません（コード %1$d）。アプリは自動で再試行します。</string>
+    <string name="provider_status_loading">確認中…</string>
+    <string name="watch_channel_name">受信トレイの監視</string>
+    <string name="watch_channel_desc">アプリがバックグラウンドでも新しいメールを確認します</string>
+    <string name="watch_title">受信トレイを監視中</string>
+    <string name="watch_text">画面がオフでも新しいメールを確認します</string>
+    <string name="provider_status">プロバイダーの状態</string>
+    <string name="provider_status_title">プロバイダー</string>
+    <string name="provider_status_failed">プロバイダーを確認できませんでした。もう一度お試しください。</string>
+    <string name="provider_status_empty">プロバイダーの報告はありません。</string>
+    <string name="provider_works">動作中</string>
+    <string name="provider_slow">遅い</string>
+    <string name="provider_down">停止</string>
+    <string name="provider_unknown_state">未確認</string>
+    <string name="provider_domains_count">%1$d ドメイン</string>
 </resources>

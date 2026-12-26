@@ -14,7 +14,7 @@ primary_region = "fra"
   PLATFORM_STATE_DIR = "/app/platform/state"
   PUBLIC_BASE_URL = "https://tempmail-pro.fly.dev"
   SITE_PUBLIC_URL = "https://tempmail-pro.fly.dev"
-  APK_VERSION = "1.10.4"
+  APK_VERSION = "1.10.5"
 
 [mounts]
   source = "tempmail_state"

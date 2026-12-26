@@ -13,8 +13,8 @@ ktlint {
     }
 }
 
-def appVersionCode = (project.findProperty("appVersionCode") ?: "77").toString().toInteger()
-def appVersionName = project.findProperty("appVersionName") ?: "1.10.4"
+def appVersionCode = (project.findProperty("appVersionCode") ?: "78").toString().toInteger()
+def appVersionName = project.findProperty("appVersionName") ?: "1.10.5"
 def securityCertSha256 = project.findProperty("securityCertSha256") ?: "96d8eeb46a482f38b423be933c62c24ad09d6b5058fcfbd7a7316522e56544ba"
 def mailApiBase = project.findProperty("mailApiBase") ?: "https://work-1-alyekkzcjnoarydy.prod-runtime.all-hands.dev/api/v1/mail"
 

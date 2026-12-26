@@ -239,4 +239,27 @@
     <string name="security_blocked_title">Uygulama bütünlüğü denetimi başarısız</string>
     <string name="security_blocked_message">Bu kopya değiştirilmiş, yeniden imzalanmış veya resmi bir sürüm değil. Güvenliğiniz için devam edemez. Resmi sürümü Google Play, Appteka veya sürümler sayfasından yükleyin.</string>
     <string name="security_blocked_close">Kapat</string>
+
+    <string name="provider_unknown">sağlayıcı</string>
+    <string name="error_provider_generic">%1$s isteği tamamlayamadı. Tekrar deneyin.</string>
+    <string name="error_provider_status">%1$s isteği tamamlayamadı (sunucu kodu %2$d). Tekrar deneyin.</string>
+    <string name="error_provider_not_found">%1$s artık bu adrese veya iletiye sahip değil. Adresi kontrol edip tekrar deneyin.</string>
+    <string name="error_provider_busy">%1$s şu anda meşgul. %2$d saniye sonra tekrar deneyin.</string>
+    <string name="error_provider_offline">%1$s ile bağlantı yok. İnternetinizi kontrol edip tekrar deneyin.</string>
+    <string name="error_provider_session">%1$s bu adresin oturumunu sonlandırdı. Otomatik olarak yenileyeceğiz; sorun sürerse yeni bir adres oluşturun.</string>
+    <string name="error_server_unavailable">TempMail Pro sunucusu kullanılamıyor (kod %1$d). Uygulama otomatik olarak yeniden deneyecek.</string>
+    <string name="provider_status_loading">Kontrol ediliyor…</string>
+    <string name="watch_channel_name">Gelen kutusu izleme</string>
+    <string name="watch_channel_desc">Uygulama arka plandayken de yeni posta kontrol edilir</string>
+    <string name="watch_title">Gelen kutunuz izleniyor</string>
+    <string name="watch_text">Ekran kapalıyken bile yeni posta kontrol edilir</string>
+    <string name="provider_status">Sağlayıcı durumu</string>
+    <string name="provider_status_title">Sağlayıcılar</string>
+    <string name="provider_status_failed">Sağlayıcılar kontrol edilemedi. Tekrar deneyin.</string>
+    <string name="provider_status_empty">Sağlayıcı bildirilmedi.</string>
+    <string name="provider_works">Çalışıyor</string>
+    <string name="provider_slow">Yavaş</string>
+    <string name="provider_down">Kapalı</string>
+    <string name="provider_unknown_state">Kontrol edilmedi</string>
+    <string name="provider_domains_count">%1$d alan adı</string>
 </resources>

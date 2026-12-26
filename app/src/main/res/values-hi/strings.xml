@@ -239,4 +239,27 @@
     <string name="security_blocked_title">ऐप की अखंडता जाँच विफल रही</string>
     <string name="security_blocked_message">यह प्रति बदली गई, फिर से हस्ताक्षरित की गई, या आधिकारिक बिल्ड नहीं है। आपकी सुरक्षा के लिए यह आगे नहीं बढ़ सकती। Google Play, Appteka या प्रोजेक्ट रिलीज़ पेज से आधिकारिक संस्करण इंस्टॉल करें।</string>
     <string name="security_blocked_close">बंद करें</string>
+
+    <string name="provider_unknown">प्रदाता</string>
+    <string name="error_provider_generic">%1$s अनुरोध पूरा नहीं कर सका। फिर से प्रयास करें।</string>
+    <string name="error_provider_status">%1$s अनुरोध पूरा नहीं कर सका (सर्वर कोड %2$d)। फिर से प्रयास करें।</string>
+    <string name="error_provider_not_found">%1$s के पास यह पता या संदेश अब नहीं है। पता जाँचें और फिर से प्रयास करें।</string>
+    <string name="error_provider_busy">%1$s अभी व्यस्त है। %2$d सेकंड में फिर से प्रयास करें।</string>
+    <string name="error_provider_offline">%1$s से कोई कनेक्शन नहीं। अपना इंटरनेट जाँचें और फिर से प्रयास करें।</string>
+    <string name="error_provider_session">%1$s ने इस पते का सत्र समाप्त कर दिया। हम इसे स्वचालित रूप से नवीनीकृत करेंगे; यदि यह बार-बार विफल हो, तो नया पता बनाएँ।</string>
+    <string name="error_server_unavailable">TempMail Pro सर्वर उपलब्ध नहीं है (कोड %1$d)। ऐप स्वचालित रूप से फिर से प्रयास करेगा।</string>
+    <string name="provider_status_loading">जाँच हो रही है…</string>
+    <string name="watch_channel_name">इनबॉक्स निगरानी</string>
+    <string name="watch_channel_desc">ऐप पृष्ठभूमि में रहने पर भी नई मेल की जाँच करता रहता है</string>
+    <string name="watch_title">आपके इनबॉक्स पर निगरानी</string>
+    <string name="watch_text">स्क्रीन बंद होने पर भी नई मेल जाँची जाती है</string>
+    <string name="provider_status">प्रदाता स्थिति</string>
+    <string name="provider_status_title">प्रदाता</string>
+    <string name="provider_status_failed">प्रदाताओं की जाँच नहीं हो सकी। फिर से प्रयास करें।</string>
+    <string name="provider_status_empty">कोई प्रदाता रिपोर्ट नहीं हुआ।</string>
+    <string name="provider_works">काम कर रहा है</string>
+    <string name="provider_slow">धीमा</string>
+    <string name="provider_down">बंद</string>
+    <string name="provider_unknown_state">जाँच नहीं हुई</string>
+    <string name="provider_domains_count">%1$d डोमेन</string>
 </resources>
