@@ -101,6 +101,9 @@ class GuerrillaAdapter(HttpAdapter):
 
     async def message(self, secret, token, message_id) -> Message:
         payload = await self._ajax({"f": "fetch_email", "email_id": message_id, "sid_token": token})
+        returned_id = str(payload.get("mail_id") or "") if isinstance(payload, dict) else ""
+        if not returned_id or returned_id != str(message_id):
+            raise ProviderError("message not found", provider=self.id, status=404, permanent=True)
         html = str(payload.get("mail_body") or "")
         name, address = _sender(payload.get("mail_from"))
         try:

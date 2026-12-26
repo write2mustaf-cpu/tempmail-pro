@@ -229,3 +229,23 @@ class TempMailPlusParsingTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProviderErrorContractTest(unittest.TestCase):
+    def test_adapters_and_engine_share_one_error_class(self):
+        from platform.server.multi.base import ProviderError as ContractError
+        from platform.server.multi.providers.base import ProviderError as AdapterError
+
+        self.assertIs(ContractError, AdapterError)
+
+    def test_guerrilla_missing_detail_is_a_final_404(self):
+        adapter = GuerrillaAdapter()
+
+        async def fake_ajax(params):
+            return {"mail_id": "", "mail_body": "", "mail_from": ""}
+
+        adapter._ajax = fake_ajax
+        with self.assertRaises(ProviderError) as ctx:
+            run(adapter.message(None, "sid", "missing"))
+        self.assertEqual(404, ctx.exception.status)
+        self.assertTrue(ctx.exception.permanent)

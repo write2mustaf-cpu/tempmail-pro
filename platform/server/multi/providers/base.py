@@ -4,32 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-
-class ProviderError(Exception):
-    """A provider rejected a request.
-
-    `permanent` means retrying the same provider cannot help (bad key, banned
-    account, unsupported operation). `retryable` means a later attempt may work.
-    """
-
-    def __init__(
-        self,
-        message: str,
-        *,
-        provider: str = "",
-        status: int | None = None,
-        code: str = "",
-        permanent: bool = False,
-        retryable: bool = False,
-        retry_after: float | None = None,
-    ) -> None:
-        super().__init__(message)
-        self.provider = provider
-        self.status = status
-        self.code = code
-        self.permanent = permanent
-        self.retryable = retryable
-        self.retry_after = retry_after
+from ..base import ProviderError
 
 
 @dataclass
