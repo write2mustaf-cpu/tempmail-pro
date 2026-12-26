@@ -56,17 +56,21 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="TempMail Pro delivery platform", version="1.0.0", lifespan=lifespan)
-_cors_origins = list(
-    dict.fromkeys(
+_cors_origins = [
+    origin
+    for origin in dict.fromkeys(
         [
             config.PUBLIC_BASE_URL,
             config.BACKEND_PUBLIC_URL,
             config.SITE_PUBLIC_URL,
+            config.PAGES_SITE_URL,
+            *config.EXTRA_CORS_ORIGINS,
             "http://127.0.0.1:12000",
             "http://localhost:12000",
         ]
     )
-)
+    if origin
+]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins,

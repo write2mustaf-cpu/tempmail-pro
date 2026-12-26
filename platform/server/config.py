@@ -41,6 +41,17 @@ BACKEND_PUBLIC_URL = (os.environ.get("BACKEND_PUBLIC_URL") or PUBLIC_BASE_URL).r
 SITE_PUBLIC_URL = os.environ.get("SITE_PUBLIC_URL", PUBLIC_BASE_URL).rstrip("/")
 SITE_URL = f"{SITE_PUBLIC_URL}/site/"
 
+# The static GitHub Pages copy is a separate browser origin, so its API calls
+# need an explicit CORS entry. Set PAGES_SITE_URL to "" to disable it.
+PAGES_SITE_URL = os.environ.get(
+    "PAGES_SITE_URL", "https://write2mustaf-cpu.github.io"
+).rstrip("/")
+EXTRA_CORS_ORIGINS = tuple(
+    origin.strip().rstrip("/")
+    for origin in os.environ.get("EXTRA_CORS_ORIGINS", "").split(",")
+    if origin.strip()
+)
+
 # Telegram Mini App. The bot sets the official menu button to this URL; the
 # server verifies WebApp initData before trusting the Telegram identity.
 TELEGRAM_INITDATA_MAX_AGE = int(os.environ.get("TELEGRAM_INITDATA_MAX_AGE", "86400"))
