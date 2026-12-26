@@ -249,10 +249,13 @@ class Prefs(
         key: String,
         value: String?,
     ) {
-        val encrypted = value?.let { Crypto.encrypt(it) }
-        sp.edit {
-            if (encrypted == null) remove(key) else putString(key, PREFIX + encrypted)
+        if (value == null) {
+            sp.edit { remove(key) }
+            return
         }
+        // A locked or invalidated keystore must not erase an account as a side effect of a failed write.
+        val encrypted = Crypto.encrypt(value) ?: return
+        sp.edit { putString(key, PREFIX + encrypted) }
     }
 
     private companion object {

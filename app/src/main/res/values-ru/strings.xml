@@ -226,7 +226,7 @@
     <string name="backup_export">Создать копию</string>
     <string name="backup_import">Восстановить копию</string>
     <string name="backup_warning">В файле ваши адреса и пароли, зашифрованные выбранной вами фразой. Сохраните её — без неё файл не открыть.</string>
-    <string name="backup_passphrase">Парольная фраза (не меньше 6 символов)</string>
+    <string name="backup_passphrase">Парольная фраза (не меньше 8 символов)</string>
     <string name="backup_exported">Сохранено адресов: %1$d</string>
     <string name="backup_imported">Восстановлено адресов: %1$d</string>
     <string name="backup_failed">Не удалось восстановить: неверный файл или фраза</string>
@@ -268,4 +268,5 @@
     <string name="security_blocked_message">Эта копия была изменена, подписана заново или не является официальной сборкой. В целях безопасности работа невозможна. Установите официальную версию из Google Play, Appteka или со страницы релизов.</string>
     <string name="security_blocked_close">Закрыть</string>
     <string name="error_message_gone">Этого письма больше нет на сервере — возможно, оно удалено или устарело</string>
+    <string name="mail_private">Новое письмо — откройте приложение</string>
 </resources>

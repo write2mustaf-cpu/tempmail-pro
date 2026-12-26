@@ -1,15 +1,11 @@
 package com.bhnsoftech.tempmailpro
 
-import android.content.ClipData
-import android.content.ClipDescription
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.PersistableBundle
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
@@ -167,9 +163,7 @@ class MessageAdapter(
         }
 
         private fun copy(code: String) {
-            val clip = ClipData.newPlainText("code", code)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) markSensitive(clip)
-            (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(clip)
+            ClipboardGuard.copy(context, "code", code)
             val feedback =
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     HapticFeedbackConstants.CONFIRM
@@ -187,12 +181,6 @@ class MessageAdapter(
             handler.removeCallbacks(resetFeedback)
             resetFeedback.run()
         }
-    }
-
-    /** Keeps a one-time code out of the clipboard preview on Android 13 and later. */
-    @androidx.annotation.RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun markSensitive(clip: ClipData) {
-        clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
     }
 
     private companion object {

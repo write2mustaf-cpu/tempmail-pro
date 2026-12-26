@@ -2,6 +2,7 @@ package com.bhnsoftech.tempmailpro
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -80,7 +81,24 @@ object MailNotifications {
                 .setAutoCancel(true)
                 .setCategory(NotificationCompat.CATEGORY_EMAIL)
                 .setOnlyAlertOnce(false)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(privateVersion(context, open))
                 .build()
         runCatching { NotificationManagerCompat.from(context).notify(account.address.hashCode(), notification) }
     }
+
+    /** Lock-screen and wearable copies cannot show the sender or subject. */
+    private fun privateVersion(
+        context: Context,
+        open: PendingIntent,
+    ): Notification =
+        NotificationCompat
+            .Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.app_name))
+            .setContentText(context.getString(R.string.mail_private))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_EMAIL)
+            .build()
 }

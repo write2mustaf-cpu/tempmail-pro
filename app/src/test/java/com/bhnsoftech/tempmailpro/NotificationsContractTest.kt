@@ -75,6 +75,8 @@ class NotificationsContractTest {
         assertTrue(notifications.contains("R.drawable.ic_notification"))
         assertTrue(notifications.contains("const val EXTRA_SWITCH_TO"))
         assertTrue(notifications.contains("Intent.FLAG_IMMUTABLE"))
+        assertTrue("lock-screen copy hides the sender and subject", notifications.contains("VISIBILITY_PRIVATE"))
+        assertTrue(notifications.contains("R.string.mail_private"))
 
         val main = text("MainActivity.kt")
         assertTrue("a tap switches to the address first", main.contains("applySwitchTo(intent)"))

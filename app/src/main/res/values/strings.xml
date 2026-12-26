@@ -220,7 +220,7 @@
     <string name="backup_export">Export a backup</string>
     <string name="backup_import">Restore a backup</string>
     <string name="backup_warning">The file holds your addresses and passwords, encrypted with a passphrase you choose. Keep it — without the passphrase the file cannot be opened.</string>
-    <string name="backup_passphrase">Backup passphrase (at least 6 characters)</string>
+    <string name="backup_passphrase">Backup passphrase (at least 8 characters)</string>
     <string name="backup_exported">Exported addresses: %1$d</string>
     <string name="backup_imported">Restored addresses: %1$d</string>
     <string name="backup_failed">Could not restore: wrong file or passphrase</string>
@@ -262,4 +262,5 @@
     <string name="security_blocked_message">This copy was modified, re-signed, or is not an official build. For your safety it cannot continue. Install the official version from Google Play, Appteka, or the project release page.</string>
     <string name="security_blocked_close">Close</string>
     <string name="error_message_gone">This message is no longer on the server — it may have been deleted or expired</string>
+    <string name="mail_private">New mail — unlock to view</string>
 </resources>

@@ -9,6 +9,7 @@ import java.net.URL
  */
 internal object UpdateApi {
     private const val TIMEOUT_MS = 12_000
+    private const val MAX_RELEASE_BYTES = 512 * 1024
 
     val LATEST_RELEASE = "https://api.github.com/repos/${BuildConfig.UPDATE_OWNER}/${BuildConfig.UPDATE_REPO}/releases/latest"
     val RELEASES_PAGE = "https://github.com/${BuildConfig.UPDATE_OWNER}/${BuildConfig.UPDATE_REPO}/releases"
@@ -32,7 +33,7 @@ internal object UpdateApi {
             return when (val status = connection.responseCode) {
                 304 -> Answer(null, connection.getHeaderField("ETag") ?: etag)
                 in 200..299 -> {
-                    val text = connection.inputStream.bufferedReader().use { it.readText() }
+                    val text = BoundedStream.readUtf8(connection.inputStream, MAX_RELEASE_BYTES)
                     Answer(ReleaseJson.parse(text), connection.getHeaderField("ETag"))
                 }
                 else -> throw ApiException(status, "release feed")

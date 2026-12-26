@@ -194,7 +194,7 @@
     <string name="backup_export">导出备份</string>
     <string name="backup_import">恢复备份</string>
     <string name="backup_warning">该文件保存您的地址和密码，并使用您选择的密码进行加密。保留它——没有密码，文件将无法打开。</string>
-    <string name="backup_passphrase">备份密码（至少 6 个字符）</string>
+    <string name="backup_passphrase">备份密码（至少 8 个字符）</string>
     <string name="backup_exported">导出地址：%1$d</string>
     <string name="backup_imported">恢复的地址：%1$d</string>
     <string name="backup_failed">无法恢复：文件或密码错误</string>
@@ -258,4 +258,5 @@
     <string name="provider_down">停止</string>
     <string name="provider_unknown_state">未检查</string>
     <string name="error_message_gone">此消息不再在服务器上 - 它可能已被删除或过期</string>
+    <string name="mail_private">新邮件 — 打开应用查看</string>
 </resources>

@@ -1,7 +1,9 @@
 package com.bhnsoftech.tempmailpro
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RemoteConfigTest {
@@ -33,6 +35,13 @@ class RemoteConfigTest {
             )
         assertEquals("https://mail.example.com/api/v1/mail", config?.appApiBase)
         assertNull(config?.fallbackAppApiBase)
+    }
+
+    @Test
+    fun aLiveBuildHostIsNotRedirectedByTheConfigFeed() {
+        assertFalse(RemoteConfig.shouldSwitch("https://old.example.com/api/v1/mail", "https://evil.example.com/api/v1/mail", true))
+        assertTrue(RemoteConfig.shouldSwitch("https://old.example.com/api/v1/mail", "https://new.example.com/api/v1/mail", false))
+        assertTrue(RemoteConfig.shouldSwitch("https://same.example.com/api/v1/mail", "https://same.example.com/api/v1/mail", true))
     }
 
     @Test

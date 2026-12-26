@@ -85,7 +85,12 @@ class MailWatchService : Service() {
 
     private fun startInForeground(): Boolean =
         runCatching {
-            val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+            val type =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                } else {
+                    0
+                }
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), type)
             true
         }.getOrDefault(false)

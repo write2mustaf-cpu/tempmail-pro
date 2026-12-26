@@ -1,9 +1,6 @@
 package com.bhnsoftech.tempmailpro
 
 import android.Manifest
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -515,7 +512,7 @@ class MainActivity : AppCompatActivity() {
         Thread {
             val payload =
                 runCatching {
-                    val text = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                    val text = contentResolver.openInputStream(uri)?.use { BoundedStream.readUtf8(it, Backup.MAX_FILE_BYTES) }
                     Backup.open(text.orEmpty(), passphrase)
                 }.getOrNull()
             runOnUiThread {
@@ -1057,8 +1054,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun copyAddress() {
         val address = prefs.address ?: return
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("email", address))
+        ClipboardGuard.copy(this, "email", address)
         snackbar(getString(R.string.copied))
     }
 

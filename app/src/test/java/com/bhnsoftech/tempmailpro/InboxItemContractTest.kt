@@ -83,7 +83,11 @@ class InboxItemContractTest {
     fun copyMarksTheClipAsSensitiveOnAndroid13() {
         val source = File("src/main/java/com/bhnsoftech/tempmailpro/MessageAdapter.kt").readText()
 
-        assertTrue(source.contains("EXTRA_IS_SENSITIVE"))
-        assertTrue(source.contains("markSensitive"))
+        val guard = File("src/main/java/com/bhnsoftech/tempmailpro/ClipboardGuard.kt").readText()
+        assertTrue(guard.contains("EXTRA_IS_SENSITIVE"))
+        assertTrue(guard.contains("putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)"))
+        assertTrue("the clip expires", guard.contains("clearPrimaryClip"))
+        assertTrue(guard.contains("CLEAR_AFTER_MS"))
+        assertTrue(source.contains("ClipboardGuard.copy(context, \"code\", code)"))
     }
 }

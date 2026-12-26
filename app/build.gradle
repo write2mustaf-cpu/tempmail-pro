@@ -13,8 +13,8 @@ ktlint {
     }
 }
 
-def appVersionCode = (project.findProperty("appVersionCode") ?: "81").toString().toInteger()
-def appVersionName = project.findProperty("appVersionName") ?: "1.10.8"
+def appVersionCode = (project.findProperty("appVersionCode") ?: "82").toString().toInteger()
+def appVersionName = project.findProperty("appVersionName") ?: "1.10.9"
 def securityCertSha256 = project.findProperty("securityCertSha256") ?: "9eef790382f96126fda57c45eaee203d648d074e9b868124b5c592549197f975"
 def mailApiBase = project.findProperty("mailApiBase") ?: "https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/api/v1/mail"
 
@@ -42,11 +42,12 @@ android {
     signingConfigs {
         release {
             def keystore = file("../keystore/release.jks")
-            if (keystore.exists()) {
+            def pass = System.getenv("KS_PASS") ?: project.findProperty("ksPass")
+            if (keystore.exists() && pass != null) {
                 storeFile keystore
-                storePassword System.getenv("KS_PASS") ?: "tempmailpro"
+                storePassword pass
                 keyAlias System.getenv("KS_ALIAS") ?: "tempmail"
-                keyPassword System.getenv("KS_PASS") ?: "tempmailpro"
+                keyPassword pass
             }
         }
     }

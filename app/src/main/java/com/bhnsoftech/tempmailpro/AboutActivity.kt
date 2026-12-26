@@ -1,8 +1,5 @@
 package com.bhnsoftech.tempmailpro
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -72,8 +69,7 @@ class AboutActivity : AppCompatActivity() {
     }
 
     private fun copyToClipboard(value: String) {
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("value", value))
+        ClipboardGuard.copy(this, "value", value)
         Toast.makeText(this, R.string.shamcash_copied, Toast.LENGTH_SHORT).show()
     }
 

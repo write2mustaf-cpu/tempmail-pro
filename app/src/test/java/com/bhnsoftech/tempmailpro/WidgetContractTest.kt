@@ -80,7 +80,7 @@ class WidgetContractTest {
         val widget = File(source, "MailWidget.kt").readText()
         assertTrue(widget.contains("Intent(context, WidgetCopyActivity::class.java)"))
         val copy = File(source, "WidgetCopyActivity.kt").readText()
-        assertTrue(copy.contains("setPrimaryClip"))
+        assertTrue(copy.contains("ClipboardGuard.copy"))
         assertTrue(copy.contains("R.string.widget_copied"))
         assertTrue("the hop must not linger in recents", copy.contains("finish()"))
 

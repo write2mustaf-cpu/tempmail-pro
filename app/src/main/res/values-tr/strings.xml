@@ -197,7 +197,7 @@
     <string name="backup_export">Bir yedeği dışa aktar</string>
     <string name="backup_import">Bir yedeği geri yükleme</string>
     <string name="backup_warning">Dosya, seçtiğiniz bir parolayla şifrelenmiş olarak adreslerinizi ve parolalarınızı içerir. Saklayın; parola olmadan dosya açılamaz.</string>
-    <string name="backup_passphrase">Yedekleme parolası (en az 6 karakter)</string>
+    <string name="backup_passphrase">Yedekleme parolası (en az 8 karakter)</string>
     <string name="backup_exported">Dışa aktarılan adresler: %1$d</string>
     <string name="backup_imported">Geri yüklenen adresler: %1$d</string>
     <string name="backup_failed">Geri yüklenemedi: yanlış dosya veya parola</string>
@@ -261,4 +261,5 @@
     <string name="provider_down">Kapalı</string>
     <string name="provider_unknown_state">Kontrol edilmedi</string>
     <string name="error_message_gone">Bu mesaj artık sunucuda değil; silinmiş veya süresi dolmuş olabilir</string>
+    <string name="mail_private">Yeni posta — görüntülemek için açın</string>
 </resources>

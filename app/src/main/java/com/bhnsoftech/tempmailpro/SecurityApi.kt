@@ -10,6 +10,7 @@ internal object SecurityApi {
     @Volatile
     private var base = BuildConfig.MAIL_API_BASE.removeSuffix("/mail") + "/security"
     private const val TIMEOUT_MS = 8_000
+    private const val MAX_RESPONSE_BYTES = 64 * 1024
 
     internal fun setBase(mailBase: String) {
         base = mailBase.removeSuffix("/mail") + "/security"
@@ -64,7 +65,7 @@ internal object SecurityApi {
             try {
                 val status = connection.responseCode
                 val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-                Answer(status, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
+                Answer(status, stream?.let { BoundedStream.readUtf8(it, MAX_RESPONSE_BYTES) }.orEmpty())
             } finally {
                 connection.disconnect()
             }

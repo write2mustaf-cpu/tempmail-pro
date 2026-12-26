@@ -197,7 +197,7 @@
     <string name="backup_export">Exportieren Sie ein Backup</string>
     <string name="backup_import">Stellen Sie ein Backup wieder her</string>
     <string name="backup_warning">Die Datei enthält Ihre Adressen und Passwörter, verschlüsselt mit einer von Ihnen gewählten Passphrase. Behalten Sie es – ohne die Passphrase kann die Datei nicht geöffnet werden.</string>
-    <string name="backup_passphrase">Backup-Passphrase (mindestens 6 Zeichen)</string>
+    <string name="backup_passphrase">Backup-Passphrase (mindestens 8 Zeichen)</string>
     <string name="backup_exported">Exportierte Adressen: %1$d</string>
     <string name="backup_imported">Wiederhergestellte Adressen: %1$d</string>
     <string name="backup_failed">Wiederherstellung nicht möglich: falsche Datei oder Passphrase</string>
@@ -261,4 +261,5 @@
     <string name="provider_down">Ausgefallen</string>
     <string name="provider_unknown_state">Nicht geprüft</string>
     <string name="error_message_gone">Diese Nachricht befindet sich nicht mehr auf dem Server – sie wurde möglicherweise gelöscht oder ist abgelaufen</string>
+    <string name="mail_private">Neue E-Mail — zum Lesen öffnen</string>
 </resources>

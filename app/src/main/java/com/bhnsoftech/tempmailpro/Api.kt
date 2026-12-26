@@ -85,6 +85,8 @@ object Api {
     private const val MAX_RESPONSE_CHARS = 4_000_000
     private const val MAX_BODY_CHARS = 1_000_000
 
+    internal fun currentBase(): String = base
+
     internal fun setBase(value: String) {
         base = value
     }
@@ -120,19 +122,22 @@ object Api {
     private fun read(connection: HttpURLConnection): String {
         val status = connection.responseCode
         val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-        val text = stream?.bufferedReader()?.use { reader ->
-            val builder = StringBuilder()
-            val buffer = CharArray(8 * 1024)
-            var total = 0
-            while (true) {
-                val count = reader.read(buffer)
-                if (count < 0) break
-                total += count
-                if (total > MAX_RESPONSE_CHARS) throw IOException("mail response is too large")
-                builder.append(buffer, 0, count)
-            }
-            builder.toString()
-        } ?: ""
+        val text =
+            stream
+                ?.bufferedReader()
+                ?.use { reader ->
+                    val builder = StringBuilder()
+                    val buffer = CharArray(8 * 1024)
+                    var total = 0
+                    while (true) {
+                        val count = reader.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > MAX_RESPONSE_CHARS) throw IOException("mail response is too large")
+                        builder.append(buffer, 0, count)
+                    }
+                    builder.toString()
+                } ?: ""
         if (status !in 200..299) {
             throw ApiException(status, text.take(500), retryAfter(connection.getHeaderField("Retry-After")))
         }
@@ -386,7 +391,7 @@ object Api {
         request("DELETE", "/accounts/$id", token, null, "application/json")
     }
 
-    /** True when both URLs point at the same host, i.e. the bearer token may be reused. */
+    /** Host-only comparison kept for diagnostics; bearer-token reuse must use [sameOrigin]. */
     fun sameHost(
         first: String,
         second: String,
@@ -394,6 +399,22 @@ object Api {
         runCatching {
             URL(first).host.equals(URL(second).host, ignoreCase = true)
         }.getOrDefault(false)
+
+    /** A bearer token is scoped to an HTTPS scheme, host and port, not just a host name. */
+    fun sameOrigin(
+        first: String,
+        second: String,
+    ): Boolean =
+        runCatching {
+            val a = URL(first)
+            val b = URL(second)
+            a.protocol.equals("https", ignoreCase = true) &&
+                b.protocol.equals("https", ignoreCase = true) &&
+                a.host.equals(b.host, ignoreCase = true) &&
+                effectivePort(a) == effectivePort(b)
+        }.getOrDefault(false)
+
+    private fun effectivePort(url: URL): Int = if (url.port == -1) 443 else url.port
 
     /**
      * Resolves a redirect target, refusing cleartext downgrades so the bearer token
@@ -434,7 +455,8 @@ object Api {
         var target = url
         var redirects = 0
         while (true) {
-            val hostToken = if (sameHost(target, base)) token else null
+            if (!target.startsWith("https://")) throw ApiException(400, "insecure download")
+            val hostToken = if (sameOrigin(target, base)) token else null
             val connection = open("GET", target, hostToken, null, "application/json")
             connection.setRequestProperty("Accept", "*/*")
             try {

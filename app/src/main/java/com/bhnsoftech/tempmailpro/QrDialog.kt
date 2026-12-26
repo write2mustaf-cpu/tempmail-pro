@@ -1,8 +1,6 @@
 package com.bhnsoftech.tempmailpro
 
 import android.app.Dialog
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -113,8 +111,7 @@ object QrDialog {
         copyButton.setOnClickListener {
             val copied =
                 runCatching {
-                    val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("email", address))
+                    ClipboardGuard.copy(activity, "email", address)
                 }.isSuccess
             snack(view, activity.getString(if (copied) R.string.copied else R.string.qr_copy_failed))
             if (copied) confirmCopy(copyButton)

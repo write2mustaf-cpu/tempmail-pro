@@ -13,6 +13,7 @@ import kotlin.concurrent.thread
  */
 object RemoteConfig {
     private const val CONFIG_URL = "https://write2mustaf-cpu.github.io/tempmail-pro/config.json"
+    private const val MAX_CONFIG_BYTES = 64 * 1024
     private const val PREFS = "remote-config"
     private const val KEY_BASE = "appApiBase"
     private const val KEY_FALLBACK = "fallbackAppApiBase"
@@ -31,12 +32,18 @@ object RemoteConfig {
         thread(isDaemon = true, name = "remote-config") {
             try {
                 val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                val current = Api.currentBase()
                 val cached = validBase(prefs.getString(KEY_BASE, null))
-                if (cached != null && healthy(cached)) {
+                if (cached != null && maySwitch(current, cached) && healthy(cached)) {
                     apply(cached, prefs.getString(KEY_FALLBACK, null))
                 }
                 val text = fetch() ?: return@thread
                 val config = parse(text) ?: return@thread
+                // Never let a stale or poisoned repository config pull a live install onto another host.
+                if (!maySwitch(Api.currentBase(), config.appApiBase)) {
+                    message = config.message
+                    return@thread
+                }
                 // An old Pages copy can outlive a backend move; never switch to an address that does not answer.
                 if (!healthy(config.appApiBase)) return@thread
                 prefs.edit {
@@ -50,6 +57,18 @@ object RemoteConfig {
             }
         }
     }
+
+    private fun maySwitch(
+        current: String,
+        next: String,
+    ): Boolean = shouldSwitch(current, next, healthy(current))
+
+    /** A live build-time host is authoritative; the feed only rescues an install whose host is gone. */
+    internal fun shouldSwitch(
+        current: String,
+        next: String,
+        currentHealthy: Boolean,
+    ): Boolean = current == next || !currentHealthy
 
     private fun healthy(base: String): Boolean =
         runCatching {
@@ -103,7 +122,7 @@ object RemoteConfig {
             connection.setRequestProperty("User-Agent", "TempMailPro/" + BuildConfig.VERSION_NAME + " (Android)")
             try {
                 if (connection.responseCode != 200) return null
-                connection.inputStream.bufferedReader().use { it.readText() }
+                BoundedStream.readUtf8(connection.inputStream, MAX_CONFIG_BYTES)
             } finally {
                 connection.disconnect()
             }

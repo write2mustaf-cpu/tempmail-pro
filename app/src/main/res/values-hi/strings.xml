@@ -197,7 +197,7 @@
     <string name="backup_export">बैकअप निर्यात करें</string>
     <string name="backup_import">बैकअप पुनर्स्थापित करें</string>
     <string name="backup_warning">फ़ाइल में आपके पते और पासवर्ड होते हैं, जो आपके द्वारा चुने गए पासफ़्रेज़ के साथ एन्क्रिप्टेड होते हैं। इसे रखें - पासफ़्रेज़ के बिना फ़ाइल नहीं खोली जा सकती।</string>
-    <string name="backup_passphrase">बैकअप पासफ़्रेज़ (कम से कम 6 अक्षर)</string>
+    <string name="backup_passphrase">बैकअप पासफ़्रेज़ (कम से कम 8 अक्षर)</string>
     <string name="backup_exported">निर्यातित पते: %1$d</string>
     <string name="backup_imported">पुनर्स्थापित पते: %1$d</string>
     <string name="backup_failed">पुनर्स्थापित नहीं किया जा सका: गलत फ़ाइल या पासफ़्रेज़</string>
@@ -261,4 +261,5 @@
     <string name="provider_down">बंद</string>
     <string name="provider_unknown_state">जाँच नहीं हुई</string>
     <string name="error_message_gone">यह संदेश अब सर्वर पर नहीं है - हो सकता है कि इसे हटा दिया गया हो या इसकी समय सीमा समाप्त हो गई हो</string>
+    <string name="mail_private">नया मेल — देखने के लिए ऐप खोलें</string>
 </resources>

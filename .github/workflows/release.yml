@@ -51,8 +51,8 @@ jobs:
         run: |
           set -euo pipefail
           alias="${KS_ALIAS:-tempmail}"
-          pass="${KS_PASS:-tempmailpro}"
-          fingerprint=$(keytool -list -v -keystore keystore/release.jks -alias "$alias" -storepass "$pass" \
+          : "${KS_PASS:?KS_PASS secret is required}"
+          fingerprint=$(keytool -list -v -keystore keystore/release.jks -alias "$alias" -storepass "$KS_PASS" \
             | awk '/SHA256:/{print $2; exit}')
           case "$fingerprint" in
             [0-9a-fA-F][0-9a-fA-F]:*) fingerprint=$(printf '%s' "$fingerprint" | tr -d ':' | tr 'A-F' 'a-f') ;;

@@ -1,7 +1,5 @@
 package com.bhnsoftech.tempmailpro
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -357,8 +355,7 @@ class MessageActivity : AppCompatActivity() {
 
     private fun copyCode() {
         if (codeToCopy.isEmpty()) return
-        val clipboard = getSystemService(ClipboardManager::class.java)
-        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.copy_code), codeToCopy))
+        ClipboardGuard.copy(this, getString(R.string.copy_code), codeToCopy)
         copyCodeButton.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         copyCodeButton.text = getString(R.string.copy_code_done)
         main.removeCallbacks(restoreCopyLabel)
@@ -367,8 +364,7 @@ class MessageActivity : AppCompatActivity() {
     }
 
     private fun copyText() {
-        val clipboard = getSystemService(ClipboardManager::class.java)
-        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.copy_text), currentText()))
+        ClipboardGuard.copy(this, getString(R.string.copy_text), currentText())
         snackbar(getString(R.string.text_copied))
     }
 

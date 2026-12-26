@@ -17,8 +17,10 @@ import javax.crypto.spec.SecretKeySpec
  */
 object Backup {
     const val VERSION = 1
-    const val MIN_PASSPHRASE = 6
-    const val ITERATIONS = 120_000
+    const val MIN_PASSPHRASE = 8
+    const val MAX_FILE_BYTES = 2 * 1024 * 1024
+    const val ITERATIONS = 210_000
+    private const val MAX_ITERATIONS = 2_000_000
     private const val KEY_BITS = 256
     private const val GCM_TAG_BITS = 128
     private const val SALT_BYTES = 16
@@ -109,8 +111,11 @@ object Backup {
         val salt = decoder.decode(json.getString("salt"))
         val iv = decoder.decode(json.getString("iv"))
         // The cost comes from the file, never from this build: raising the default has to stay compatible with
-        // every backup already written.
+        // every backup already written, while a hostile file cannot demand unbounded PBKDF2 work.
         val iterations = json.optInt("iterations", ITERATIONS)
+        require(salt.size in 8..64) { "bad salt" }
+        require(iv.size == IV_BYTES) { "bad iv" }
+        require(iterations in 1..MAX_ITERATIONS) { "bad cost" }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, key(passphrase, salt, iterations), GCMParameterSpec(GCM_TAG_BITS, iv))
         val plain = cipher.doFinal(decoder.decode(json.getString("data")))

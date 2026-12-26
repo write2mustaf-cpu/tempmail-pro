@@ -15,6 +15,14 @@ class RedirectTest {
     }
 
     @Test
+    fun `token reuse requires the same https origin and port`() {
+        assertTrue(Api.sameOrigin("https://api.mail.tm/me", "https://api.mail.tm"))
+        assertFalse(Api.sameOrigin("https://api.mail.tm:8443/me", "https://api.mail.tm"))
+        assertFalse(Api.sameOrigin("http://api.mail.tm/me", "https://api.mail.tm"))
+        assertFalse(Api.sameOrigin("https://cdn.api.mail.tm/me", "https://api.mail.tm"))
+    }
+
+    @Test
     fun `absolute and relative redirects resolve to https urls`() {
         assertEquals(
             "https://cdn.example.com/attachments/1",

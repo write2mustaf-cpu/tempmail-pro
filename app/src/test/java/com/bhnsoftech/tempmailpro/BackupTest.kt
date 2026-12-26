@@ -3,6 +3,7 @@ package com.bhnsoftech.tempmailpro
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -110,8 +111,17 @@ class BackupTest {
     }
 
     @Test
-    fun thePassphraseFloorIsSixCharacters() {
-        assertEquals(6, Backup.MIN_PASSPHRASE)
-        assertTrue(Backup.ITERATIONS >= 100_000)
+    fun thePassphraseFloorIsEightCharacters() {
+        assertEquals(8, Backup.MIN_PASSPHRASE)
+        assertTrue(Backup.ITERATIONS >= 200_000)
+    }
+
+    @Test
+    fun aHostileCostIsRejectedBeforeRunningTheKdf() {
+        val sealed = Backup.seal(payload(listOf(account("a@x.com"))), "passphrase".toCharArray())
+        val hostile = JSONObject(sealed).put("iterations", 50_000_000)
+        assertThrows(IllegalArgumentException::class.java) {
+            Backup.open(hostile.toString(), "passphrase".toCharArray())
+        }
     }
 }

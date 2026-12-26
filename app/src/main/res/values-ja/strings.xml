@@ -194,7 +194,7 @@
     <string name="backup_export">バックアップをエクスポートする</string>
     <string name="backup_import">バックアップを復元する</string>
     <string name="backup_warning">このファイルには、選択したパスフレーズで暗号化されたアドレスとパスワードが保存されます。パスフレーズを保持しないとファイルを開くことができません。</string>
-    <string name="backup_passphrase">バックアップ パスフレーズ (6 文字以上)</string>
+    <string name="backup_passphrase">バックアップ パスフレーズ (8 文字以上)</string>
     <string name="backup_exported">エクスポートされたアドレス: %1$d</string>
     <string name="backup_imported">復元されたアドレス: %1$d</string>
     <string name="backup_failed">復元できませんでした: ファイルまたはパスフレーズが間違っています</string>
@@ -258,4 +258,5 @@
     <string name="provider_down">停止</string>
     <string name="provider_unknown_state">未確認</string>
     <string name="error_message_gone">このメッセージはサーバー上にもうありません - 削除されたか期限切れになった可能性があります</string>
+    <string name="mail_private">新着メール — アプリで表示</string>
 </resources>
