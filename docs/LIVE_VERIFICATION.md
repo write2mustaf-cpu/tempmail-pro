@@ -41,7 +41,7 @@
 ويحفظ الرمز الجديد. اختبار حي: رمزان مختلفان لعنوان `tempm.email`، و`GET /messages`
 بالرمز الثاني أعاد `200`. الاختبارات: `188 passed, 5 subtests passed`.
 
-## 2. عطل رابط API المتكرر
+## 3. عطل رابط API المتكرر
 
 اكتُشف أن `platform/web/config.json` و`platform/web/build.json` ومتغيّر GitHub
 `TEMPMAIL_API_BASE` كانوا يشيرون إلى:
@@ -60,7 +60,7 @@ https://work-1-alyekkzcjnoarydy.prod-runtime.all-hands.dev/api/v1
 هذا يفسّر تكرار `404` بعد نقل بيئة العمل. الحل الدائم هو نشر الخادم على مضيف ثابت
 وتحديث `TEMPMAIL_API_BASE` و`config.json` مرة واحدة، وليس تثبيت مضيف جلسة مؤقت.
 
-## 2. الأخطاء التي أُصلحت
+## 4. الأخطاء التي أُصلحت
 
 | العطل | السبب | الإصلاح | الدليل |
 |---|---|---|---|
@@ -70,7 +70,7 @@ https://work-1-alyekkzcjnoarydy.prod-runtime.all-hands.dev/api/v1
 | شاشة `HTTP 404` الخام | التطبيق كان يعرض رمز الحالة بدل رسالة المزوّد | رسالة عربية تحمل اسم المزوّد وزر إعادة المحاولة | تغييرات `MessageActivity` و`Failures` |
 | رفض التطبيق نفسه بعد التثبيت | بصمة شهادة قديمة `96d8…` داخل APK مقابل شهادة `9eef…` | بناء `1.10.7` وما بعده يقرأ البصمة من ملف المفاتيح | `apksigner` و`strings classes.dex` متطابقان |
 
-## 3. الاختبارات والبناء
+## 5. الاختبارات والبناء
 
 ```text
 Platform: 188 passed, 5 subtests passed
@@ -79,7 +79,7 @@ Lint:    No issues found
 Release: TempMailPro-1.10.9.apk — versionCode 82, versionName 1.10.9
 ```
 
-## 4. حدود التحقق
+## 6. حدود التحقق
 
 - لم يُختبر وصول إشعار فعلي والشاشة مطفأة: لا يوجد `adb` ولا محاكي Android ولا `/dev/kvm`
   في بيئة العمل.
