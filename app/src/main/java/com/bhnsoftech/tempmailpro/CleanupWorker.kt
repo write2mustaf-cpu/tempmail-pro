@@ -12,7 +12,9 @@ class CleanupWorker(
     context: Context,
     params: WorkerParameters,
 ) : Worker(context, params) {
-    override fun doWork(): Result {
+    override fun doWork(): Result = runCatching { cleanup() }.getOrDefault(Result.retry())
+
+    private fun cleanup(): Result {
         val context = applicationContext
         val prefs = Prefs(context)
         val hours = prefs.autoDeleteHours

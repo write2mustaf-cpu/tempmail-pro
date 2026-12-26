@@ -38,11 +38,16 @@ internal class UpdatePromptViewModel : ViewModel() {
         checking = true
         val app = context.applicationContext
         scope.launch {
-            val found = UpdateChecker(app, Prefs(app)).check(force)
-            checking = false
-            if (found != null) {
-                release = found
-                listener?.invoke()
+            try {
+                val found = UpdateChecker(app, Prefs(app)).check(force)
+                if (found != null) {
+                    release = found
+                    listener?.invoke()
+                }
+            } catch (e: Exception) {
+                // The release feed is optional; a failed check never interrupts the inbox.
+            } finally {
+                checking = false
             }
         }
     }

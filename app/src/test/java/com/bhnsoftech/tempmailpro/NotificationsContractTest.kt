@@ -49,7 +49,11 @@ class NotificationsContractTest {
         assertEquals("exactly one foreground service", 1, services.length)
         val service = services.item(0) as Element
         assertEquals("specialUse", service.getAttribute("android:foregroundServiceType"))
-        assertEquals("no file provider is needed either", 0, manifest().getElementsByTagName("provider").length)
+        assertEquals(
+            "the attachment/QR FileProvider is the only provider in our manifest",
+            1,
+            manifest().getElementsByTagName("provider").length,
+        )
     }
 
     @Test
@@ -84,7 +88,7 @@ class NotificationsContractTest {
         assertTrue(poll.contains("enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)"))
         assertTrue(poll.contains("NetworkType.CONNECTED"))
         assertTrue("turning alerts off cancels the job", poll.contains("cancelUniqueWork(WORK)"))
-        assertTrue(poll.contains("if (!Prefs(context).notifyMail)"))
+        assertTrue(poll.contains("Prefs(context).notifyMail"))
     }
 
     @Test

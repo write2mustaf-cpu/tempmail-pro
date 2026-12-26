@@ -29,18 +29,40 @@ object RemoteConfig {
 
     fun refresh(context: Context) {
         thread(isDaemon = true, name = "remote-config") {
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            apply(prefs.getString(KEY_BASE, null), prefs.getString(KEY_FALLBACK, null))
-            val text = fetch() ?: return@thread
-            val config = parse(text) ?: return@thread
-            prefs.edit {
-                putString(KEY_BASE, config.appApiBase)
-                putString(KEY_FALLBACK, config.fallbackAppApiBase.orEmpty())
+            try {
+                val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                val cached = validBase(prefs.getString(KEY_BASE, null))
+                if (cached != null && healthy(cached)) {
+                    apply(cached, prefs.getString(KEY_FALLBACK, null))
+                }
+                val text = fetch() ?: return@thread
+                val config = parse(text) ?: return@thread
+                // An old Pages copy can outlive a backend move; never switch to an address that does not answer.
+                if (!healthy(config.appApiBase)) return@thread
+                prefs.edit {
+                    putString(KEY_BASE, config.appApiBase)
+                    putString(KEY_FALLBACK, config.fallbackAppApiBase.orEmpty())
+                }
+                apply(config.appApiBase, config.fallbackAppApiBase)
+                message = config.message
+            } catch (e: Exception) {
+                // The build-time API stays in place when the config cannot be read.
             }
-            apply(config.appApiBase, config.fallbackAppApiBase)
-            message = config.message
         }
     }
+
+    private fun healthy(base: String): Boolean =
+        runCatching {
+            val connection = URL("$base/health").openConnection() as HttpURLConnection
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 4_000
+            connection.readTimeout = 4_000
+            try {
+                connection.responseCode in 200..299
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrDefault(false)
 
     internal fun parse(text: String): Config? =
         runCatching {

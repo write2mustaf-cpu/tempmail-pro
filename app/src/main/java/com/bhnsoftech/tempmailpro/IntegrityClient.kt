@@ -65,26 +65,30 @@ internal object IntegrityClient {
         token: String,
     ) {
         thread(name = "integrity-verify") {
-            val verdict = SecurityApi.verifyIntegrity(nonce, token)
-            if (verdict == null) {
-                SecurityLog.record(context, "integrity_verify_unreachable", "low")
-                return@thread
+            try {
+                val verdict = SecurityApi.verifyIntegrity(nonce, token)
+                if (verdict == null) {
+                    SecurityLog.record(context, "integrity_verify_unreachable", "low")
+                    return@thread
+                }
+                val trusted = verdict.optBoolean("trusted", false)
+                SecurityLog.record(
+                    context,
+                    if (trusted) "integrity_ok" else "integrity_failed",
+                    if (trusted) "info" else "medium",
+                    JSONObject()
+                        .put("app", verdict.optString("appRecognitionVerdict"))
+                        .put("device", verdict.optString("deviceRecognitionVerdict"))
+                        .put("configured", verdict.optBoolean("configured", false)),
+                )
+                SecurityGuard.flush(context)
+            } catch (e: Exception) {
+                // Integrity is advisory; a failed report must not take the process down.
             }
-            val trusted = verdict.optBoolean("trusted", false)
-            SecurityLog.record(
-                context,
-                if (trusted) "integrity_ok" else "integrity_failed",
-                if (trusted) "info" else "medium",
-                JSONObject()
-                    .put("app", verdict.optString("appRecognitionVerdict"))
-                    .put("device", verdict.optString("deviceRecognitionVerdict"))
-                    .put("configured", verdict.optBoolean("configured", false)),
-            )
-            SecurityGuard.flush(context)
         }
     }
 
     private fun flushLater(context: Context) {
-        thread(name = "integrity-flush") { SecurityGuard.flush(context) }
+        thread(name = "integrity-flush") { runCatching { SecurityGuard.flush(context) } }
     }
 }

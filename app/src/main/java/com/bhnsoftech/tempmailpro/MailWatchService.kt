@@ -34,16 +34,17 @@ class MailWatchService : Service() {
     private val pollTask =
         object : Runnable {
             override fun run() {
-                if (!Prefs(this@MailWatchService).notifyMail) return
-                MailPoll.pollNow(this@MailWatchService)
+                val enabled = runCatching { Prefs(this@MailWatchService).notifyMail }.getOrDefault(false)
+                if (!enabled) return
+                runCatching { MailPoll.pollNow(this@MailWatchService) }
                 pollHandler.postDelayed(this, POLL_INTERVAL_MS)
             }
         }
 
     override fun onCreate() {
         super.onCreate()
-        createChannel()
-        startInForeground()
+        runCatching { createChannel() }
+        if (!startInForeground()) stopSelf()
     }
 
     override fun onStartCommand(
@@ -51,20 +52,23 @@ class MailWatchService : Service() {
         flags: Int,
         startId: Int,
     ): Int {
-        if (!Prefs(this).notifyMail) {
+        if (!runCatching { Prefs(this).notifyMail }.getOrDefault(false)) {
             stopSelf()
             return START_NOT_STICKY
         }
-        startInForeground()
-        watchConnectivity()
-        MailPoll.pollNow(this)
+        if (!startInForeground()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        runCatching { watchConnectivity() }
+        runCatching { MailPoll.pollNow(this) }
         pollHandler.removeCallbacks(pollTask)
         pollHandler.postDelayed(pollTask, POLL_INTERVAL_MS)
         return START_STICKY
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        MailPoll.pollNow(this)
+        runCatching { MailPoll.pollNow(this) }
         super.onTaskRemoved(rootIntent)
     }
 
@@ -79,10 +83,12 @@ class MailWatchService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun startInForeground() {
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), type)
-    }
+    private fun startInForeground(): Boolean =
+        runCatching {
+            val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), type)
+            true
+        }.getOrDefault(false)
 
     private fun watchConnectivity() {
         if (network != null) return
@@ -90,7 +96,7 @@ class MailWatchService : Service() {
         val callback =
             object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
-                    MailPoll.pollNow(this@MailWatchService)
+                    runCatching { MailPoll.pollNow(this@MailWatchService) }
                 }
             }
         runCatching { manager.registerDefaultNetworkCallback(callback) }

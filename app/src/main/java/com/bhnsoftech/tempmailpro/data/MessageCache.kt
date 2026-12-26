@@ -17,7 +17,7 @@ object MessageCache {
         messages: List<MailSummary>,
     ) {
         if (account.isBlank()) return
-        val dao = MailDatabase.get(context).messages()
+        val dao = runCatching { MailDatabase.get(context).messages() }.getOrNull() ?: return
         val now = System.currentTimeMillis()
         val rows =
             messages.map {
@@ -47,7 +47,7 @@ object MessageCache {
         account: String,
     ): List<MailSummary> {
         if (account.isBlank()) return emptyList()
-        val dao = MailDatabase.get(context).messages()
+        val dao = runCatching { MailDatabase.get(context).messages() }.getOrNull() ?: return emptyList()
         return runCatching { runBlocking { dao.forAccount(account) } }.getOrDefault(emptyList()).map { it.toSummary() }
     }
 

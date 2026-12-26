@@ -55,7 +55,7 @@ class CleanupContractTest {
     @Test
     fun theJobIsUniqueAndOnlyExistsWhileAWindowIsSet() {
         val cleanup = text("Cleanup.kt")
-        assertTrue(cleanup.contains("if (Prefs(context).autoDeleteHours <= AutoDelete.OFF)"))
+        assertTrue(cleanup.contains("Prefs(context).autoDeleteHours"))
         assertTrue(cleanup.contains("cancelUniqueWork(WORK)"))
         assertTrue(cleanup.contains("enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)"))
         assertTrue(cleanup.contains("NetworkType.CONNECTED"))

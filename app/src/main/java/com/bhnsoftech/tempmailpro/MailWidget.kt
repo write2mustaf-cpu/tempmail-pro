@@ -15,11 +15,14 @@ object MailWidget {
     const val ACTION_REFRESH = "com.bhnsoftech.tempmailpro.action.WIDGET_REFRESH"
 
     fun update(context: Context) {
-        val manager = AppWidgetManager.getInstance(context) ?: return
-        val ids = manager.getAppWidgetIds(ComponentName(context, MailWidgetProvider::class.java))
+        val manager = runCatching { AppWidgetManager.getInstance(context) }.getOrNull() ?: return
+        val ids =
+            runCatching {
+                manager.getAppWidgetIds(ComponentName(context, MailWidgetProvider::class.java))
+            }.getOrDefault(IntArray(0))
         if (ids.isEmpty()) return
-        val views = render(context)
-        ids.forEach { manager.updateAppWidget(it, views) }
+        val views = runCatching { render(context) }.getOrNull() ?: return
+        ids.forEach { id -> runCatching { manager.updateAppWidget(id, views) } }
     }
 
     fun render(context: Context): RemoteViews {

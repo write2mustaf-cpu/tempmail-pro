@@ -30,17 +30,19 @@ object SecurityGuard {
         val reason = signals.blockReason(BuildConfig.SECURITY_ENFORCE_SIGNATURE)
         if (reason != null) {
             blocked = true
-            SecurityLog.record(
-                context,
-                if (reason == "signature") "signature_mismatch" else "debugger_attached",
-                "critical",
-                JSONObject().put("reason", reason),
-            )
+            runCatching {
+                SecurityLog.record(
+                    context,
+                    if (reason == "signature") "signature_mismatch" else "debugger_attached",
+                    "critical",
+                    JSONObject().put("reason", reason),
+                )
+            }
             val intent =
                 Intent(context, SecurityBlockActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                     .putExtra(SecurityBlockActivity.EXTRA_REASON, reason)
-            context.startActivity(intent)
+            runCatching { context.startActivity(intent) }
             return false
         }
         return true
@@ -62,6 +64,8 @@ object SecurityGuard {
                 }
                 flush(context)
                 IntegrityClient.check(context)
+            } catch (e: Exception) {
+                // A security report must never be the reason the inbox process dies.
             } finally {
                 assessing.set(false)
             }

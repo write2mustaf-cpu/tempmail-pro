@@ -69,8 +69,21 @@ object Api {
     @Volatile
     private var fallback: String? = null
 
+    private val fallbackLock = Any()
+
+    /** Takes the fallback once. The old `fallback!!` could race with another request clearing it. */
+    private fun switchToFallback(): Boolean =
+        synchronized(fallbackLock) {
+            val next = fallback ?: return false
+            base = next
+            fallback = null
+            true
+        }
+
     private const val USER_AGENT = "TempMailPro/" + BuildConfig.VERSION_NAME + " (Android)"
     private const val MAX_DOWNLOAD_BYTES = 25L * 1024 * 1024
+    private const val MAX_RESPONSE_CHARS = 4_000_000
+    private const val MAX_BODY_CHARS = 1_000_000
 
     internal fun setBase(value: String) {
         base = value
@@ -107,7 +120,19 @@ object Api {
     private fun read(connection: HttpURLConnection): String {
         val status = connection.responseCode
         val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-        val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
+        val text = stream?.bufferedReader()?.use { reader ->
+            val builder = StringBuilder()
+            val buffer = CharArray(8 * 1024)
+            var total = 0
+            while (true) {
+                val count = reader.read(buffer)
+                if (count < 0) break
+                total += count
+                if (total > MAX_RESPONSE_CHARS) throw IOException("mail response is too large")
+                builder.append(buffer, 0, count)
+            }
+            builder.toString()
+        } ?: ""
         if (status !in 200..299) {
             throw ApiException(status, text.take(500), retryAfter(connection.getHeaderField("Retry-After")))
         }
@@ -132,9 +157,7 @@ object Api {
                 connection = open(method, pathOrUrl, token, body, contentType)
                 return read(connection)
             } catch (e: ApiException) {
-                if (!usingFallback && fallback != null && e.status in 502..504) {
-                    base = fallback!!
-                    fallback = null
+                if (!usingFallback && e.status in 502..504 && switchToFallback()) {
                     usingFallback = true
                     attempt = 0
                     continue
@@ -143,9 +166,7 @@ object Api {
                 Thread.sleep(RetryPolicy.delayMillis(attempt, e.retryAfterSeconds))
                 attempt++
             } catch (e: IOException) {
-                if (!usingFallback && fallback != null) {
-                    base = fallback!!
-                    fallback = null
+                if (!usingFallback && switchToFallback()) {
                     usingFallback = true
                     attempt = 0
                     continue
@@ -338,8 +359,8 @@ object Api {
             to = toAddress,
             subject = json.optString("subject"),
             createdAt = parseTime(json.optString("createdAt")),
-            html = htmlBuilder.toString(),
-            text = json.optString("text"),
+            html = htmlBuilder.toString().take(MAX_BODY_CHARS),
+            text = json.optString("text").take(MAX_BODY_CHARS),
             attachments = attachments,
         )
     }

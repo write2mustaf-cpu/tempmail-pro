@@ -775,11 +775,15 @@ class MainActivity : AppCompatActivity() {
         addressView.text = prefs.address
         val saved = prefs.address.orEmpty()
         io.execute {
-            val domains = runCatching { DomainStore.refresh(prefs) }.getOrElse { DomainStore.live(prefs) }
-            val savedDomain = saved.substringAfterLast('@', "").lowercase()
-            if (domains.isNotEmpty() && savedDomain !in domains) {
-                ui { createAccount(forceNew = true) }
-            } else {
+            try {
+                val domains = runCatching { DomainStore.refresh(prefs) }.getOrElse { DomainStore.live(prefs) }
+                val savedDomain = saved.substringAfterLast('@', "").lowercase()
+                if (domains.isNotEmpty() && savedDomain !in domains) {
+                    ui { createAccount(forceNew = true) }
+                } else {
+                    ui { loadMessages(silent = false) }
+                }
+            } catch (t: Throwable) {
                 ui { loadMessages(silent = false) }
             }
         }

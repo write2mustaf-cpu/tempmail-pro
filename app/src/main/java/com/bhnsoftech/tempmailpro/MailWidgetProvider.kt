@@ -11,7 +11,7 @@ class MailWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        MailWidget.update(context)
+        runCatching { MailWidget.update(context) }
         WidgetSync.enqueue(context)
     }
 

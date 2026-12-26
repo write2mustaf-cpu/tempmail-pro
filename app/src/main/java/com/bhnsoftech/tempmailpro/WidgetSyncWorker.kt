@@ -9,7 +9,9 @@ class WidgetSyncWorker(
     context: Context,
     params: WorkerParameters,
 ) : Worker(context, params) {
-    override fun doWork(): Result {
+    override fun doWork(): Result = runCatching { sync() }.getOrDefault(Result.retry())
+
+    private fun sync(): Result {
         val context = applicationContext
         val prefs = Prefs(context)
         var accounts = prefs.accounts

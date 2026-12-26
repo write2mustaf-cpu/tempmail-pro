@@ -16,10 +16,11 @@ object MailPoll {
     private const val NOW = "mail_poll_now"
 
     fun sync(context: Context) {
-        val manager = WorkManager.getInstance(context.applicationContext)
-        if (!Prefs(context).notifyMail) {
-            manager.cancelUniqueWork(WORK)
-            manager.cancelUniqueWork(NOW)
+        val manager = runCatching { WorkManager.getInstance(context.applicationContext) }.getOrNull() ?: return
+        val enabled = runCatching { Prefs(context).notifyMail }.getOrDefault(false)
+        if (!enabled) {
+            runCatching { manager.cancelUniqueWork(WORK) }
+            runCatching { manager.cancelUniqueWork(NOW) }
             MailWatchService.stop(context)
             return
         }
@@ -27,19 +28,21 @@ object MailPoll {
             PeriodicWorkRequestBuilder<MailPollWorker>(MailAlerts.INTERVAL_MINUTES, TimeUnit.MINUTES)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
-        manager.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
+        runCatching { manager.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request) }
         MailWatchService.start(context)
     }
 
     /** Runs one poll immediately, e.g. the moment connectivity returns. */
     fun pollNow(context: Context) {
-        if (!Prefs(context).notifyMail) return
+        if (!runCatching { Prefs(context).notifyMail }.getOrDefault(false)) return
         val request =
             OneTimeWorkRequestBuilder<MailPollWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
-        WorkManager
-            .getInstance(context.applicationContext)
-            .enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, request)
+        runCatching {
+            WorkManager
+                .getInstance(context.applicationContext)
+                .enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, request)
+        }
     }
 }

@@ -628,7 +628,13 @@ class MessageActivity : AppCompatActivity() {
     }
 
     private fun openFile(file: File) {
-        val uri: Uri = FileProvider.getUriForFile(this, "${BuildConfig.APPLICATION_ID}.fileprovider", file)
+        val uri: Uri =
+            runCatching {
+                FileProvider.getUriForFile(this, "${BuildConfig.APPLICATION_ID}.fileprovider", file)
+            }.getOrElse {
+                snackbar(getString(R.string.open_failed))
+                return
+            }
         val mime = contentResolver.getType(uri) ?: guessMimeType(file.name)
         val viewIntent =
             Intent(Intent.ACTION_VIEW)

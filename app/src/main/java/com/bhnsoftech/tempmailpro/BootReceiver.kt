@@ -12,8 +12,10 @@ class BootReceiver : BroadcastReceiver() {
     ) {
         val action = intent.action ?: return
         if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) return
-        if (!Prefs(context).notifyMail) return
-        MailPoll.sync(context)
-        MailPoll.pollNow(context)
+        runCatching {
+            if (!Prefs(context).notifyMail) return
+            MailPoll.sync(context)
+            MailPoll.pollNow(context)
+        }
     }
 }

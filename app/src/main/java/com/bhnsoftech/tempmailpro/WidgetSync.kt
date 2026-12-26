@@ -16,8 +16,10 @@ object WidgetSync {
             OneTimeWorkRequestBuilder<WidgetSyncWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
-        WorkManager
-            .getInstance(context.applicationContext)
-            .enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, request)
+        runCatching {
+            WorkManager
+                .getInstance(context.applicationContext)
+                .enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, request)
+        }
     }
 }

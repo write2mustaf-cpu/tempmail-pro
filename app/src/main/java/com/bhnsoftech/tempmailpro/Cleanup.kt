@@ -13,15 +13,16 @@ object Cleanup {
     private const val WORK = "auto_delete"
 
     fun sync(context: Context) {
-        val manager = WorkManager.getInstance(context.applicationContext)
-        if (Prefs(context).autoDeleteHours <= AutoDelete.OFF) {
-            manager.cancelUniqueWork(WORK)
+        val manager = runCatching { WorkManager.getInstance(context.applicationContext) }.getOrNull() ?: return
+        val enabled = runCatching { Prefs(context).autoDeleteHours > AutoDelete.OFF }.getOrDefault(false)
+        if (!enabled) {
+            runCatching { manager.cancelUniqueWork(WORK) }
             return
         }
         val request =
             PeriodicWorkRequestBuilder<CleanupWorker>(MailAlerts.INTERVAL_MINUTES, TimeUnit.MINUTES)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
-        manager.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
+        runCatching { manager.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request) }
     }
 }

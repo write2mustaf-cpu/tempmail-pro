@@ -13,7 +13,9 @@ class MailPollWorker(
     context: Context,
     params: WorkerParameters,
 ) : Worker(context, params) {
-    override fun doWork(): Result {
+    override fun doWork(): Result = runCatching { poll() }.getOrDefault(Result.retry())
+
+    private fun poll(): Result {
         val context = applicationContext
         val prefs = Prefs(context)
         if (!prefs.notifyMail || !MailNotifications.allowed(context)) return Result.success()
