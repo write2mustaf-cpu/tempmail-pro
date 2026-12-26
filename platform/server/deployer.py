@@ -881,7 +881,7 @@ def container_status() -> dict[str, Any]:
             running=healthy,
             status="running" if healthy else "unavailable",
             health="healthy" if healthy else "unhealthy",
-            detail="managed by Docker Compose",
+            detail="managed through the platform Docker socket",
         )
         try:
             api = DockerAPI()

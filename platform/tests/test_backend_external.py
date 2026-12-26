@@ -32,7 +32,7 @@ class ExternalBackendTest(unittest.TestCase):
             info = deployer.container_status()
         self.assertTrue(info["running"])
         self.assertEqual(info["health"], "healthy")
-        self.assertEqual(info["detail"], "managed by Docker Compose")
+        self.assertEqual(info["detail"], "managed through the platform Docker socket")
         probe.assert_called_once_with("http://backend:80/healthz")
 
     def test_external_backend_delegates_to_docker_api(self):
