@@ -1,6 +1,7 @@
 package com.bhnsoftech.tempmailpro
 
 import android.content.Context
+import androidx.core.content.edit
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -32,11 +33,10 @@ object RemoteConfig {
             apply(prefs.getString(KEY_BASE, null), prefs.getString(KEY_FALLBACK, null))
             val text = fetch() ?: return@thread
             val config = parse(text) ?: return@thread
-            prefs
-                .edit()
-                .putString(KEY_BASE, config.appApiBase)
-                .putString(KEY_FALLBACK, config.fallbackAppApiBase.orEmpty())
-                .apply()
+            prefs.edit {
+                putString(KEY_BASE, config.appApiBase)
+                putString(KEY_FALLBACK, config.fallbackAppApiBase.orEmpty())
+            }
             apply(config.appApiBase, config.fallbackAppApiBase)
             message = config.message
         }

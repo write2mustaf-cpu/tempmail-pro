@@ -32,10 +32,16 @@ internal object Failures {
         t: Throwable,
         provider: String,
     ): String {
-        val name = provider.takeIf { it.isNotBlank() } ?: context.getString(R.string.provider_unknown)
+        val raw = provider.trim()
+        val name = raw.ifBlank { context.getString(R.string.provider_unknown) }
         return when (kind(t)) {
             FailureKind.DEAD -> context.getString(R.string.error_provider_session, name)
-            FailureKind.GONE -> context.getString(R.string.error_provider_not_found, name)
+            FailureKind.GONE ->
+                if (raw.isBlank()) {
+                    context.getString(R.string.error_message_gone)
+                } else {
+                    context.getString(R.string.error_provider_not_found, name)
+                }
             FailureKind.THROTTLED -> context.getString(R.string.error_provider_busy, name, RateLimit.seconds(t))
             FailureKind.SERVER -> context.getString(R.string.error_server_unavailable, (t as ApiException).status)
             FailureKind.OFFLINE -> context.getString(R.string.error_provider_offline, name)

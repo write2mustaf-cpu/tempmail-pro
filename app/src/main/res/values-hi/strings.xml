@@ -66,7 +66,6 @@
     <string name="loading">लोड हो रहा है…</string>
     <string name="error_generic">कुछ गलत हो गया</string>
     <string name="error_too_large">यह अटैचमेंट 25 एमबी से बड़ा है</string>
-    <string name="error_message_gone">यह संदेश अब सर्वर पर नहीं है - हो सकता है कि इसे हटा दिया गया हो या इसकी समय सीमा समाप्त हो गई हो</string>
     <string name="error_network">कोई इंटरनेट कनेक्शन नहीं</string>
     <string name="retry">पुन: प्रयास करें</string>
     <string name="to_format">प्रति: %1$s</string>
@@ -261,5 +260,5 @@
     <string name="provider_slow">धीमा</string>
     <string name="provider_down">बंद</string>
     <string name="provider_unknown_state">जाँच नहीं हुई</string>
-    <string name="provider_domains_count">%1$d डोमेन</string>
+    <string name="error_message_gone">यह संदेश अब सर्वर पर नहीं है - हो सकता है कि इसे हटा दिया गया हो या इसकी समय सीमा समाप्त हो गई हो</string>
 </resources>

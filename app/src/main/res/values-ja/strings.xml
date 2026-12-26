@@ -66,7 +66,6 @@
     <string name="loading">読み込み中…</string>
     <string name="error_generic">何か問題が発生しました</string>
     <string name="error_too_large">この添付ファイルは 25 MB を超えています</string>
-    <string name="error_message_gone">このメッセージはサーバー上にもうありません - 削除されたか期限切れになった可能性があります</string>
     <string name="error_network">インターネット接続がありません</string>
     <string name="retry">リトライ</string>
     <string name="to_format">宛先: %1$s</string>
@@ -258,5 +257,5 @@
     <string name="provider_slow">遅い</string>
     <string name="provider_down">停止</string>
     <string name="provider_unknown_state">未確認</string>
-    <string name="provider_domains_count">%1$d ドメイン</string>
+    <string name="error_message_gone">このメッセージはサーバー上にもうありません - 削除されたか期限切れになった可能性があります</string>
 </resources>

@@ -66,7 +66,6 @@
     <string name="loading">Yükleniyor…</string>
     <string name="error_generic">Bir şeyler ters gitti</string>
     <string name="error_too_large">Bu ek 25 MB\'tan büyük</string>
-    <string name="error_message_gone">Bu mesaj artık sunucuda değil; silinmiş veya süresi dolmuş olabilir</string>
     <string name="error_network">İnternet bağlantısı yok</string>
     <string name="retry">Yeniden dene</string>
     <string name="to_format">Kime: %1$s</string>
@@ -261,5 +260,5 @@
     <string name="provider_slow">Yavaş</string>
     <string name="provider_down">Kapalı</string>
     <string name="provider_unknown_state">Kontrol edilmedi</string>
-    <string name="provider_domains_count">%1$d alan adı</string>
+    <string name="error_message_gone">Bu mesaj artık sunucuda değil; silinmiş veya süresi dolmuş olabilir</string>
 </resources>

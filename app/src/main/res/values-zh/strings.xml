@@ -66,7 +66,6 @@
     <string name="loading">加载中…</string>
     <string name="error_generic">出了点问题</string>
     <string name="error_too_large">此附件大于 25 MB</string>
-    <string name="error_message_gone">此消息不再在服务器上 - 它可能已被删除或过期</string>
     <string name="error_network">没有互联网连接</string>
     <string name="retry">重试</string>
     <string name="to_format">致：%1$s</string>
@@ -258,5 +257,5 @@
     <string name="provider_slow">慢</string>
     <string name="provider_down">停止</string>
     <string name="provider_unknown_state">未检查</string>
-    <string name="provider_domains_count">%1$d 个域名</string>
+    <string name="error_message_gone">此消息不再在服务器上 - 它可能已被删除或过期</string>
 </resources>

@@ -3,6 +3,9 @@ name: Platform image
 # Publishes the deployable image for the API + website + bot. It only runs when the
 # signed APK already exists, because the image downloads that exact release asset.
 on:
+  push:
+    tags:
+      - "v*"
   release:
     types: [published]
   workflow_dispatch:

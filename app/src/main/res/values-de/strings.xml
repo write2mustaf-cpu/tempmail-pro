@@ -66,7 +66,6 @@
     <string name="loading">Laden…</string>
     <string name="error_generic">Etwas ist schief gelaufen</string>
     <string name="error_too_large">Dieser Anhang ist größer als 25 MB</string>
-    <string name="error_message_gone">Diese Nachricht befindet sich nicht mehr auf dem Server – sie wurde möglicherweise gelöscht oder ist abgelaufen</string>
     <string name="error_network">Keine Internetverbindung</string>
     <string name="retry">Wiederholen</string>
     <string name="to_format">An: %1$s</string>
@@ -261,5 +260,5 @@
     <string name="provider_slow">Langsam</string>
     <string name="provider_down">Ausgefallen</string>
     <string name="provider_unknown_state">Nicht geprüft</string>
-    <string name="provider_domains_count">%1$d Domains</string>
+    <string name="error_message_gone">Diese Nachricht befindet sich nicht mehr auf dem Server – sie wurde möglicherweise gelöscht oder ist abgelaufen</string>
 </resources>

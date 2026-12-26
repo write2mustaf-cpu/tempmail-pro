@@ -85,10 +85,8 @@
     <string name="provider_slow">Slow</string>
     <string name="provider_down">Down</string>
     <string name="provider_unknown_state">Not checked</string>
-    <string name="provider_domains_count">%1$d domains</string>
     <string name="error_generic">Something went wrong</string>
     <string name="error_too_large">This attachment is larger than 25 MB</string>
-    <string name="error_message_gone">This message is no longer on the server — it may have been deleted or expired</string>
     <string name="error_network">No internet connection</string>
     <string name="retry">Retry</string>
     <string name="to_format">To: %1$s</string>
@@ -263,4 +261,5 @@
     <string name="security_blocked_title">App integrity check failed</string>
     <string name="security_blocked_message">This copy was modified, re-signed, or is not an official build. For your safety it cannot continue. Install the official version from Google Play, Appteka, or the project release page.</string>
     <string name="security_blocked_close">Close</string>
+    <string name="error_message_gone">This message is no longer on the server — it may have been deleted or expired</string>
 </resources>

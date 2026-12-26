@@ -23,6 +23,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import androidx.core.view.isVisible
 import com.bhnsoftech.tempmailpro.provider.Providers
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
@@ -246,7 +247,7 @@ class MessageActivity : AppCompatActivity() {
             leaveDeadAddress()
             return
         }
-        if (kind == FailureKind.SERVER && content.visibility == View.VISIBLE) {
+        if (kind == FailureKind.SERVER && content.isVisible) {
             snackbar(Failures.message(this, t, providerName()))
             scheduleServerRetry()
             return

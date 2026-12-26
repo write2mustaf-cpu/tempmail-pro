@@ -85,10 +85,8 @@
     <string name="provider_slow">بطيء</string>
     <string name="provider_down">متوقف</string>
     <string name="provider_unknown_state">لم يُفحص</string>
-    <string name="provider_domains_count">%1$d نطاقات</string>
     <string name="error_generic">حدث خطأ ما</string>
     <string name="error_too_large">المرفق أكبر من 25 ميجابايت</string>
-    <string name="error_message_gone">لم تعد هذه الرسالة موجودة على الخادم — ربما حُذفت أو انتهت مدتها</string>
     <string name="error_network">لا يوجد اتصال بالإنترنت</string>
     <string name="retry">إعادة المحاولة</string>
     <string name="to_format">إلى: %1$s</string>
@@ -275,4 +273,5 @@
     <string name="security_blocked_title">فشل التحقق من سلامة التطبيق</string>
     <string name="security_blocked_message">هذه النسخة عُدِّلت أو أُعيد توقيعها أو ليست نسخة رسمية. لحمايتك لا يمكنها المتابعة. ثبّت النسخة الرسمية من Google Play أو Appteka أو صفحة الإصدارات.</string>
     <string name="security_blocked_close">إغلاق</string>
+    <string name="error_message_gone">لم تعد هذه الرسالة موجودة على الخادم — ربما حُذفت أو انتهت مدتها</string>
 </resources>
