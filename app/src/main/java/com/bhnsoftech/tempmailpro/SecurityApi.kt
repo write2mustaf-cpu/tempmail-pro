@@ -7,8 +7,13 @@ import java.net.URL
 
 /** Small client for the platform's security endpoints; shares the API host with the mail proxy. */
 internal object SecurityApi {
-    private val BASE = BuildConfig.MAIL_API_BASE.removeSuffix("/mail") + "/security"
+    @Volatile
+    private var base = BuildConfig.MAIL_API_BASE.removeSuffix("/mail") + "/security"
     private const val TIMEOUT_MS = 8_000
+
+    internal fun setBase(mailBase: String) {
+        base = mailBase.removeSuffix("/mail") + "/security"
+    }
 
     data class Answer(
         val status: Int,
@@ -46,7 +51,7 @@ internal object SecurityApi {
         body: String,
     ): Answer? =
         runCatching {
-            val connection = URL(BASE + path).openConnection() as HttpURLConnection
+            val connection = URL(base + path).openConnection() as HttpURLConnection
             connection.requestMethod = "POST"
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS

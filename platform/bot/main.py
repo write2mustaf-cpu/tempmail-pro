@@ -58,10 +58,12 @@ ENV_FILE = STATE_DIR / "telegram.env"
 SESSIONS_FILE = STATE_DIR / "telegram_sessions.json"
 OFFSET_FILE = STATE_DIR / "telegram_offset.json"
 PID_FILE = STATE_DIR / "telegram-bot.pid"
+HEARTBEAT_FILE = STATE_DIR / "telegram-bot.heartbeat"
 REGISTRATION_DB = STATE_DIR / "bot_users.db"
 LOCK_FILE = STATE_DIR / "telegram-bot.lock"
-DEFAULT_WEBAPP_URL = (
-    "https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/site/"
+DEFAULT_WEBAPP_URL = os.environ.get(
+    "TELEGRAM_WEBAPP_URL",
+    "https://write2mustaf-cpu.github.io/tempmail-pro/",
 )
 
 LOG = logging.getLogger("tempmailpro.bot")
@@ -1112,6 +1114,12 @@ class Bot:
                 await asyncio.sleep(delay)
         raise RuntimeError("Telegram connection failed")
 
+    def _heartbeat(self) -> None:
+        try:
+            HEARTBEAT_FILE.write_text(str(int(time.time())), encoding="utf-8")
+        except OSError:
+            LOG.warning("could not write bot heartbeat")
+
     async def run(self) -> None:
         me = await self._connect()
         self.bot_username = str(me.get("username") or self.bot_username).lstrip("@")
@@ -1128,6 +1136,7 @@ class Bot:
         offset = self.offset_store.get()
         failures = 0
         while True:
+            self._heartbeat()
             try:
                 updates = await self.tg.call(
                     "getUpdates",
@@ -1154,6 +1163,7 @@ class Bot:
                 failures += 1
                 delay = min(60, 4 * (2 ** min(failures - 1, 4)))
                 LOG.warning("polling failed (%s); retrying in %ss: %s", failures, delay, exc)
+                self._heartbeat()
                 await asyncio.sleep(delay)
 
     async def configure(self) -> None:

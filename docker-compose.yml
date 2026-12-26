@@ -25,10 +25,11 @@ services:
       context: .
       dockerfile: platform/Dockerfile
       args:
-        APK_VERSION: ${APK_VERSION:-1.10.2}
+        APK_VERSION: ${APK_VERSION:-1.10.4}
     image: tempmail-pro-platform:${PLATFORM_TAG:-local}
     container_name: tempmail-pro-platform
     restart: always
+    init: true
     stop_grace_period: 20s
     depends_on:
       backend:
@@ -39,9 +40,9 @@ services:
       PLATFORM_HOST: 0.0.0.0
       PLATFORM_PORT: "12000"
       PLATFORM_STATE_DIR: /app/platform/state
-      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev}
-      SITE_PUBLIC_URL: ${SITE_PUBLIC_URL:-https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev}
-      BACKEND_PUBLIC_URL: ${BACKEND_PUBLIC_URL:-https://work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:12000}
+      SITE_PUBLIC_URL: ${SITE_PUBLIC_URL:-http://localhost:12000}
+      BACKEND_PUBLIC_URL: ${BACKEND_PUBLIC_URL:-http://localhost:12001}
       BACKEND_INTERNAL_URL: http://backend:80
       BACKEND_MANAGED_EXTERNALLY: "1"
       BACKEND_DOCKER_SOCKET: /var/run/docker.sock
@@ -85,10 +86,11 @@ services:
       context: .
       dockerfile: platform/Dockerfile
       args:
-        APK_VERSION: ${APK_VERSION:-1.10.2}
+        APK_VERSION: ${APK_VERSION:-1.10.4}
     image: tempmail-pro-platform:${PLATFORM_TAG:-local}
     container_name: tempmail-pro-bot
     restart: always
+    init: true
     stop_grace_period: 20s
     depends_on:
       platform:
@@ -100,9 +102,22 @@ services:
     environment:
       PLATFORM_INTERNAL_URL: http://platform:12000
       PLATFORM_STATE_DIR: /app/platform/state
+      TELEGRAM_WEBAPP_URL: ${SITE_PUBLIC_URL:-http://localhost:12000}
     volumes:
       - ./platform/state:/app/platform/state
     user: "${USER_UID:-10001}:${USER_GID:-10001}"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os,sys,time; p='/app/platform/state/telegram-bot.heartbeat'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p) < 300 else 1)",
+        ]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
     logging:
       driver: json-file
       options:

@@ -1,0 +1,56 @@
+name: Uptime
+
+# Keeps the public API warm on free tiers and opens one issue when it stops answering.
+# Set the repository variable TEMPMAIL_API_BASE (for example https://host/api/v1).
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  ping:
+    name: Ping the mail API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check /api/v1/mail/health
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          API_BASE: ${{ vars.TEMPMAIL_API_BASE }}
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          set -euo pipefail
+          base="${API_BASE%/}"
+          if [ -z "$base" ]; then
+            echo "::error::Set the repository variable TEMPMAIL_API_BASE first"
+            exit 1
+          fi
+          case "$base" in
+            */api/v1) health="$base/mail/health" ;;
+            *) health="$base/api/v1/mail/health" ;;
+          esac
+          if curl -fsS --max-time 20 "$health" >/dev/null 2>&1; then
+            echo "API is up: $health"
+            gh label create uptime --force --color B60205 --description "Public API availability" >/dev/null 2>&1 || true
+            for issue in $(gh issue list --label uptime --state open --json number --jq '.[].number' 2>/dev/null || true); do
+              gh issue close "$issue" --comment "The API answered health checks again." >/dev/null 2>&1 || true
+            done
+            exit 0
+          fi
+          gh label create uptime --force --color B60205 --description "Public API availability" >/dev/null 2>&1 || true
+          open="$(gh issue list --label uptime --state open --json number --jq '.[0].number' 2>/dev/null || true)"
+          if [ -z "$open" ]; then
+            gh issue create \
+              --title "Public API is down" \
+              --label uptime \
+              --body "The scheduled health check failed for \`$health\` at $(date -u +%FT%TZ)." >/dev/null
+          else
+            gh issue comment "$open" --body "Still failing at $(date -u +%FT%TZ): \`$health\`." >/dev/null
+          fi
+          if [ -n "${RENDER_DEPLOY_HOOK:-}" ]; then
+            curl -fsS -X POST "$RENDER_DEPLOY_HOOK" >/dev/null || true
+          fi
+          exit 1

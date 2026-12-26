@@ -27,13 +27,14 @@ UPDATES_DIR = pathlib.Path(os.environ.get("UPDATES_DIR", str(REPO_ROOT / "update
 HOST = os.environ.get("PLATFORM_HOST", "0.0.0.0")
 PORT = int(os.environ.get("PLATFORM_PORT", "12000"))
 
-# Public entry points. The runtime exposes HTTPS for both work hosts.
-PUBLIC_BASE_URL = os.environ.get(
-    "PUBLIC_BASE_URL", "https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev"
+# Public entry points. Render/Fly expose their own hostname, so prefer it when the
+# operator did not pin a custom domain.
+PUBLIC_BASE_URL = (
+    os.environ.get("PUBLIC_BASE_URL")
+    or os.environ.get("RENDER_EXTERNAL_URL")
+    or "http://localhost:12000"
 ).rstrip("/")
-BACKEND_PUBLIC_URL = os.environ.get(
-    "BACKEND_PUBLIC_URL", "https://work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev"
-).rstrip("/")
+BACKEND_PUBLIC_URL = (os.environ.get("BACKEND_PUBLIC_URL") or PUBLIC_BASE_URL).rstrip("/")
 
 # Public address of the website. Point this at a custom host once DNS and TLS
 # terminate in front of the platform; the API keeps using PUBLIC_BASE_URL.

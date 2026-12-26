@@ -1,0 +1,36 @@
+# Render Blueprint: the API, website, and Telegram bot run from this repository.
+# Import the repository at https://dashboard.render.com/blueprints.
+services:
+  - type: web
+    name: tempmail-pro
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    dockerfilePath: ./platform/Dockerfile
+    dockerContext: .
+    dockerCommand: /app/platform/allinone.sh
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    disk:
+      name: tempmail-state
+      mountPath: /app/platform/state
+      sizeGB: 1
+    envVars:
+      - key: PLATFORM_PORT
+        value: "10000"
+      - key: PLATFORM_STATE_DIR
+        value: /app/platform/state
+      - key: PUBLIC_BASE_URL
+        value: https://tempmail-pro.onrender.com
+      - key: SITE_PUBLIC_URL
+        value: https://tempmail-pro.onrender.com
+      - key: APK_VERSION
+        value: "1.10.4"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_ADMIN_IDS
+        sync: false
+      - key: PLATFORM_ADMIN_TOKEN
+        generateValue: true
+      - key: PLATFORM_SECURITY_HASH_SECRET
+        generateValue: true

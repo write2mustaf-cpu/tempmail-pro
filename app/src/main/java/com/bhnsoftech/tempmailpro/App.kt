@@ -21,6 +21,7 @@ class App : Application() {
             LocaleSettings.apply(prefs.language)
         }
         SecurityGuard.assessInBackground(this)
+        RemoteConfig.refresh(this)
     }
 
     private fun systemLanguageTag(): String? {

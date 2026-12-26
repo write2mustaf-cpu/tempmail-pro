@@ -4,9 +4,9 @@
 set -u
 cd "$(dirname "$0")/.."
 
-PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev}"
-BACKEND_PUBLIC_URL="${BACKEND_PUBLIC_URL:-https://work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev}"
-SITE_URL="${SITE_URL:-$PUBLIC_BASE_URL/site/}"
+PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-http://127.0.0.1:12000}"
+BACKEND_PUBLIC_URL="${BACKEND_PUBLIC_URL:-http://127.0.0.1:12001}"
+SITE_URL="${SITE_URL:-$PUBLIC_BASE_URL/}"
 APK_URL="${APK_URL:-$PUBLIC_BASE_URL/downloads/android/latest.apk}"
 BACKEND_URL="${BACKEND_URL:-$BACKEND_PUBLIC_URL/healthz}"
 FAILED=0
@@ -78,9 +78,19 @@ check_compose() {
 
 check_http "website" "$SITE_URL" "TempMail Pro"
 check_http "platform health" "$PUBLIC_BASE_URL/api/v1/health"
+check_http "mail health" "$PUBLIC_BASE_URL/api/v1/mail/health"
 check_http "backend health" "$BACKEND_URL"
 check_apk
 check_compose
+
+if [ -f platform/state/telegram.env ] && grep -q '^TELEGRAM_BOT_TOKEN=.' platform/state/telegram.env 2>/dev/null; then
+  heartbeat="platform/state/telegram-bot.heartbeat"
+  if [ -f "$heartbeat" ] && [ $(( $(date +%s) - $(stat -c %Y "$heartbeat") )) -lt 300 ]; then
+    pass "bot heartbeat"
+  else
+    fail "bot heartbeat is stale or missing ($heartbeat)"
+  fi
+fi
 
 for asset in \
   platform/social/promo-1080.png \

@@ -26,6 +26,8 @@ jobs:
 
       - uses: actions/configure-pages@v5
         id: pages
+        with:
+          enablement: true
 
       - name: Assemble the site and its manifest
         env:
@@ -33,6 +35,9 @@ jobs:
           PAGES_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           set -euo pipefail
+          if [ -z "${API_BASE:-}" ] && [ -f platform/web/build.json ]; then
+            API_BASE="$(python3 -c "import json; print(json.load(open('platform/web/build.json')).get('apiBase', ''))")"
+          fi
           if [ -z "${API_BASE:-}" ]; then
             echo "::error::Set the repository variable TEMPMAIL_API_BASE to the public API, for example https://host/api/v1"
             exit 1

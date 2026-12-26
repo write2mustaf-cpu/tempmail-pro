@@ -63,9 +63,22 @@ data class MailDetail(
 )
 
 object Api {
-    private val BASE = BuildConfig.MAIL_API_BASE
+    @Volatile
+    private var base = BuildConfig.MAIL_API_BASE
+
+    @Volatile
+    private var fallback: String? = null
+
     private const val USER_AGENT = "TempMailPro/" + BuildConfig.VERSION_NAME + " (Android)"
     private const val MAX_DOWNLOAD_BYTES = 25L * 1024 * 1024
+
+    internal fun setBase(value: String) {
+        base = value
+    }
+
+    internal fun setFallback(value: String?) {
+        fallback = value
+    }
 
     private fun open(
         method: String,
@@ -74,7 +87,7 @@ object Api {
         body: String?,
         contentType: String,
     ): HttpURLConnection {
-        val url = if (pathOrUrl.startsWith("http")) pathOrUrl else BASE + pathOrUrl
+        val url = if (pathOrUrl.startsWith("http")) pathOrUrl else base + pathOrUrl
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.requestMethod = method
         connection.connectTimeout = 15_000
@@ -112,16 +125,31 @@ object Api {
         contentType: String,
     ): String {
         var attempt = 0
+        var usingFallback = false
         while (true) {
             var connection: HttpURLConnection? = null
             try {
                 connection = open(method, pathOrUrl, token, body, contentType)
                 return read(connection)
             } catch (e: ApiException) {
+                if (!usingFallback && fallback != null && e.status in 502..504) {
+                    base = fallback!!
+                    fallback = null
+                    usingFallback = true
+                    attempt = 0
+                    continue
+                }
                 if (!RetryPolicy.retryable(e) || attempt >= RetryPolicy.DELAYS_MS.size) throw e
                 Thread.sleep(RetryPolicy.delayMillis(attempt, e.retryAfterSeconds))
                 attempt++
             } catch (e: IOException) {
+                if (!usingFallback && fallback != null) {
+                    base = fallback!!
+                    fallback = null
+                    usingFallback = true
+                    attempt = 0
+                    continue
+                }
                 // A dropped connection or a timeout is transient: retry, then let the caller classify it.
                 if (attempt >= RetryPolicy.DELAYS_MS.size) throw e
                 Thread.sleep(RetryPolicy.delayMillis(attempt, null))
@@ -385,7 +413,7 @@ object Api {
         var target = url
         var redirects = 0
         while (true) {
-            val hostToken = if (sameHost(target, BASE)) token else null
+            val hostToken = if (sameHost(target, base)) token else null
             val connection = open("GET", target, hostToken, null, "application/json")
             connection.setRequestProperty("Accept", "*/*")
             try {
