@@ -344,6 +344,54 @@ def _build_android_from_source(version: str, log: Callable[[str], None]) -> path
     return destination
 
 
+def _find_apksigner() -> str | None:
+    if config.ANDROID_APKSIGNER:
+        return config.ANDROID_APKSIGNER
+    build_tools = config.HOST_ANDROID_SDK / "build-tools"
+    candidates = sorted(
+        (path / "apksigner" for path in build_tools.glob("*") if (path / "apksigner").is_file()),
+        key=lambda path: path.parent.name,
+        reverse=True,
+    )
+    return str(candidates[0]) if candidates else shutil.which("apksigner")
+
+
+def _normalize_cert_fingerprint(value: str) -> str:
+    return re.sub(r"[^0-9a-f]", "", value.lower())
+
+
+def _signer_fingerprint(output: str) -> str | None:
+    match = re.search(r"Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F:]+)", output)
+    return _normalize_cert_fingerprint(match.group(1)) if match else None
+
+
+def _verify_apk_signature(
+    apk: pathlib.Path, expected: str, log: Callable[[str], None]
+) -> None:
+    signer = _find_apksigner()
+    if not signer:
+        raise DeployError("apksigner not found; cannot verify the APK signature")
+    result = subprocess.run(
+        [signer, "verify", "--print-certs", str(apk)],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip().splitlines()
+        message = detail[-1] if detail else "apksigner error"
+        raise DeployError(f"APK signature verification failed: {message}")
+    actual = _signer_fingerprint(result.stdout)
+    if actual is None:
+        raise DeployError("apksigner did not report a signer certificate")
+    expected = _normalize_cert_fingerprint(expected)
+    if actual != expected:
+        raise DeployError(
+            f"APK signer mismatch: expected {expected[:16]}…, got {actual[:16]}…"
+        )
+    log(f"signature verified: {actual}")
+
+
 def build_android(version: str, log: Callable[[str], None]) -> dict[str, Any]:
     version = config.latest_apk_version() if version in ("latest", "", None) else version
     source = config.apk_path(version)
@@ -372,6 +420,11 @@ def build_android(version: str, log: Callable[[str], None]) -> dict[str, Any]:
             if required not in names:
                 raise DeployError(f"{source.name} is not a valid APK: {required} missing")
         log(f"package structure verified ({len(names)} entries)")
+
+    if config.ANDROID_CERT_SHA256:
+        _verify_apk_signature(source, config.ANDROID_CERT_SHA256, log)
+    else:
+        log("ANDROID_CERT_SHA256 is empty; signature verification skipped")
 
     target = config.ARTIFACTS_DIR / "android" / version
     target.mkdir(parents=True, exist_ok=True)

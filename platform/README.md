@@ -334,6 +334,11 @@ already in `dist/` and says so in the log.
   (default `tempmail`).
 - `updates/<version>.json` supplies the `versionCode`; the platform also accepts
   the `versionCode` in `app/build.gradle` when the manifest is absent.
+- Before publishing, the platform runs `apksigner verify --print-certs` and
+  requires the signer to match `ANDROID_CERT_SHA256` (production by default).
+  Set `ANDROID_APKSIGNER` when the binary is not under `HOST_ANDROID_SDK`.
+  A developer-signed local build is rejected, so it cannot replace the
+  production app on users' devices.
 - Compose passes the host paths the Docker daemon needs: `BUILD_REPO_DIR`,
   `HOST_REPO_ROOT`, `HOST_ANDROID_SDK`, `HOST_ANDROID_GRADLE_HOME`, plus
   `ANDROID_BUILD_USER` to match the repository owner.

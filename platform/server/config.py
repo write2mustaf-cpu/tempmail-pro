@@ -215,10 +215,13 @@ ANDROID_BUILD_ENABLED = os.environ.get("ANDROID_BUILD_ENABLED", "1").strip().low
 ANDROID_KEYSTORE = os.environ.get("ANDROID_KEYSTORE", "keystore/release.jks")
 ANDROID_KEYSTORE_PASSWORD = os.environ.get("ANDROID_KEYSTORE_PASSWORD", "tempmailpro")
 ANDROID_KEY_ALIAS = os.environ.get("ANDROID_KEY_ALIAS", "tempmail")
+# Published APKs must carry the production certificate. A platform source build
+# signed with a developer keystore is rejected instead of being shipped.
 ANDROID_CERT_SHA256 = os.environ.get(
     "ANDROID_CERT_SHA256",
-    "96d8eeb46a482f38b423be933c62c24ad09d6b5058fcfbd7a7316522e56544ba",
+    "9eef790382f96126fda57c45eaee203d648d074e9b868124b5c592549197f975",
 ).replace(":", "").lower()
+ANDROID_APKSIGNER = os.environ.get("ANDROID_APKSIGNER", "").strip()
 ANDROID_BUILD_TIMEOUT = int(os.environ.get("ANDROID_BUILD_TIMEOUT", "1800"))
 
 
