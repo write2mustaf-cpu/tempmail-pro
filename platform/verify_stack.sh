@@ -55,23 +55,39 @@ check_compose() {
     fail "Docker daemon is not reachable"
     return
   fi
-  if ! ps="$("${docker_cmd[@]}" compose ps --format '{{.Service}}|{{.State}}|{{.Health}}' 2>/dev/null)"; then
-    fail "docker compose ps failed"
+  ps="$("${docker_cmd[@]}" compose ps --format '{{.Service}}|{{.State}}|{{.Health}}' 2>/dev/null || true)"
+  if printf '%s\n' "$ps" | grep -q '^platform|'; then
+    for service in platform backend bot; do
+      line="$(printf '%s\n' "$ps" | awk -F'|' -v s="$service" '$1 == s {print; exit}')"
+      if [ -z "$line" ]; then
+        fail "Compose service $service is missing"
+        continue
+      fi
+      IFS='|' read -r _ state health <<<"$line"
+      if [ "$state" != "running" ]; then
+        fail "Compose service $service is $state"
+      elif [ "$service" != "bot" ] && [ "$health" != "healthy" ]; then
+        fail "Compose service $service health is ${health:-unknown}"
+      else
+        pass "Compose service $service ($state${health:+, $health})"
+      fi
+    done
     return
   fi
+
+  # The sandbox deployment uses standalone restart-always containers.
   for service in platform backend bot; do
-    line="$(printf '%s\n' "$ps" | awk -F'|' -v s="$service" '$1 == s {print; exit}')"
-    if [ -z "$line" ]; then
-      fail "Compose service $service is missing"
-      continue
-    fi
-    IFS='|' read -r _ state health <<<"$line"
-    if [ "$state" != "running" ]; then
-      fail "Compose service $service is $state"
+    name="tempmail-pro-$service"
+    state="$("${docker_cmd[@]}" inspect "$name" --format '{{.State.Status}}' 2>/dev/null || true)"
+    health="$("${docker_cmd[@]}" inspect "$name" --format '{{if .State.Health}}{{.State.Health.Status}}{{end}}' 2>/dev/null || true)"
+    if [ -z "$state" ]; then
+      fail "Container $name is missing"
+    elif [ "$state" != "running" ]; then
+      fail "Container $name is $state"
     elif [ "$service" != "bot" ] && [ "$health" != "healthy" ]; then
-      fail "Compose service $service health is ${health:-unknown}"
+      fail "Container $name health is ${health:-unknown}"
     else
-      pass "Compose service $service ($state${health:+, $health})"
+      pass "Container $name ($state${health:+, $health})"
     fi
   done
 }
@@ -104,8 +120,15 @@ for asset in \
 done
 
 if [ "$FAILED" -ne 0 ] && [ "${1:-}" = "--repair" ] && [ "${VERIFY_REPAIR_ACTIVE:-0}" != "1" ]; then
-  printf '\nAttempting one repair with platform/stackctl.sh start...\n'
-  VERIFY_REPAIR_ACTIVE=1 platform/stackctl.sh start || true
+  if sudo -n docker inspect tempmail-pro-platform >/dev/null 2>&1; then
+    printf '\nAttempting one repair with platform/containerctl.sh start...\n'
+    VERIFY_REPAIR_ACTIVE=1 platform/containerctl.sh start || true
+    VERIFY_REPAIR_ACTIVE=1 platform/backendctl.sh start || true
+    sudo -n docker start tempmail-pro-bot >/dev/null 2>&1 || true
+  else
+    printf '\nAttempting one repair with platform/stackctl.sh start...\n'
+    VERIFY_REPAIR_ACTIVE=1 platform/stackctl.sh start || true
+  fi
   sleep 8
   export VERIFY_REPAIR_ACTIVE=1
   exec "$0"

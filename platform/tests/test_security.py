@@ -138,7 +138,9 @@ class PlayIntegrityVerdictTests(unittest.TestCase):
 
 class BucketTests(unittest.TestCase):
     def test_sensitive_buckets_are_narrower_than_general_api(self):
-        self.assertEqual("deploy", security.bucket_for("/api/v1/deployments")[0])
+        deploy = security.bucket_for("/api/v1/deployments")
+        self.assertEqual("deploy", deploy[0])
+        self.assertGreaterEqual(deploy[1], 120)
         self.assertEqual("security-events", security.bucket_for("/api/v1/security/events")[0])
         self.assertEqual("mail", security.bucket_for("/api/v1/mail/status")[0])
         self.assertIsNone(security.bucket_for("/site/"))

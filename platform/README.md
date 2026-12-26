@@ -72,6 +72,28 @@ container if it is missing, and starts the Telegram bot if it is down. Set
 dashboard and bot must both be running: the bot reports `تعذر جلب النطاقات`
 when the platform API is down.
 
+## Supervised standalone container
+
+`platform/containerctl.sh` runs the platform as a `restart: always` Docker
+container with a host-network socket, the state volume, the signed APK store,
+the repository and the Android SDK mounted. Docker restarts the process after a
+crash; the watchdog also revives a stopped container or a stopped Docker daemon.
+
+```bash
+platform/containerctl.sh build   # rebuild after Dockerfile changes
+platform/containerctl.sh start
+platform/containerctl.sh start-watchdog
+platform/containerctl.sh status
+platform/containerctl.sh logs 100
+platform/containerctl.sh restart
+platform/containerctl.sh stop
+```
+
+The watchdog checks every 15 seconds, restarts a container that stays
+`unhealthy` three times in a row, and starts `dockerd` again if the socket has
+disappeared. It records its activity in
+`platform/state/platform-watchdog.log`.
+
 ## Run 24/7 with Docker Compose
 
 The repository ships a three-service stack with `restart: always`:
@@ -343,6 +365,8 @@ already in `dist/` and says so in the log.
   `HOST_REPO_ROOT`, `HOST_ANDROID_SDK`, `HOST_ANDROID_GRADLE_HOME`, plus
   `ANDROID_BUILD_USER` to match the repository owner.
 - Set `ANDROID_BUILD_ENABLED=0` to disable source builds.
+- The platform image includes a headless JRE so `apksigner` can verify the
+  published package even when the platform itself runs in Docker.
 
 
 ## Telegram bot

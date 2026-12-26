@@ -53,6 +53,10 @@ services:
       HOST_ANDROID_GRADLE_HOME: ${PWD}/platform/state/gradle
       ANDROID_BUILD_USER: ${USER_UID:-10001}:${USER_GID:-10001}
       ANDROID_BUILD_ENABLED: "1"
+      ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-9eef790382f96126fda57c45eaee203d648d074e9b868124b5c592549197f975}
+      ANDROID_APKSIGNER: ${ANDROID_APKSIGNER:-}
+      PAGES_SITE_URL: ${PAGES_SITE_URL:-https://write2mustaf-cpu.github.io}
+      EXTRA_CORS_ORIGINS: ${EXTRA_CORS_ORIGINS:-}
     ports:
       - "${PLATFORM_HOST_PORT:-12000}:12000"
     volumes:
@@ -60,6 +64,7 @@ services:
       - ./:/workspace:ro
       - ./dist:/app/dist
       - /var/run/docker.sock:/var/run/docker.sock
+      - ${ANDROID_SDK_ROOT:-/opt/android-sdk}:/opt/android-sdk:ro
     group_add:
       - "${DOCKER_GID:-995}"
     user: "${USER_UID:-10001}:${USER_GID:-10001}"

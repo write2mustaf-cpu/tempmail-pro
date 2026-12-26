@@ -83,7 +83,8 @@ def bucket_for(path: str) -> tuple[str, int, float] | None:
     if path.startswith("/api/v1/telegram"):
         return "telegram-auth", 60, 60.0
     if path.startswith("/api/v1/deployments") or path.startswith("/api/v1/backend"):
-        return "deploy", 20, 60.0
+        # The dashboard polls deployments every 2.5s while a build runs.
+        return "deploy", 240, 60.0
     if path in {"/api/v1/token", "/api/v1/accounts"}:
         return "auth", 30, 60.0
     if path.startswith("/api/v1/mail"):

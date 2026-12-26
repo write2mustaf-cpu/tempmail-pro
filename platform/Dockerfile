@@ -7,7 +7,10 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 
 COPY platform/requirements.txt /app/platform/requirements.txt
-RUN pip install --no-cache-dir -r /app/platform/requirements.txt
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends default-jre-headless \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir -r /app/platform/requirements.txt
 
 COPY platform /app/platform
 ARG APK_VERSION=1.10.5
