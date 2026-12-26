@@ -4,6 +4,22 @@ from unittest.mock import patch
 from platform.server import config, deployer
 
 
+class NetworkAliasTest(unittest.TestCase):
+    def test_default_bridge_never_uses_scoped_aliases(self):
+        self.assertEqual(
+            [],
+            deployer._network_scoped_aliases(
+                "bridge", ["tempmail-pro-backend"], "tempmail-pro-backend", "backend"
+            ),
+        )
+
+    def test_user_defined_network_keeps_reachable_aliases(self):
+        aliases = deployer._network_scoped_aliases(
+            "tempmail-pro_default", ["old"], "tempmail-pro-backend", "backend"
+        )
+        self.assertEqual(["old", "tempmail-pro-backend", "backend"], aliases)
+
+
 class ExternalBackendTest(unittest.TestCase):
     def test_status_uses_http_probe_when_compose_owns_backend(self):
         with (

@@ -624,6 +624,47 @@ def _backend_probe_url() -> str:
     return f"http://127.0.0.1:{config.BACKEND_HOST_PORT}/healthz"
 
 
+_DEFAULT_DOCKER_NETWORKS = {"bridge", "host", "none", "default"}
+
+
+def _network_scoped_aliases(
+    network_name: str, existing: list[str], *wanted: str
+) -> list[str]:
+    if network_name.strip().lower() in _DEFAULT_DOCKER_NETWORKS:
+        return []
+    aliases = list(existing)
+    for alias in wanted:
+        if alias not in aliases:
+            aliases.append(alias)
+    return aliases
+
+
+def _restore_backend(
+    api: DockerAPI,
+    name: str,
+    old_config: dict[str, Any],
+    old_host: dict[str, Any],
+    log: Callable[[str], None],
+) -> None:
+    try:
+        if api.inspect_container(name) is not None:
+            api.remove(name)
+        host = dict(old_host)
+        host["RestartPolicy"] = {"Name": "always", "MaximumRetryCount": 0}
+        body: dict[str, Any] = {
+            "Image": old_config.get("Image"),
+            "Env": list(old_config.get("Env") or []),
+            "Labels": dict(old_config.get("Labels") or {}),
+            "ExposedPorts": dict(old_config.get("ExposedPorts") or {"80/tcp": {}}),
+            "HostConfig": host,
+        }
+        api.create(name, body)
+        api.start(name)
+        log("previous backend container restored after the failed replacement")
+    except Exception as exc:  # pragma: no cover - last-resort recovery path
+        log(f"WARNING: could not restore the previous backend: {exc}")
+
+
 def _deploy_backend_external(version: str, log: Callable[[str], None]) -> dict[str, Any]:
     api = DockerAPI()
     try:
@@ -639,10 +680,12 @@ def _deploy_backend_external(version: str, log: Callable[[str], None]) -> dict[s
         network_name = next(iter(networks), None)
         if not network_name:
             raise DeployError("backend container is not attached to a Docker network")
-        aliases = list((networks.get(network_name) or {}).get("Aliases") or [])
-        for alias in (config.BACKEND_CONTAINER, "backend"):
-            if alias not in aliases:
-                aliases.append(alias)
+        aliases = _network_scoped_aliases(
+            network_name,
+            list((networks.get(network_name) or {}).get("Aliases") or []),
+            config.BACKEND_CONTAINER,
+            "backend",
+        )
 
         environment: dict[str, str] = {}
         for item in old_config.get("Env") or []:
@@ -687,48 +730,60 @@ def _deploy_backend_external(version: str, log: Callable[[str], None]) -> dict[s
                 "NetworkMode": old_host.get("NetworkMode") or network_name,
                 "AutoRemove": False,
             },
-            "NetworkingConfig": {
+        }
+        if aliases:
+            body["NetworkingConfig"] = {
                 "EndpointsConfig": {network_name: {"Aliases": aliases}}
-            },
-        }
-        api.create(config.BACKEND_CONTAINER, body)
-        api.start(config.BACKEND_CONTAINER)
-        log(f"container started on network {network_name}")
+            }
+        try:
+            api.create(config.BACKEND_CONTAINER, body)
+            api.start(config.BACKEND_CONTAINER)
+            log(f"container started on network {network_name}")
 
-        healthy = False
-        for attempt in range(30):
-            time.sleep(2)
-            current = api.inspect_container(config.BACKEND_CONTAINER) or {}
-            state = current.get("State") or {}
-            status = str(state.get("Status") or "")
-            health = str((state.get("Health") or {}).get("Status") or "")
-            if attempt % 5 == 0:
-                log(f"  state: {status} {health}".strip())
-            if status == "running" and health == "healthy":
-                healthy = True
-                break
-            if status in {"exited", "dead"}:
-                raise DeployError(
-                    "backend container exited during startup\n"
-                    + api.logs(config.BACKEND_CONTAINER, 60)[-1200:]
-                )
+            healthy = False
+            for attempt in range(30):
+                time.sleep(2)
+                current = api.inspect_container(config.BACKEND_CONTAINER) or {}
+                state = current.get("State") or {}
+                status = str(state.get("Status") or "")
+                health = str((state.get("Health") or {}).get("Status") or "")
+                if attempt % 5 == 0:
+                    log(f"  state: {status} {health}".strip())
+                if status == "running" and health == "healthy":
+                    healthy = True
+                    break
+                if status in {"exited", "dead"}:
+                    raise DeployError(
+                        "backend container exited during startup\n"
+                        + api.logs(config.BACKEND_CONTAINER, 60)[-1200:]
+                    )
 
-        probe_url = _backend_probe_url()
-        if not _http_ok(probe_url):
-            raise DeployError(f"backend health probe failed: {probe_url}")
-        log(f"health probe answered 200: {probe_url}")
-        digest = api.image_digest(image)
-        log(f"image digest {digest or 'unknown'}")
-        if not healthy:
-            log("warning: health status was not reported; HTTP probe succeeded")
+            probe_url = _backend_probe_url()
+            if not _http_ok(probe_url):
+                raise DeployError(f"backend health probe failed: {probe_url}")
+            log(f"health probe answered 200: {probe_url}")
+            digest = api.image_digest(image)
+            log(f"image digest {digest or 'unknown'}")
+            if not healthy:
+                log("warning: health status was not reported; HTTP probe succeeded")
 
-        return {
-            "artifact_path": image,
-            "checksum": digest,
-            "size_bytes": None,
-            "public_url": config.BACKEND_PUBLIC_URL,
-            "detail": f"container {config.BACKEND_CONTAINER} on Docker network {network_name}",
-        }
+            return {
+                "artifact_path": image,
+                "checksum": digest,
+                "size_bytes": None,
+                "public_url": config.BACKEND_PUBLIC_URL,
+                "detail": f"container {config.BACKEND_CONTAINER} on Docker network {network_name}",
+            }
+        except Exception:
+            log("replacement failed; restoring the previous backend container")
+            _restore_backend(
+                api,
+                config.BACKEND_CONTAINER,
+                old_config,
+                old_host,
+                log,
+            )
+            raise
     finally:
         api.close()
 
