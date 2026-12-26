@@ -77,13 +77,17 @@ class LinshiAdapter(HttpAdapter):
         return _sender(headers.get("from") if isinstance(headers, dict) else "")
 
     async def inbox(self, secret, token) -> list[Message]:
+        hidden = db.hidden_message_ids(token)
         result = []
         for raw in await self._fetch(token):
+            message_id = self._raw_id(raw)
+            if message_id in hidden:
+                continue
             name, address = self._raw_sender(raw)
             text = str(raw.get("text") or _html_text(str(raw.get("html") or "")))
             result.append(
                 Message(
-                    id=self._raw_id(raw),
+                    id=message_id,
                     provider=self.id,
                     sender_name=name,
                     sender_address=address,
@@ -98,6 +102,8 @@ class LinshiAdapter(HttpAdapter):
         return result
 
     async def message(self, secret, token, message_id) -> Message:
+        if message_id in db.hidden_message_ids(token):
+            raise ProviderError("message not found", provider=self.id, status=404, permanent=True)
         for raw in await self._fetch(token):
             if self._raw_id(raw) != message_id:
                 continue

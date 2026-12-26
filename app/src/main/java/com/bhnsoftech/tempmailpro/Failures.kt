@@ -7,7 +7,7 @@ import java.io.IOException
  * One place that decides what a failed request means, so every screen tells the user the same story: the address
  * is gone, the message itself is gone, we are being throttled, the network is down, or it is simply unexpected.
  */
-internal enum class FailureKind { DEAD, GONE, THROTTLED, OFFLINE, GENERIC }
+internal enum class FailureKind { DEAD, GONE, THROTTLED, OFFLINE, SERVER, GENERIC }
 
 internal object Failures {
     fun kind(t: Throwable): FailureKind =
@@ -15,6 +15,7 @@ internal object Failures {
             SessionRecovery.isDeadSession(t) -> FailureKind.DEAD
             t is ApiException && t.status == 404 -> FailureKind.GONE
             RateLimit.isThrottled(t) -> FailureKind.THROTTLED
+            t is ApiException && (t.status == 502 || t.status == 504) && !t.body.contains("\"provider\"") -> FailureKind.SERVER
             t is IOException -> FailureKind.OFFLINE
             else -> FailureKind.GENERIC
         }
@@ -36,6 +37,7 @@ internal object Failures {
             FailureKind.DEAD -> context.getString(R.string.error_provider_session, name)
             FailureKind.GONE -> context.getString(R.string.error_provider_not_found, name)
             FailureKind.THROTTLED -> context.getString(R.string.error_provider_busy, name, RateLimit.seconds(t))
+            FailureKind.SERVER -> context.getString(R.string.error_server_unavailable, (t as ApiException).status)
             FailureKind.OFFLINE -> context.getString(R.string.error_provider_offline, name)
             FailureKind.GENERIC ->
                 if (t is ApiException) {

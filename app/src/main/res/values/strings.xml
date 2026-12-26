@@ -71,6 +71,7 @@
     <string name="error_provider_busy">%1$s is busy right now. Try again in %2$d s.</string>
     <string name="error_provider_offline">No connection to %1$s. Check your internet, then try again.</string>
     <string name="error_provider_session">%1$s ended this address\'s session. We will renew it automatically; if it keeps failing, create a new address.</string>
+    <string name="error_server_unavailable">The TempMail Pro server is unavailable (code %1$d). The app will retry automatically.</string>
     <string name="provider_status_loading">Checking…</string>
     <string name="watch_channel_name">Inbox watch</string>
     <string name="watch_channel_desc">Keeps checking for new mail while the app is in the background</string>
