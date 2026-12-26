@@ -124,6 +124,7 @@ class MailProvider:
         raise ProviderError(
             "provider does not delete individual messages",
             provider=self.id,
+            status=405,
             permanent=True,
             code="unsupported",
         )

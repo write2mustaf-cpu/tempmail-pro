@@ -669,7 +669,7 @@ class MessageActivity : AppCompatActivity() {
                     finish()
                 }
             } catch (t: Throwable) {
-                ui { snackbar(getString(R.string.error_generic)) }
+                ui { snackbar(Failures.message(this, t, providerName())) }
             }
         }
     }
