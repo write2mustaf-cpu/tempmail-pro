@@ -676,6 +676,12 @@ async def mail_proxy(path: str, request: Request) -> Response:
     method = request.method
 
     try:
+        if path in {"health", "healthz"} and method == "GET":
+            return JSONResponse(
+                {"status": "ok", "time": providers._iso(time.time())},
+                headers={"Cache-Control": "no-store"},
+            )
+
         if path == "status" and method == "GET":
             return JSONResponse(await providers.provider_status())
 

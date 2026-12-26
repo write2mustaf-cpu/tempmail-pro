@@ -25,6 +25,18 @@ class FailuresTest {
     }
 
     @Test
+    fun aGatewayFailureIsNamedAsAServerProblem() {
+        assertEquals(FailureKind.SERVER, Failures.kind(ApiException(502, "bad gateway")))
+        assertEquals(FailureKind.SERVER, Failures.kind(ApiException(504, "gateway timeout")))
+        assertEquals(R.string.retry, Failures.actionRes(FailureKind.SERVER))
+    }
+
+    @Test
+    fun aProviderGatewayFailureStillNamesTheProvider() {
+        assertEquals(FailureKind.GENERIC, Failures.kind(ApiException(502, "{\"provider\":\"linshi\",\"detail\":\"bad gateway\"}")))
+    }
+
+    @Test
     fun everyNetworkShapeCountsAsOffline() {
         listOf(IOException("offline"), UnknownHostException("api.mail.tm"), SocketTimeoutException("slow"))
             .forEach { assertEquals(it.toString(), FailureKind.OFFLINE, Failures.kind(it)) }

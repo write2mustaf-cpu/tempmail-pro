@@ -71,6 +71,7 @@
     <string name="error_provider_busy">%1$s сейчас занят. Повторите попытку через %2$d с.</string>
     <string name="error_provider_offline">Нет связи с %1$s. Проверьте интернет и повторите попытку.</string>
     <string name="error_provider_session">%1$s завершил сеанс этого адреса. Мы продлим его автоматически; если ошибка повторится, создайте новый адрес.</string>
+    <string name="error_server_unavailable">Сервер TempMail Pro недоступен (код %1$d). Приложение повторит попытку автоматически.</string>
     <string name="provider_status_loading">Проверка…</string>
     <string name="watch_channel_name">Наблюдение за почтой</string>
     <string name="watch_channel_desc">Продолжает проверять новую почту, пока приложение в фоне</string>

@@ -11,7 +11,9 @@ import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -23,6 +25,20 @@ import androidx.core.content.ContextCompat
  */
 class MailWatchService : Service() {
     private var network: ConnectivityManager.NetworkCallback? = null
+    private val pollHandler = Handler(Looper.getMainLooper())
+
+    /**
+     * WorkManager is the durable path, but Android may defer it for minutes. While the foreground service
+     * lives, this loop asks for a poll every minute so mail arrives promptly even when the screen is off.
+     */
+    private val pollTask =
+        object : Runnable {
+            override fun run() {
+                if (!Prefs(this@MailWatchService).notifyMail) return
+                MailPoll.pollNow(this@MailWatchService)
+                pollHandler.postDelayed(this, POLL_INTERVAL_MS)
+            }
+        }
 
     override fun onCreate() {
         super.onCreate()
@@ -42,10 +58,18 @@ class MailWatchService : Service() {
         startInForeground()
         watchConnectivity()
         MailPoll.pollNow(this)
+        pollHandler.removeCallbacks(pollTask)
+        pollHandler.postDelayed(pollTask, POLL_INTERVAL_MS)
         return START_STICKY
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        MailPoll.pollNow(this)
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
+        pollHandler.removeCallbacksAndMessages(null)
         network?.let { callback ->
             runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(callback) }
         }
@@ -102,6 +126,7 @@ class MailWatchService : Service() {
     companion object {
         private const val CHANNEL = "inbox_watch"
         private const val NOTIFICATION_ID = 7
+        private const val POLL_INTERVAL_MS = 60_000L
 
         fun start(context: Context) {
             val intent = Intent(context, MailWatchService::class.java)

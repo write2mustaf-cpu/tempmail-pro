@@ -85,6 +85,24 @@ class MainActivity : AppCompatActivity() {
         }
 
     /**
+     * A gateway failure (502/504) says the platform is restarting, not that the address is bad. Keep the
+     * current screen and try again on our own; the user does not have to press anything.
+     */
+    private val serverRetryTask =
+        object : Runnable {
+            override fun run() {
+                if (!loading && !isFinishing && prefs.hasAccount) loadMessages(silent = true)
+            }
+        }
+
+    private fun scheduleServerRetry(delayMs: Long = SERVER_RETRY_MS) {
+        main.removeCallbacks(serverRetryTask)
+        main.postDelayed(serverRetryTask, delayMs)
+    }
+
+    private fun cancelServerRetry() = main.removeCallbacks(serverRetryTask)
+
+    /**
      * Normally the next tick is [REFRESH_INTERVAL_MS] away, but a throttled server asks for more room and the
      * caller passes that wait instead — polling anyway only extends the ban.
      */
@@ -840,6 +858,7 @@ class MainActivity : AppCompatActivity() {
         loading = true
         if (!silent && all.isEmpty()) showProgress(true)
         errorView.visibility = View.GONE
+        cancelServerRetry()
 
         io.execute {
             try {
@@ -849,6 +868,7 @@ class MainActivity : AppCompatActivity() {
                     loading = false
                     swipe.isRefreshing = false
                     showProgress(false)
+                    cancelServerRetry()
                     all.clear()
                     all.addAll(list)
                     bindCategoryFilters()
@@ -885,7 +905,10 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         showError(describe(t))
                     }
-                    if (RateLimit.isThrottled(t)) scheduleAutoRefresh(RateLimit.delayMillis(t))
+                    when (Failures.kind(t)) {
+                        FailureKind.SERVER -> scheduleServerRetry()
+                        else -> if (RateLimit.isThrottled(t)) scheduleAutoRefresh(RateLimit.delayMillis(t))
+                    }
                 }
             }
         }
@@ -1272,6 +1295,7 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val REFRESH_INTERVAL_MS = 15_000L
+        const val SERVER_RETRY_MS = 15_000L
         const val CUSTOM_SHEET_TAG = "custom_address"
     }
 }

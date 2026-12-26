@@ -40,6 +40,6 @@ object MailPoll {
                 .build()
         WorkManager
             .getInstance(context.applicationContext)
-            .enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, request)
+            .enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, request)
     }
 }

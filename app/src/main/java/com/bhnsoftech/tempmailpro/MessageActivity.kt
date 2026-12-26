@@ -62,6 +62,22 @@ class MessageActivity : AppCompatActivity() {
 
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+
+    /** A 502/504 means the platform is restarting; keep the cached message and try again by ourselves. */
+    private val serverRetryTask =
+        object : Runnable {
+            override fun run() {
+                if (!isFinishing && !isDestroyed) retry()
+            }
+        }
+
+    private fun scheduleServerRetry(delayMs: Long = 15_000L) {
+        main.removeCallbacks(serverRetryTask)
+        main.postDelayed(serverRetryTask, delayMs)
+    }
+
+    private fun cancelServerRetry() = main.removeCallbacks(serverRetryTask)
+
     private val translator = MessageTranslator()
     private var messageId: String = ""
     private var codeToCopy: String = ""
@@ -197,6 +213,7 @@ class MessageActivity : AppCompatActivity() {
             finish()
             return
         }
+        cancelServerRetry()
         io.execute {
             try {
                 val detail =
@@ -229,6 +246,11 @@ class MessageActivity : AppCompatActivity() {
             leaveDeadAddress()
             return
         }
+        if (kind == FailureKind.SERVER && content.visibility == View.VISIBLE) {
+            snackbar(Failures.message(this, t, providerName()))
+            scheduleServerRetry()
+            return
+        }
         content.visibility = View.GONE
         errorView.visibility = View.VISIBLE
         errorText.text = Failures.message(this, t, providerName())
@@ -236,6 +258,7 @@ class MessageActivity : AppCompatActivity() {
         retryButton.setOnClickListener {
             if (kind == FailureKind.GONE) finish() else retry()
         }
+        if (kind == FailureKind.SERVER) scheduleServerRetry()
     }
 
     private fun retry() {
@@ -246,6 +269,7 @@ class MessageActivity : AppCompatActivity() {
     }
 
     private fun render(detail: MailDetail) {
+        cancelServerRetry()
         progress.visibility = View.GONE
         subjectText = detail.subject.ifBlank { getString(R.string.no_body) }
         subjectView.text = subjectText
