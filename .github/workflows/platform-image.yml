@@ -61,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/TempMailPro-${VERSION}.apk"
-          for attempt in $(seq 1 60); do
+          for attempt in $(seq 1 360); do
             if curl -fsIL --max-time 15 "$url" >/dev/null; then
               echo "Signed APK is available: $url"
               exit 0
