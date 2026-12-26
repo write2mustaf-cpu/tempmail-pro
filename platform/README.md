@@ -77,7 +77,9 @@ when the platform API is down.
 `platform/containerctl.sh` runs the platform as a `restart: always` Docker
 container with a host-network socket, the state volume, the signed APK store,
 the repository and the Android SDK mounted. Docker restarts the process after a
-crash; the watchdog also revives a stopped container or a stopped Docker daemon.
+crash; the watchdog also revives a stopped platform, backend, or bot container,
+and restarts Docker itself if the daemon disappears. It defers backend/bot
+recovery while a platform deployment is active so it never races a replacement.
 
 ```bash
 platform/containerctl.sh build   # rebuild after Dockerfile changes
@@ -90,9 +92,9 @@ platform/containerctl.sh stop
 ```
 
 The watchdog checks every 15 seconds, restarts a container that stays
-`unhealthy` three times in a row, and starts `dockerd` again if the socket has
-disappeared. It records its activity in
-`platform/state/platform-watchdog.log`.
+`unhealthy` three times in a row, recreates a missing backend/bot after two
+checks (30 seconds), and starts `dockerd` again if the socket has disappeared.
+It records its activity in `platform/state/platform-watchdog.log`.
 
 ## Run 24/7 with Docker Compose
 
