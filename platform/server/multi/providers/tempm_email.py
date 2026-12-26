@@ -25,7 +25,7 @@ class TempmEmailAdapter(HttpAdapter):
     docs = "https://tempm.email/en/api/"
     base = "https://api.tempm.email/v1"
     priority = 10
-    capabilities = frozenset({"domains", "create", "inbox", "message", "mark-seen", "delete-account", "sse"})
+    capabilities = frozenset({"domains", "create", "token", "inbox", "message", "mark-seen", "delete-account", "sse"})
     known_domains = ("tempm.email",)
 
     async def health(self, secret: str | None) -> dict[str, Any]:
@@ -40,6 +40,21 @@ class TempmEmailAdapter(HttpAdapter):
             for item in payload.get("items", [])
             if isinstance(item, dict) and item.get("domain")
         ]
+
+    async def login(self, secret: str | None, address: str, password: str) -> Account:
+        payload = (
+            await self._request(
+                "POST",
+                self._url("/token"),
+                json_body={"address": address.strip().lower(), "password": password},
+            )
+        ).json()
+        return Account(
+            address=address.strip().lower(),
+            token=str(payload.get("token") or ""),
+            provider=self.id,
+            detail={"expiresAt": payload.get("expires_at")},
+        )
 
     async def create(self, secret, *, address=None, domain=None, local=None, password=None) -> Account:
         available = [item.domain for item in await self.domains(secret) if item.active]

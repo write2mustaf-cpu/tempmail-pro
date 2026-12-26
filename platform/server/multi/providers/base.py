@@ -117,6 +117,9 @@ class MailProvider:
     async def message(self, secret: str | None, token: str, message_id: str) -> Message:
         raise NotImplementedError
 
+    async def login(self, secret: str | None, address: str, password: str) -> Account:
+        raise ProviderError("credential refresh is not supported", status=405, permanent=True)
+
     async def mark_seen(self, secret: str | None, token: str, message_id: str) -> None:
         return None
 

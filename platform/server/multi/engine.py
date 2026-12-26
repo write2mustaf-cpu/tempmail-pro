@@ -563,17 +563,34 @@ async def create_account(
     )
 
 
-def issue_token(address: str) -> dict[str, Any] | None:
-    session = db.get_mail_session((address or "").strip().lower())
+async def issue_token(address: str, password: str | None = None) -> dict[str, Any] | None:
+    normalized = (address or "").strip().lower()
+    session = db.get_mail_session(normalized)
     if not session:
         return None
     provider = str(session.get("provider") or "")
     if not provider.startswith("mp:"):
         return None
+    provider_id = provider[3:]
+    adapter = get_adapter(provider_id)
+    # A provider bearer can expire before its mailbox does. Re-exchange the password
+    # the app already holds instead of returning the expired value forever.
+    if adapter is not None and password and "token" in adapter.capabilities:
+        try:
+            account = await adapter.login(secret_for(adapter), normalized, password)
+            if account.token:
+                wrapped = wrap_token(adapter.id, account.token)
+                db.save_mail_session(normalized, f"mp:{adapter.id}", wrapped)
+                _record_health(adapter, "healthy")
+                return {"id": normalized, "token": wrapped, "provider": adapter.id}
+        except ProviderError as exc:
+            _record_event(adapter, "token", exc)
+        except Exception as exc:
+            _record_event(adapter, "token", ProviderError(str(exc), provider=adapter.id, retryable=True))
     return {
         "id": session["address"],
         "token": session["secret"],
-        "provider": provider[3:],
+        "provider": provider_id,
     }
 
 

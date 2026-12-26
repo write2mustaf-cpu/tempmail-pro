@@ -33,6 +33,14 @@
 - `linshi` و`guerrilla`: وصلت رسائل حقيقية في اختبارات سابقة ثم حُذفت أثناء التنظيف؛
   الصناديق الحالية فارغة. لا يوجد الآن SMTP صادر مهيأ لإعادة إرسال رسالة جديدة.
 
+## 2. تجديد الجلسة عند 401
+
+كان `/token` يعيد الرمز المحفوظ نفسه، لذلك كان `401` من المزوّد يتكرر بعد انتهاء
+صلاحية الرمز. أضيف `login()` لمحوّلي `tempm.email` و`mail.tm`، وصار
+`multi_engine.issue_token(address, password)` يتبادل كلمة المرور التي يملكها التطبيق
+ويحفظ الرمز الجديد. اختبار حي: رمزان مختلفان لعنوان `tempm.email`، و`GET /messages`
+بالرمز الثاني أعاد `200`. الاختبارات: `188 passed, 5 subtests passed`.
+
 ## 2. عطل رابط API المتكرر
 
 اكتُشف أن `platform/web/config.json` و`platform/web/build.json` ومتغيّر GitHub
@@ -65,7 +73,7 @@ https://work-1-alyekkzcjnoarydy.prod-runtime.all-hands.dev/api/v1
 ## 3. الاختبارات والبناء
 
 ```text
-Platform: 186 passed, 5 subtests passed
+Platform: 188 passed, 5 subtests passed
 Android: BUILD SUCCESSFUL
 Lint:    No issues found
 Release: TempMailPro-1.10.9.apk — versionCode 82, versionName 1.10.9

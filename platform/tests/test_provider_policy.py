@@ -18,7 +18,7 @@ from platform.server.multi.providers import (
     TempMailPlusAdapter,
     TempmEmailAdapter,
 )
-from platform.server.multi.providers.base import ProviderError
+from platform.server.multi.providers.base import Account, ProviderError
 from platform.server.multi.providers.http import RETRY_DELAYS
 
 KEYLESS = [
@@ -249,3 +249,45 @@ class ProviderErrorContractTest(unittest.TestCase):
             run(adapter.message(None, "sid", "missing"))
         self.assertEqual(404, ctx.exception.status)
         self.assertTrue(ctx.exception.permanent)
+
+
+class TokenRefreshTest(unittest.TestCase):
+    def test_tempm_login_exchanges_the_account_password(self):
+        calls = []
+
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(200, json={"token": "fresh-token", "expires_at": "2030-01-01T00:00:00Z"})
+
+        adapter = TempmEmailAdapter()
+        adapter.transport = httpx.MockTransport(handler)
+        account = run(adapter.login(None, "User@Tempm.Email", "correct horse battery"))
+        self.assertEqual("user@tempm.email", account.address)
+        self.assertEqual("fresh-token", account.token)
+        self.assertEqual("POST", calls[0].method)
+        self.assertEqual("/v1/token", calls[0].url.path)
+        self.assertIn(b"correct horse battery", calls[0].content)
+
+    def test_engine_renews_a_saved_provider_session(self):
+        class FakeAdapter:
+            id = "tempm.email"
+            capabilities = frozenset({"token"})
+
+            async def login(self, secret, address, password):
+                return Account(address=address, token="renewed", provider=self.id)
+
+        fake = FakeAdapter()
+        session = {"address": "abc@tempm.email", "provider": "mp:tempm.email", "secret": "mp.tempm.email.b2xk"}
+        with (
+            mock.patch.object(engine.db, "get_mail_session", return_value=session),
+            mock.patch.object(engine.db, "save_mail_session") as save,
+            mock.patch.object(engine, "get_adapter", return_value=fake),
+            mock.patch.object(engine, "secret_for", return_value=None),
+            mock.patch.object(engine, "_record_health"),
+        ):
+            result = run(engine.issue_token("abc@tempm.email", "password-123"))
+        self.assertIsNotNone(result)
+        self.assertEqual("tempm.email", result["provider"])
+        self.assertTrue(result["token"].startswith("mp.tempm.email."))
+        self.assertNotEqual(session["secret"], result["token"])
+        save.assert_called_once()

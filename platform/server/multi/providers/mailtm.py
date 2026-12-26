@@ -46,6 +46,16 @@ class MailTmAdapter(HttpAdapter):
             if isinstance(item, dict) and item.get("domain") and item.get("isActive", True)
         ]
 
+    async def login(self, secret: str | None, address: str, password: str) -> Account:
+        payload = (
+            await self._request(
+                "POST",
+                self._url("/token"),
+                json_body={"address": address.strip().lower(), "password": password},
+            )
+        ).json()
+        return Account(address=address.strip().lower(), token=str(payload.get("token") or ""), provider=self.id)
+
     async def create(self, secret, *, address=None, domain=None, local=None, password=None) -> Account:
         available = [item.domain for item in await self.domains(secret) if item.active]
         if not available:

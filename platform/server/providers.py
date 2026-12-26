@@ -676,7 +676,7 @@ async def create_account(address: str, password: str) -> dict[str, Any]:
 
 
 async def issue_token(address: str, password: str) -> dict[str, Any]:
-    multi = multi_engine.issue_token(address)
+    multi = await multi_engine.issue_token(address, password)
     if multi:
         return multi
     custom = _custom_address(address)
