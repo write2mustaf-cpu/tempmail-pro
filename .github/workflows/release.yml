@@ -44,6 +44,22 @@ jobs:
           mkdir -p keystore
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/release.jks
 
+      - name: Pin the release certificate
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
+          KS_ALIAS: ${{ secrets.KS_ALIAS }}
+        run: |
+          set -euo pipefail
+          alias="${KS_ALIAS:-tempmail}"
+          pass="${KS_PASS:-tempmailpro}"
+          fingerprint=$(keytool -list -v -keystore keystore/release.jks -alias "$alias" -storepass "$pass" \
+            | awk '/SHA256:/{print $2; exit}')
+          case "$fingerprint" in
+            [0-9a-fA-F][0-9a-fA-F]:*) fingerprint=$(printf '%s' "$fingerprint" | tr -d ':' | tr 'A-F' 'a-f') ;;
+          esac
+          test -n "$fingerprint" || { echo "::error::could not read SHA-256 from the release keystore"; exit 1; }
+          echo "RELEASE_CERT_SHA256=$fingerprint" >> "$GITHUB_ENV"
+
       - name: Unit tests
         run: |
           for attempt in 1 2 3; do
@@ -61,7 +77,7 @@ jobs:
           KS_ALIAS: ${{ secrets.KS_ALIAS }}
         run: |
           set -euo pipefail
-          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace -PsecurityCertSha256="$RELEASE_CERT_SHA256"
           apk=app/build/outputs/apk/release/app-release.apk
           [ -f "$apk" ] || { echo "::error::no release APK was produced"; exit 1; }
           cp "$apk" "TempMailPro-${GITHUB_REF_NAME#v}.apk"
