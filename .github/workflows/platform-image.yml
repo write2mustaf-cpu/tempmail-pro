@@ -38,11 +38,14 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PUSH_TAG: ${{ github.ref_name }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           if [ "$EVENT" = "release" ]; then
             version="${RELEASE_TAG#v}"
+          elif [ "$EVENT" = "push" ]; then
+            version="${PUSH_TAG#v}"
           else
             version="${INPUT_VERSION#v}"
           fi
@@ -51,6 +54,23 @@ jobs:
             *) echo "::error::'$version' is not a semantic version"; exit 1 ;;
           esac
           echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the signed APK asset
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/TempMailPro-${VERSION}.apk"
+          for attempt in $(seq 1 60); do
+            if curl -fsIL --max-time 15 "$url" >/dev/null; then
+              echo "Signed APK is available: $url"
+              exit 0
+            fi
+            echo "APK not published yet (attempt $attempt); waiting for the Release workflow"
+            sleep 5
+          done
+          echo "::error::The signed APK asset did not appear: $url"
+          exit 1
 
       - uses: docker/setup-buildx-action@v3
 
