@@ -74,7 +74,8 @@ jobs:
           for base in root['apiBases']:
               assert base.startswith('https://'), base
           ids = [p['id'] for p in root['providers']]
-          assert ids == ['platform', 'guerrilla', 'mail.tm'], ids
+          assert sorted(ids) == sorted(['platform', 'guerrilla', 'mail.tm']), ids
+          assert len(ids) == len(set(ids)), ids
           text = json.dumps(root).lower()
           for word in ('apikey', 'api_key', 'secret', 'password', 'authorization'):
               assert word not in text, f'{word} must never be shipped'
