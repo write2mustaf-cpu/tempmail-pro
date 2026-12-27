@@ -45,9 +45,9 @@
     <string name="about_links_title">Наши ссылки</string>
     <string name="about_support_title">Поддержка</string>
     <string name="about_license_title">Лицензия</string>
-    <string name="about_license_summary">Только личное некоммерческое использование по PolyForm Strict 1.0.0. Нажмите, чтобы открыть лицензию.</string>
+    <string name="about_license_summary">Свободное ПО по GNU GPL v3.0 или более поздней версии. Нажмите, чтобы открыть лицензию.</string>
     <string name="about_license_open">Открыть текст лицензии</string>
-    <string name="about_license_text">TempMail Pro — PolyForm Strict License 1.0.0\n\n© 2026 Mustafa Abu Muhammad. Все права защищены.\nТолько личное некоммерческое использование. Распространение, изменение, коммерческое использование и сублицензирование требуют предварительного письменного разрешения.\nПредоставляется «как есть», без гарантий. Контролирующим является английский текст в LICENSE.</string>
+    <string name="about_license_text">TempMail Pro — GNU GPL v3.0 или более поздняя версия\n\n© 2026 Mustafa Abu Muhammad.\nСвободное ПО: вы можете использовать, изучать, изменять и распространять его, включая коммерческое использование, на условиях GNU GPL v3.0 или более поздней версии.\nБез гарантий. Полные условия: LICENSE.</string>
     <string name="version_format">Версия %1$s</string>
     <string name="close">Закрыть</string>
     <string name="label_email">Эл. почта</string>

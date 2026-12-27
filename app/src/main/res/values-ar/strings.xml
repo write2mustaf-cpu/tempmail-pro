@@ -45,9 +45,9 @@
     <string name="about_links_title">روابطنا</string>
     <string name="about_support_title">الدعم</string>
     <string name="about_license_title">الترخيص</string>
-    <string name="about_license_summary">مرخّص للاستخدام الشخصي غير التجاري فقط بموجب PolyForm Strict 1.0.0. اضغط لعرض الترخيص.</string>
+    <string name="about_license_summary">برنامج حر بموجب GNU GPL v3.0 أو أحدث. اضغط لعرض الترخيص.</string>
     <string name="about_license_open">عرض نص الترخيص</string>
-    <string name="about_license_text">TempMail Pro — PolyForm Strict License 1.0.0\n\n© 2026 مصطفى أبو محمد. جميع الحقوق محفوظة.\nللاستخدام الشخصي غير التجاري فقط. التوزيع أو التعديل أو الاستخدام التجاري أو إعادة الترخيص يتطلب إذنًا كتابيًا مسبقًا.\nيُقدَّم البرنامج «كما هو» دون ضمان. النص الإنجليزي في LICENSE هو المرجع.</string>
+    <string name="about_license_text">TempMail Pro — GNU GPL v3.0 أو أحدث\n\n© 2026 مصطفى أبو محمد.\nبرنامج حر: يمكنك استخدامه ودراسته وتعديله وإعادة توزيعه، بما في ذلك الاستخدام التجاري، بموجب رخصة GNU العامة الإصدار 3 أو أحدث.\nيُقدَّم دون ضمان. الشروط الكاملة في LICENSE.</string>
     <string name="version_format">الإصدار %1$s</string>
     <string name="close">إغلاق</string>
     <string name="label_email">البريد الإلكتروني</string>
