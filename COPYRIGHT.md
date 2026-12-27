@@ -1,21 +1,23 @@
 # Copyright & Licensing
 
-**© 2026 Mustafa Abu Muhammad — All rights reserved.**
+**© 2026 Mustafa Abu Muhammad.**
 
 - **Owner and original developer:** Mustafa Abu Muhammad.
 - **Official source and releases:** the `write2mustaf-cpu/tempmail-pro` GitHub repository.
-- **License:** [![PolyForm Strict 1.0.0](https://img.shields.io/badge/License-PolyForm_Strict-6B4FBB?style=flat-square)](LICENSE) — source-available, not open-source.
+- **License:** [![GNU GPL v3.0 or later](https://img.shields.io/badge/License-GPL_3.0-6B4FBB?style=flat-square)](LICENSE)
 
-## Terms
+TempMail Pro is free software.
 
-1. Personal and noncommercial use is permitted under the license.
-2. Commercial use, redistribution, modification, sublicensing and derivative works require prior written permission.
-3. You may not remove copyright, license or trademark notices, or claim authorship of this project.
-4. Only releases published on the official GitHub Releases page are official releases.
-5. The app is independent from Guerrilla Mail and mail.tm; their names and marks belong to their respective owners.
+## Your rights
+
+You may run, study, modify, distribute and commercialize the software under the GNU General Public License, version 3 or later. If you distribute the software or a modified version, the GPL requires you to provide the corresponding source code and keep the same license.
+
+There is no warranty, to the extent permitted by law.
+
+## Trademarks
+
+The GPL covers copyright and patent permissions for the code. It does not grant permission to use the TempMail Pro name, logo or package identity to imply endorsement. Guerrilla Mail and mail.tm belong to their respective owners.
 
 ## Contributions
 
-By submitting a contribution, you confirm that you have the right to submit it and grant the copyright holder a perpetual, worldwide, irrevocable, royalty-free, transferable right to use, modify, distribute and sublicense it under this repository's license.
-
-For commercial licensing or other permissions, contact the copyright holder through the official repository.
+By submitting a contribution, you confirm that you have the right to submit it and agree that it is licensed under GPL-3.0-or-later, the same license as this repository.

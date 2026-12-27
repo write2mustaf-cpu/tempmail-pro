@@ -45,9 +45,9 @@
     <string name="about_links_title">Bağlantılarımız</string>
     <string name="about_support_title">Destek</string>
     <string name="about_license_title">Lisans</string>
-    <string name="about_license_summary">PolyForm Strict 1.0.0 kapsamında yalnızca kişisel, ticari olmayan kullanım. Lisansı görmek için dokunun.</string>
+    <string name="about_license_summary">GNU GPL v3.0 veya sonrası kapsamında özgür yazılım. Lisansı görmek için dokunun.</string>
     <string name="about_license_open">Lisans metnini görüntüle</string>
-    <string name="about_license_text">TempMail Pro — PolyForm Strict License 1.0.0\n\n© 2026 Mustafa Abu Muhammad. Tüm hakları saklıdır.\nYalnızca kişisel, ticari olmayan kullanım. Dağıtım, değiştirme, ticari kullanım ve alt lisanslama için önceden yazılı izin gerekir.\nGaranti olmadan &quot;olduğu gibi&quot; sağlanır. LICENSE içindeki İngilizce metin belirleyicidir.</string>
+    <string name="about_license_text">TempMail Pro — GNU GPL v3.0 veya sonrası\n\n© 2026 Mustafa Abu Muhammad.\nÖzgür yazılım: GNU GPL v3.0 veya sonrası kapsamında ticari kullanım dahil kullanabilir, inceleyebilir, değiştirebilir ve yeniden dağıtabilirsiniz.\nGaranti yoktur. Tam koşullar: LICENSE.</string>
     <string name="version_format">Sürüm %1$s</string>
     <string name="close">Kapalı</string>
     <string name="label_email">E-posta</string>

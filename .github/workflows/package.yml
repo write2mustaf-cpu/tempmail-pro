@@ -243,7 +243,7 @@ jobs:
             </dl>
             <p>تحقّق بعد التنزيل: <code>sha256sum $name</code></p>
             <footer>
-              <p>الترخيص: PolyForm Strict License 1.0.0</p>
+              <p>الترخيص: GNU GPL v3.0 أو أحدث</p>
               <a class="button secondary" href="https://github.com/write2mustaf-cpu/tempmail-pro/blob/main/LICENSE">نص الترخيص</a>
               <a class="button secondary" href="https://github.com/write2mustaf-cpu/tempmail-pro">المستودع الرسمي</a>
               <p>الوسم: $TAG</p>
