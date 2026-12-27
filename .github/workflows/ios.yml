@@ -1,11 +1,8 @@
 name: iOS build
 
 on:
+  # Run manually on a Mac or a self-hosted macOS runner until hosted macOS runners are available.
   workflow_dispatch:
-  push:
-    paths:
-      - "ios/**"
-      - ".github/workflows/ios.yml"
 
 permissions:
   contents: read
