@@ -45,9 +45,9 @@
     <string name="about_links_title">我们的链接</string>
     <string name="about_support_title">支持</string>
     <string name="about_license_title">执照</string>
-    <string name="about_license_summary">免费供个人使用，并提供源代码供阅读。点击可查看完整的许可证文本。</string>
+    <string name="about_license_summary">根据 PolyForm Strict 1.0.0，仅限个人非商业使用。点击查看许可证。</string>
     <string name="about_license_open">查看许可证文本</string>
-    <string name="about_license_text">TempMail Pro 免费许可证 1.0\n\n1.使用：该应用程序免费供个人、非商业用途。\n2.来源：源代码可供阅读和学习，并可修改供个人使用。\n3.重新分发：未修改的版本可以通过归属重新分发。修改后的版本不得使用应用程序名称或其原始包名称。\n4.隐私：该应用程序不收集任何数据，也不包含广告、跟踪器或分析。\n5.保证：应用程序“按原样”提供，没有任何明示或暗示的保证。\n6.责任：开发者对任何丢失的消息或数据，或因使用而造成的任何损害不承担责任。\n7.商标：mail.tm 属于其所有者；这个应用程序是独立的，不隶属于它。\n8.更新：这些条款可能会随着新的应用程序版本而更新。</string>
+    <string name="about_license_text">TempMail Pro — PolyForm Strict License 1.0.0\n\n© 2026 Mustafa Abu Muhammad。保留所有权利。\n仅限个人非商业使用。分发、修改、商业使用和再许可需事先书面许可。\n按“原样”提供，不附带任何保证。以 LICENSE 中的英文文本为准。</string>
     <string name="version_format">版本 %1$s</string>
     <string name="close">关闭</string>
     <string name="label_email">电子邮件</string>

@@ -6,7 +6,7 @@
 ## المتطلبات
 
 - macOS مع Xcode 15 أو أحدث.
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`.
+- <a href="https://github.com/yonaskolb/XcodeGen"><img src="https://img.shields.io/badge/XcodeGen-181717?style=flat-square&logo=swift&logoColor=white" alt="XcodeGen"></a> — `brew install xcodegen`.
 - حساب Apple Developer للتوقيع والتثبيت على جهاز حقيقي.
 
 ## التوليد والتشغيل

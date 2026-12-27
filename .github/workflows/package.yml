@@ -222,6 +222,8 @@ jobs:
             p.lead { margin:0 0 1.5rem; opacity:.75; }
             a.button { display:block; padding:1rem; border-radius:1.25rem; background:var(--accent); color:var(--bg);
                        text-align:center; text-decoration:none; font-weight:600; }
+            a.button.secondary { display:inline-block; margin:.25rem .35rem 0 0; padding:.6rem .9rem; border-radius:.8rem;
+                       background:var(--card); color:var(--fg); font-size:.85rem; }
             dl { display:grid; grid-template-columns:auto 1fr; gap:.4rem 1rem; background:var(--card);
                  padding:1rem; border-radius:1rem; margin:1.5rem 0; }
             dt { opacity:.7; }
@@ -241,10 +243,10 @@ jobs:
             </dl>
             <p>تحقّق بعد التنزيل: <code>sha256sum $name</code></p>
             <footer>
-              <p>الترخيص: TempMail Pro Free License 1.0 ·
-                 <a href="https://github.com/write2mustaf-cpu/tempmail-pro/blob/main/LICENSE">النص الكامل</a></p>
-              <p>المصدر: <a href="https://github.com/write2mustaf-cpu/tempmail-pro">github.com/write2mustaf-cpu/tempmail-pro</a>
-                 · الوسم: $TAG</p>
+              <p>الترخيص: PolyForm Strict License 1.0.0</p>
+              <a class="button secondary" href="https://github.com/write2mustaf-cpu/tempmail-pro/blob/main/LICENSE">نص الترخيص</a>
+              <a class="button secondary" href="https://github.com/write2mustaf-cpu/tempmail-pro">المستودع الرسمي</a>
+              <p>الوسم: $TAG</p>
             </footer>
           </main>
           </html>

@@ -45,9 +45,9 @@
     <string name="about_links_title">Unsere Links</string>
     <string name="about_support_title">Unterstützung</string>
     <string name="about_license_title">Lizenz</string>
-    <string name="about_license_summary">Kostenlos für den persönlichen Gebrauch, die Quelle kann gelesen werden. Tippen Sie hier, um den vollständigen Lizenztext anzuzeigen.</string>
+    <string name="about_license_summary">Nur für persönliche, nicht kommerzielle Nutzung unter PolyForm Strict 1.0.0. Tippen Sie, um die Lizenz anzuzeigen.</string>
     <string name="about_license_open">Lizenztext anzeigen</string>
-    <string name="about_license_text">Kostenlose TempMail Pro-Lizenz 1.0\n\n1. Nutzung: Die App ist für den persönlichen, nicht kommerziellen Gebrauch kostenlos.\n2. Quelle: Der Quellcode steht zum Lesen und Lernen zur Verfügung und kann für den persönlichen Gebrauch geändert werden.\n3. Weiterverbreitung: Der unveränderte Build kann unter Angabe des Namens weitergegeben werden. Geänderte Builds dürfen weder den App-Namen noch den ursprünglichen Paketnamen verwenden.\n4. Datenschutz: Die App sammelt keine Daten und enthält keine Werbung, Tracker oder Analysen.\n5. Garantie: Die App wird „wie besehen“ bereitgestellt, ohne jegliche ausdrückliche oder stillschweigende Garantie.\n6. Haftung: Der Entwickler haftet nicht für verlorene Nachrichten oder Daten oder für Schäden, die durch die Nutzung entstehen.\n7. Marken: mail.tm gehört seinem Eigentümer; Diese App ist unabhängig und nicht mit ihr verbunden.\n8. Aktualisierungen: Diese Bedingungen können mit neuen App-Versionen aktualisiert werden.</string>
+    <string name="about_license_text">TempMail Pro — PolyForm Strict License 1.0.0\n\n© 2026 Mustafa Abu Muhammad. Alle Rechte vorbehalten.\nNur persönliche, nicht kommerzielle Nutzung. Verbreitung, Änderung, kommerzielle Nutzung und Unterlizenzierung benötigen vorherige schriftliche Erlaubnis.\nBereitgestellt „wie besehen“, ohne Garantie. Der englische Text in LICENSE ist maßgeblich.</string>
     <string name="version_format">Version %1$s</string>
     <string name="close">Schließen</string>
     <string name="label_email">E-Mail</string>

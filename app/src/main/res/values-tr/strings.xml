@@ -45,9 +45,9 @@
     <string name="about_links_title">Bağlantılarımız</string>
     <string name="about_support_title">Destek</string>
     <string name="about_license_title">Lisans</string>
-    <string name="about_license_summary">Kaynağın okunabileceği şekilde kişisel kullanım için ücretsizdir. Lisans metninin tamamını görüntülemek için dokunun.</string>
+    <string name="about_license_summary">PolyForm Strict 1.0.0 kapsamında yalnızca kişisel, ticari olmayan kullanım. Lisansı görmek için dokunun.</string>
     <string name="about_license_open">Lisans metnini görüntüle</string>
-    <string name="about_license_text">TempMail Pro Ücretsiz Lisans 1.0\n\n1. Kullanım: Uygulama kişisel, ticari olmayan kullanım için ücretsizdir.\n2. Kaynak: kaynak kodu okunabilir ve öğrenilebilir ve kişisel kullanım için değiştirilebilir.\n3. Yeniden dağıtım: Değiştirilmemiş yapı, atıfla yeniden dağıtılabilir. Değiştirilen derlemeler, uygulama adını veya orijinal paket adını kullanmamalıdır.\n4. Gizlilik: Uygulama hiçbir veri toplamaz ve hiçbir reklam, izleyici veya analiz içermez.\n5. Garanti: Uygulama, açık veya zımni herhangi bir garanti olmaksızın "olduğu gibi" sağlanır.\n6. Sorumluluk: Geliştirici, kaybolan mesaj veya verilerden ya da kullanımdan kaynaklanan zararlardan sorumlu değildir.\n7. Ticari markalar: mail.tm sahibine aittir; Bu uygulama bağımsızdır ve ona bağlı değildir.\n8. Güncellemeler: Bu şartlar yeni uygulama sürümleriyle güncellenebilir.</string>
+    <string name="about_license_text">TempMail Pro — PolyForm Strict License 1.0.0\n\n© 2026 Mustafa Abu Muhammad. Tüm hakları saklıdır.\nYalnızca kişisel, ticari olmayan kullanım. Dağıtım, değiştirme, ticari kullanım ve alt lisanslama için önceden yazılı izin gerekir.\nGaranti olmadan &quot;olduğu gibi&quot; sağlanır. LICENSE içindeki İngilizce metin belirleyicidir.</string>
     <string name="version_format">Sürüm %1$s</string>
     <string name="close">Kapalı</string>
     <string name="label_email">E-posta</string>
