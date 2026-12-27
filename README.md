@@ -297,7 +297,7 @@ the same key, so newer versions install over older ones without losing your save
 | **بيانات التحديث** | يقرأ التطبيق [`الإصدارات`](https://api.github.com/repos/write2mustaf-cpu/tempmail-pro/releases/latest) مباشرة؛ وملف `version.json` مرفق للتحقق اليدوي والأدوات |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي (CN=TempMail Pro) |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
-| **Appteka** | [TempMail Pro 1.10.11](https://appteka.store/app/0ffr354250) — آخر نسخة منشورة هناك؛ نسخة 1.10.12 متاحة أعلاه على GitHub |
+| **Appteka** | [TempMail Pro 1.10.12](https://appteka.store/app/651r354317) — نفس APK الموقّع، 8 لقطات شاشة، وتحميل مطابق لـSHA-256 |
 
 <a href="https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.12/TempMailPro-1.10.12.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.10.12-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.10.12"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
