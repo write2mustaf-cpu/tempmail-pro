@@ -137,7 +137,8 @@ object Api {
                     return response.body
                 }
                 val error = ApiException(response.status, response.body.take(500), retryAfter(response.headers["retry-after"]))
-                if (!usingFallback && error.status in 502..504 && switchToFallback()) {
+                // A 5xx means this endpoint is unhealthy; the configured fallback may still answer.
+                if (!usingFallback && error.status in 500..599 && switchToFallback()) {
                     usingFallback = true
                     attempt = 0
                     continue
@@ -433,6 +434,7 @@ object Api {
         contentType: String,
     ): HttpURLConnection {
         val url = if (pathOrUrl.startsWith("http")) pathOrUrl else base + pathOrUrl
+        if (!url.startsWith("https://")) throw ApiException(400, "insecure request")
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.requestMethod = method
         connection.connectTimeout = 15_000

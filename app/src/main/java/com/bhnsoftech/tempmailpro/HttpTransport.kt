@@ -70,6 +70,9 @@ class UrlConnectionTransport(
     private val maxResponseChars: Int = 4_000_000,
 ) : HttpTransport {
     override fun execute(request: HttpRequest): HttpResponse {
+        // Every caller validates its own base, but the socket layer is the last line of defence: a
+        // config or redirect mistake must fail closed instead of sending a bearer token over HTTP.
+        if (!request.url.startsWith("https://")) throw IOException("refusing a non-HTTPS request")
         val connection = URL(request.url).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = request.method

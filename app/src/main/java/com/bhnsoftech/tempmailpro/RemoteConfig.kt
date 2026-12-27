@@ -94,6 +94,7 @@ object RemoteConfig {
         timeoutMs: Int,
     ): Boolean =
         runCatching {
+            if (!base.startsWith("https://")) return false
             val connection = URL("$base/health").openConnection() as HttpURLConnection
             connection.requestMethod = "GET"
             connection.connectTimeout = timeoutMs
