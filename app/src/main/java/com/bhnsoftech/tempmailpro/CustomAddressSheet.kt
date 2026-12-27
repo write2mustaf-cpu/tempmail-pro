@@ -177,8 +177,6 @@ class CustomAddressSheet : BottomSheetDialogFragment() {
                 .orEmpty()
         if (domain.isBlank()) return
         val address = "$name@$domain"
-        val previousId = prefs.accountId
-        val previousToken = prefs.token
 
         setBusy(true)
         io.execute {
@@ -196,9 +194,6 @@ class CustomAddressSheet : BottomSheetDialogFragment() {
                     domain,
                     created.provider.ifBlank { Providers.forDomain(domain)?.id.orEmpty() },
                 )
-                if (previousId != null && previousToken != null) {
-                    runCatching { Api.deleteAccount(previousToken, previousId) }
-                }
                 main.post {
                     if (!isAdded) return@post
                     setBusy(false)

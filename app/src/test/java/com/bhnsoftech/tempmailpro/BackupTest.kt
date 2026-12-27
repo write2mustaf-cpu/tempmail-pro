@@ -97,12 +97,12 @@ class BackupTest {
     }
 
     @Test
-    fun aRestoreStillRespectsTheFiveAddressCap() {
-        val existing = (1..5).map { account("old$it@x.com") }
+    fun aRestoreStillRespectsTheAddressCap() {
+        val existing = (1..SavedAccounts.LIMIT).map { account("old$it@x.com") }
         val merged = Backup.mergeAccounts(existing, (1..3).map { account("new$it@x.com") })
         assertEquals(SavedAccounts.LIMIT, merged.size)
         assertTrue(merged.any { it.address == "new1@x.com" })
-        assertFalse(merged.any { it.address == "old5@x.com" })
+        assertFalse(merged.any { it.address == "old${SavedAccounts.LIMIT}@x.com" })
     }
 
     @Test

@@ -792,13 +792,8 @@ class MainActivity : AppCompatActivity() {
     ) {
         showProgress(true)
         addressView.text = getString(R.string.creating)
-        val previousId = prefs.accountId
-        val previousToken = prefs.token
         io.execute {
             try {
-                if (forceNew && previousId != null && previousToken != null) {
-                    runCatching { Api.deleteAccount(previousToken, previousId) }
-                }
                 val domains = runCatching { DomainStore.refresh(prefs) }.getOrElse { DomainStore.live(prefs) }
                 if (domains.isEmpty()) throw IllegalStateException(getString(R.string.no_domains))
                 val candidates = DomainStore.candidates(domains, preferredDomain, prefs.domain, forceNew)

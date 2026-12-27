@@ -22,7 +22,7 @@ data class SavedAccount(
  * de-duplication and unread bookkeeping can be tested without Android.
  */
 object SavedAccounts {
-    const val LIMIT = 5
+    const val LIMIT = 20
 
     fun parse(json: String?): List<SavedAccount> {
         if (json.isNullOrBlank()) return emptyList()

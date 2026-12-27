@@ -148,7 +148,11 @@ def token_secret(authorization: str | None) -> str | None:
     if token.startswith(LINSHI_PREFIX):
         return token
     if token.startswith(multi_engine.TOKEN_PREFIX):
-        return token
+        # A token-shaped string that is not a real issued session must be a 401, not an
+        # empty inbox. Older builds could otherwise keep a dead token forever.
+        if multi_engine.parse_token(token) is None:
+            return None
+        return token if db.find_mail_session_by_secret(token) is not None else None
     return None
 
 

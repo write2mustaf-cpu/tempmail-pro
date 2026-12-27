@@ -69,6 +69,10 @@ object Api {
     @Volatile
     private var fallback: String? = null
 
+    /** Tests replace this with a fake; production always uses a real socket. */
+    @Volatile
+    internal var transport: HttpTransport = UrlConnectionTransport()
+
     private val fallbackLock = Any()
 
     /** Takes the fallback once. The old `fallback!!` could race with another request clearing it. */
@@ -95,58 +99,6 @@ object Api {
         fallback = value
     }
 
-    private fun open(
-        method: String,
-        pathOrUrl: String,
-        token: String?,
-        body: String?,
-        contentType: String,
-    ): HttpURLConnection {
-        val url = if (pathOrUrl.startsWith("http")) pathOrUrl else base + pathOrUrl
-        val connection = URL(url).openConnection() as HttpURLConnection
-        connection.requestMethod = method
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 15_000
-        connection.instanceFollowRedirects = false
-        connection.setRequestProperty("Accept", "application/json")
-        connection.setRequestProperty("User-Agent", USER_AGENT)
-        if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
-        if (body != null) {
-            connection.doOutput = true
-            connection.setRequestProperty("Content-Type", contentType)
-            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-        }
-        return connection
-    }
-
-    private fun read(connection: HttpURLConnection): String {
-        val status = connection.responseCode
-        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-        val text =
-            stream
-                ?.bufferedReader()
-                ?.use { reader ->
-                    val builder = StringBuilder()
-                    val buffer = CharArray(8 * 1024)
-                    var total = 0
-                    while (true) {
-                        val count = reader.read(buffer)
-                        if (count < 0) break
-                        total += count
-                        if (total > MAX_RESPONSE_CHARS) throw IOException("mail response is too large")
-                        builder.append(buffer, 0, count)
-                    }
-                    builder.toString()
-                } ?: ""
-        if (status !in 200..299) {
-            throw ApiException(status, text.take(500), retryAfter(connection.getHeaderField("Retry-After")))
-        }
-        return text
-    }
-
-    /** `Retry-After` is either a number of seconds or an HTTP date; only the first form is worth honouring. */
-    internal fun retryAfter(header: String?): Int? = header?.trim()?.toIntOrNull()?.takeIf { it > 0 }
-
     private fun request(
         method: String,
         pathOrUrl: String,
@@ -157,18 +109,39 @@ object Api {
         var attempt = 0
         var usingFallback = false
         while (true) {
-            var connection: HttpURLConnection? = null
+            val url = if (pathOrUrl.startsWith("http")) pathOrUrl else base + pathOrUrl
+            val headers =
+                buildMap {
+                    put("Accept", "application/json")
+                    put("User-Agent", USER_AGENT)
+                    if (token != null) put("Authorization", "Bearer $token")
+                }
             try {
-                connection = open(method, pathOrUrl, token, body, contentType)
-                return read(connection)
-            } catch (e: ApiException) {
-                if (!usingFallback && e.status in 502..504 && switchToFallback()) {
+                val response =
+                    transport.execute(
+                        HttpRequest(
+                            method = method,
+                            url = url,
+                            headers = headers,
+                            body = body,
+                            contentType = contentType,
+                        ),
+                    )
+                if (response.status in 200..299) {
+                    // A delete answers 204 with no body; every read must return a body.
+                    if (method != "DELETE" && response.body.isBlank()) {
+                        throw UnexpectedResponseException("$method $pathOrUrl returned an empty body")
+                    }
+                    return response.body
+                }
+                val error = ApiException(response.status, response.body.take(500), retryAfter(response.headers["retry-after"]))
+                if (!usingFallback && error.status in 502..504 && switchToFallback()) {
                     usingFallback = true
                     attempt = 0
                     continue
                 }
-                if (!RetryPolicy.retryable(e) || attempt >= RetryPolicy.DELAYS_MS.size) throw e
-                Thread.sleep(RetryPolicy.delayMillis(attempt, e.retryAfterSeconds))
+                if (!RetryPolicy.retryable(error) || attempt >= RetryPolicy.DELAYS_MS.size) throw error
+                RetryPolicy.pause(RetryPolicy.delayMillis(attempt, error.retryAfterSeconds))
                 attempt++
             } catch (e: IOException) {
                 if (!usingFallback && switchToFallback()) {
@@ -178,28 +151,25 @@ object Api {
                 }
                 // A dropped connection or a timeout is transient: retry, then let the caller classify it.
                 if (attempt >= RetryPolicy.DELAYS_MS.size) throw e
-                Thread.sleep(RetryPolicy.delayMillis(attempt, null))
+                RetryPolicy.pause(RetryPolicy.delayMillis(attempt, null))
                 attempt++
-            } finally {
-                connection?.disconnect()
             }
         }
     }
 
+    /** `Retry-After` is either a number of seconds or an HTTP date; only the first form is worth honouring. */
+    internal fun retryAfter(header: String?): Int? = header?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+
     // mail.tm returns a plain JSON array for Accept: application/json and a Hydra
     // collection for application/ld+json, so both shapes have to be accepted.
-    private fun members(text: String): JSONArray {
-        val trimmed = text.trim()
-        if (trimmed.startsWith("[")) return JSONArray(trimmed)
-        return JSONObject(trimmed).optJSONArray("hydra:member") ?: JSONArray()
-    }
+    private fun members(text: String): JSONArray = Json.members(text, "messages")
 
     fun domains(): List<String> = parseDomains(request("GET", "/domains?page=1", null, null, "application/json"))
 
     fun providers(): List<ProviderStatus> = parseProviders(request("GET", "/providers", null, null, "application/json"))
 
     internal fun parseProviders(text: String): List<ProviderStatus> {
-        val root = JSONObject(text)
+        val root = Json.objectOf(text, "providers")
         val result = ArrayList<ProviderStatus>()
         val multi = root.optJSONArray("multiProviders")
         if (multi != null && multi.length() > 0) {
@@ -274,9 +244,11 @@ object Api {
         password: String,
     ): CreatedAccount {
         val payload = JSONObject().put("address", address).put("password", password).toString()
-        val json = JSONObject(request("POST", "/accounts", null, payload, "application/json"))
+        val json = Json.objectOf(request("POST", "/accounts", null, payload, "application/json"), "account")
+        val created = json.optString("id").ifBlank { json.optString("address") }
+        if (created.isBlank()) throw UnexpectedResponseException("account creation returned no address")
         return CreatedAccount(
-            address = json.optString("id").ifBlank { json.optString("address") },
+            address = created,
             provider = json.optString("provider"),
         )
     }
@@ -286,8 +258,9 @@ object Api {
         password: String,
     ): String {
         val payload = JSONObject().put("address", address).put("password", password).toString()
-        val json = JSONObject(request("POST", "/token", null, payload, "application/json"))
-        return json.optString("token")
+        val json = Json.objectOf(request("POST", "/token", null, payload, "application/json"), "token")
+        return json.optString("token").takeIf { it.isNotBlank() }
+            ?: throw UnexpectedResponseException("token endpoint returned no token")
     }
 
     fun messages(token: String): List<MailSummary> = parseMessages(request("GET", "/messages?page=1", token, null, "application/json"))
@@ -321,7 +294,9 @@ object Api {
     ): MailDetail = parseDetail(request("GET", "/messages/$id", token, null, "application/json"))
 
     internal fun parseDetail(text: String): MailDetail {
-        val json = JSONObject(text)
+        val json = Json.objectOf(text, "message")
+        val id = json.optString("id")
+        if (id.isBlank()) throw UnexpectedResponseException("message detail returned no id", text.take(300))
         val from = json.optJSONObject("from")
 
         val htmlBuilder = StringBuilder()
@@ -446,6 +421,32 @@ object Api {
         if (!resolved.startsWith("https://")) throw ApiException(400, "insecure redirect")
         return resolved
     }
+    /** Attachments stream to disk, so they keep their own connection instead of going through a String transport. */
+    private fun open(
+        method: String,
+        pathOrUrl: String,
+        token: String?,
+        body: String?,
+        contentType: String,
+    ): HttpURLConnection {
+        val url = if (pathOrUrl.startsWith("http")) pathOrUrl else base + pathOrUrl
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.requestMethod = method
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 15_000
+        connection.instanceFollowRedirects = false
+        connection.setRequestProperty("Accept", "application/json")
+        connection.setRequestProperty("User-Agent", USER_AGENT)
+        if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
+        if (body != null) {
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", contentType)
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+        }
+        return connection
+    }
+
+
 
     fun download(
         token: String,

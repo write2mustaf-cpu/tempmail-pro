@@ -21,6 +21,8 @@ class App : Application() {
             LocaleSettings.apply(prefs.language)
         }
         SecurityGuard.assessInBackground(this)
+        // Bundled config is read without a network; the remote copy is refreshed on its own thread.
+        RemoteConfig.ensure(this)
         RemoteConfig.refresh(this)
     }
 
