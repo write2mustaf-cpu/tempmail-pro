@@ -52,7 +52,9 @@ internal object SecurityApi {
         body: String,
     ): Answer? =
         runCatching {
-            val connection = URL(base + path).openConnection() as HttpURLConnection
+            val target = base + path
+            if (!target.startsWith("https://")) throw IllegalArgumentException("insecure security endpoint")
+            val connection = URL(target).openConnection() as HttpURLConnection
             connection.requestMethod = "POST"
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS

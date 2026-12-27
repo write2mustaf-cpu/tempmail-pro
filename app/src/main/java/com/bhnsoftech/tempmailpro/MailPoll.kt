@@ -1,6 +1,7 @@
 package com.bhnsoftech.tempmailpro
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -28,6 +29,7 @@ object MailPoll {
         val minutes = ConfigStore.current.backgroundMinutes
         val request =
             PeriodicWorkRequestBuilder<MailPollWorker>(minutes, TimeUnit.MINUTES)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .setConstraints(
                     Constraints
                         .Builder()
@@ -46,6 +48,7 @@ object MailPoll {
         val request =
             OneTimeWorkRequestBuilder<MailPollWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
         runCatching {
             WorkManager

@@ -1,6 +1,7 @@
 package com.bhnsoftech.tempmailpro.provider
 
 import com.bhnsoftech.tempmailpro.ApiException
+import com.bhnsoftech.tempmailpro.BuildConfig
 import com.bhnsoftech.tempmailpro.ConfigStore
 import com.bhnsoftech.tempmailpro.HttpRequest
 import com.bhnsoftech.tempmailpro.HttpResponse
@@ -109,7 +110,7 @@ internal class ProviderHttp(
     }
 
     companion object {
-        const val USER_AGENT = "TempMailPro/1.10.11 (Android)"
+        val USER_AGENT: String = "TempMailPro/" + BuildConfig.VERSION_NAME + " (Android)"
     }
 }
 
