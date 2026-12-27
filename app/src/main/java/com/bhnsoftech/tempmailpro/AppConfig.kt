@@ -124,12 +124,18 @@ data class AppConfig(
                 configTimeoutMs = timeout(timeouts, "configMs", bundled.configTimeoutMs),
                 healthTimeoutMs = timeout(timeouts, "healthMs", bundled.healthTimeoutMs),
                 retryDelaysMs = delays(retry, bundled.retryDelaysMs),
-                maxRetryAfterMs = retry?.optLong("maxRetryAfterMs", bundled.maxRetryAfterMs)
-                    ?.coerceIn(1_000L, 120_000L) ?: bundled.maxRetryAfterMs,
-                foregroundSeconds = refresh?.optInt("foregroundSeconds", bundled.foregroundSeconds)
-                    ?.coerceIn(10, 600) ?: bundled.foregroundSeconds,
-                backgroundMinutes = refresh?.optLong("backgroundMinutes", bundled.backgroundMinutes)
-                    ?.coerceIn(15L, 1_440L) ?: bundled.backgroundMinutes,
+                maxRetryAfterMs =
+                    retry
+                        ?.optLong("maxRetryAfterMs", bundled.maxRetryAfterMs)
+                        ?.coerceIn(1_000L, 120_000L) ?: bundled.maxRetryAfterMs,
+                foregroundSeconds =
+                    refresh
+                        ?.optInt("foregroundSeconds", bundled.foregroundSeconds)
+                        ?.coerceIn(10, 600) ?: bundled.foregroundSeconds,
+                backgroundMinutes =
+                    refresh
+                        ?.optLong("backgroundMinutes", bundled.backgroundMinutes)
+                        ?.coerceIn(15L, 1_440L) ?: bundled.backgroundMinutes,
             )
         }
 
@@ -189,8 +195,13 @@ data class AppConfig(
         private fun httpsList(array: JSONArray?): List<String> {
             if (array == null) return emptyList()
             return (0 until array.length())
-                .mapNotNull { array.optString(it).trim().trimEnd('/').takeIf(::isHttps) }
-                .distinct()
+                .mapNotNull {
+                    array
+                        .optString(it)
+                        .trim()
+                        .trimEnd('/')
+                        .takeIf(::isHttps)
+                }.distinct()
         }
 
         private fun domainList(array: JSONArray?): List<String> {

@@ -1,6 +1,5 @@
 package com.bhnsoftech.tempmailpro
 
-import com.bhnsoftech.tempmailpro.provider.Providers
 import java.util.Random
 
 /**
@@ -36,19 +35,7 @@ internal object SessionRecovery {
      * Registers a replacement for the dead address and stores it. Blocking: call it off the main thread.
      * The domain list is refreshed first, because the dead address usually died with its domain.
      */
-    fun recover(prefs: Prefs): String {
-        RateGate.acquire()
-        val domains = DomainStore.refresh(prefs)
-        val deadDomain = prefs.address?.substringAfter('@', "")
-        val address = candidate(domains, deadDomain, randomName()) ?: throw ApiException(404, "no domain")
-        val password = randomPassword()
-        val accountId = Api.createAccount(address, password)
-        val token = Api.login(address, password)
-        if (token.isBlank()) throw ApiException(401, "empty token")
-        val domain = address.substringAfter('@')
-        prefs.saveAccount(address, password, accountId, token, domain, Providers.forDomain(domain)?.id.orEmpty())
-        return address
-    }
+    fun recover(prefs: Prefs): String = MailService.recover(prefs)
 
     fun randomName(random: Random = Random()): String =
         buildString {

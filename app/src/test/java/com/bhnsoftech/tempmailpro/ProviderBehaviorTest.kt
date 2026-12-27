@@ -104,8 +104,10 @@ class ProviderBehaviorTest {
             """.trimIndent(),
         )
         val provider = GuerrillaMailProvider(config, http("guerrilla"))
-        val message = provider.messages(ProviderSession("a@grr.la", "", "sid-1", "a@grr.la", "guerrilla", "grr.la"))
-            .single()
+        val message =
+            provider
+                .messages(ProviderSession("a@grr.la", "", "sid-1", "a@grr.la", "guerrilla", "grr.la"))
+                .single()
         assertEquals("1", message.id)
         assertEquals("Sender", message.senderName)
         assertEquals("s@example.com", message.senderAddress)
@@ -119,10 +121,11 @@ class ProviderBehaviorTest {
         listOf("", "{}", "<html></html>").forEach { body ->
             responses.clear()
             repeat(3) { respond(200, body) }
-            val error = runCatching {
-                GuerrillaMailProvider(config, http("guerrilla"))
-                    .messages(ProviderSession("a@grr.la", "", "sid-1", "a@grr.la", "guerrilla", "grr.la"))
-            }.exceptionOrNull()
+            val error =
+                runCatching {
+                    GuerrillaMailProvider(config, http("guerrilla"))
+                        .messages(ProviderSession("a@grr.la", "", "sid-1", "a@grr.la", "guerrilla", "grr.la"))
+                }.exceptionOrNull()
             assertTrue("$body -> $error", error is UnexpectedResponseException)
         }
     }
@@ -130,10 +133,11 @@ class ProviderBehaviorTest {
     @Test
     fun guerrillaMarksAMissingMessageAsGoneNotAsAnEmptyMessage() {
         respond(404, "not found")
-        val error = runCatching {
-            GuerrillaMailProvider(config, http("guerrilla"))
-                .message(ProviderSession("a@grr.la", "", "sid-1", "a@grr.la", "guerrilla", "grr.la"), "9")
-        }.exceptionOrNull()
+        val error =
+            runCatching {
+                GuerrillaMailProvider(config, http("guerrilla"))
+                    .message(ProviderSession("a@grr.la", "", "sid-1", "a@grr.la", "guerrilla", "grr.la"), "9")
+            }.exceptionOrNull()
         assertEquals(FailureKind.GONE, Failures.kind(error!!))
     }
 
@@ -151,10 +155,11 @@ class ProviderBehaviorTest {
     @Test
     fun mailTmWithNoActiveDomainFailsBeforeCreatingAnything() {
         respond(200, """{"hydra:member":[]}""")
-        val error = runCatching {
-            MailTmProvider(config.copy(id = "mail.tm", kind = "mailtm", baseUrl = "https://api.mail.tm"), http("mail.tm"))
-                .create("x@mail.tm", "p")
-        }.exceptionOrNull()
+        val error =
+            runCatching {
+                MailTmProvider(config.copy(id = "mail.tm", kind = "mailtm", baseUrl = "https://api.mail.tm"), http("mail.tm"))
+                    .create("x@mail.tm", "p")
+            }.exceptionOrNull()
         assertTrue(error is ApiException)
         assertEquals(503, (error as ApiException).status)
         assertEquals(1, calls.size)
@@ -182,7 +187,8 @@ class ProviderBehaviorTest {
         )
         val provider = MailTmProvider(config.copy(id = "mail.tm", kind = "mailtm", baseUrl = "https://api.mail.tm"), http("mail.tm"))
         val message =
-            provider.messages(ProviderSession("probe@mail.tm", "p", "jwt-1", "acc-1", "mail.tm", "mail.tm"))
+            provider
+                .messages(ProviderSession("probe@mail.tm", "p", "jwt-1", "acc-1", "mail.tm", "mail.tm"))
                 .single()
         assertEquals("m1", message.id)
         assertEquals("Bearer jwt-1", calls.single().headers["Authorization"])
@@ -204,10 +210,11 @@ class ProviderBehaviorTest {
     @Test
     fun mailTmA401IsFinal() {
         respond(401, """{"detail":"expired"}""")
-        val error = runCatching {
-            MailTmProvider(config.copy(id = "mail.tm", kind = "mailtm", baseUrl = "https://api.mail.tm"), http("mail.tm"))
-                .messages(ProviderSession("probe@mail.tm", "p", "bad", "acc-1", "mail.tm", "mail.tm"))
-        }.exceptionOrNull()
+        val error =
+            runCatching {
+                MailTmProvider(config.copy(id = "mail.tm", kind = "mailtm", baseUrl = "https://api.mail.tm"), http("mail.tm"))
+                    .messages(ProviderSession("probe@mail.tm", "p", "bad", "acc-1", "mail.tm", "mail.tm"))
+            }.exceptionOrNull()
         assertEquals(401, (error as ApiException).status)
         assertEquals(1, calls.size)
     }
@@ -215,10 +222,11 @@ class ProviderBehaviorTest {
     @Test
     fun mailTmADetailWithoutAnIdIsGone() {
         respond(200, """{"subject":"no id"}""")
-        val error = runCatching {
-            MailTmProvider(config.copy(id = "mail.tm", kind = "mailtm", baseUrl = "https://api.mail.tm"), http("mail.tm"))
-                .message(ProviderSession("probe@mail.tm", "p", "jwt-1", "acc-1", "mail.tm", "mail.tm"), "m1")
-        }.exceptionOrNull()
+        val error =
+            runCatching {
+                MailTmProvider(config.copy(id = "mail.tm", kind = "mailtm", baseUrl = "https://api.mail.tm"), http("mail.tm"))
+                    .message(ProviderSession("probe@mail.tm", "p", "jwt-1", "acc-1", "mail.tm", "mail.tm"), "m1")
+            }.exceptionOrNull()
         assertEquals(FailureKind.GONE, Failures.kind(error!!))
     }
 }

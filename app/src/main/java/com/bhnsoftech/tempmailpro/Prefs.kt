@@ -3,11 +3,13 @@ package com.bhnsoftech.tempmailpro
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
+import com.bhnsoftech.tempmailpro.data.AddressCache
 
 class Prefs(
     context: Context,
 ) {
-    private val sp = context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
+    private val app = context.applicationContext
+    private val sp = app.getSharedPreferences(NAME, Context.MODE_PRIVATE)
 
     var address: String?
         get() = secret(KEY_ADDRESS)
@@ -46,6 +48,13 @@ class Prefs(
             putSecret(KEY_PROVIDER, value)
         }
 
+    /** The client transport of the active address: platform, guerrilla or mail.tm. */
+    var transport: String
+        get() = secret(KEY_TRANSPORT) ?: ""
+        set(value) {
+            putSecret(KEY_TRANSPORT, value)
+        }
+
     var domainCacheJson: String?
         get() = sp.getString(KEY_DOMAIN_CACHE, null)
         set(value) {
@@ -63,6 +72,7 @@ class Prefs(
         get() = SavedAccounts.parse(accountsJson)
         set(value) {
             accountsJson = SavedAccounts.encode(value)
+            AddressCache.save(app, value)
         }
 
     var accountsJson: String?
@@ -198,6 +208,7 @@ class Prefs(
         this.token = token
         this.domain = domain
         this.provider = boundProvider
+        this.transport = boundTransport
         accounts =
             SavedAccounts.upsert(
                 accounts,
@@ -219,6 +230,38 @@ class Prefs(
         accounts = SavedAccounts.remove(accounts, address)
     }
 
+    fun currentAccount(): SavedAccount? =
+        SavedAccounts.find(accounts, address)
+            ?: address?.let { value ->
+                SavedAccount(
+                    address = value,
+                    password = password.orEmpty(),
+                    accountId = accountId.orEmpty(),
+                    token = token.orEmpty(),
+                    domain = domain.orEmpty(),
+                    unread = 0,
+                    addedAt = 0L,
+                    provider = provider,
+                    transport = transport,
+                )
+            }
+
+    fun updateToken(
+        accountAddress: String,
+        fresh: String,
+    ) {
+        accounts = SavedAccounts.withToken(accounts, accountAddress, fresh)
+        if (address == accountAddress) token = fresh
+    }
+
+    fun updateTransport(
+        accountAddress: String,
+        fresh: String,
+    ) {
+        accounts = SavedAccounts.withTransport(accounts, accountAddress, fresh)
+        if (address == accountAddress) transport = fresh
+    }
+
     fun clearAccount() {
         val address = this.address
         sp.edit {
@@ -228,6 +271,7 @@ class Prefs(
             remove(KEY_TOKEN)
             remove(KEY_DOMAIN)
             remove(KEY_PROVIDER)
+            remove(KEY_TRANSPORT)
         }
         if (address != null) forgetAccount(address)
     }
@@ -270,6 +314,7 @@ class Prefs(
         const val KEY_TOKEN = "token"
         const val KEY_DOMAIN = "domain"
         const val KEY_PROVIDER = "provider"
+        const val KEY_TRANSPORT = "transport"
         const val KEY_ACCOUNTS = "accounts"
         const val KEY_AUTO_REFRESH = "auto_refresh"
         const val KEY_AUTO_COPY = "auto_copy_code"

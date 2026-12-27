@@ -17,24 +17,32 @@ object MailPoll {
 
     fun sync(context: Context) {
         val manager = runCatching { WorkManager.getInstance(context.applicationContext) }.getOrNull() ?: return
-        val enabled = runCatching { Prefs(context).notifyMail }.getOrDefault(false)
+        val prefs = Prefs(context)
+        val enabled = prefs.autoRefresh || prefs.notifyMail
         if (!enabled) {
             runCatching { manager.cancelUniqueWork(WORK) }
             runCatching { manager.cancelUniqueWork(NOW) }
             MailWatchService.stop(context)
             return
         }
+        val minutes = ConfigStore.current.backgroundMinutes
         val request =
-            PeriodicWorkRequestBuilder<MailPollWorker>(MailAlerts.INTERVAL_MINUTES, TimeUnit.MINUTES)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                .build()
+            PeriodicWorkRequestBuilder<MailPollWorker>(minutes, TimeUnit.MINUTES)
+                .setConstraints(
+                    Constraints
+                        .Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .setRequiresBatteryNotLow(true)
+                        .build(),
+                ).build()
         runCatching { manager.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request) }
         MailWatchService.start(context)
     }
 
     /** Runs one poll immediately, e.g. the moment connectivity returns. */
     fun pollNow(context: Context) {
-        if (!runCatching { Prefs(context).notifyMail }.getOrDefault(false)) return
+        val prefs = Prefs(context)
+        if (!prefs.autoRefresh && !prefs.notifyMail) return
         val request =
             OneTimeWorkRequestBuilder<MailPollWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())

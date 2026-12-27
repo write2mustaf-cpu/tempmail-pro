@@ -22,6 +22,7 @@ import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
+import com.bhnsoftech.tempmailpro.data.MessageCache
 import com.bhnsoftech.tempmailpro.provider.Providers
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
@@ -215,15 +216,26 @@ class MessageActivity : AppCompatActivity() {
         cancelServerRetry()
         io.execute {
             try {
-                val detail =
-                    withFreshToken(prefs) { token ->
-                        val item = Api.message(token, messageId)
-                        runCatching { Api.markSeen(token, messageId) }
-                        item
-                    }
+                val account = prefs.currentAccount() ?: throw ApiException(401, "no account")
+                val detail = MailService.message(prefs, account, messageId)
+                MessageCache.saveDetail(this, account.address, detail)
+                MailService.markSeen(prefs, account, messageId)
                 ui { render(detail) }
             } catch (t: Throwable) {
-                ui { showFailure(t) }
+                val cached =
+                    if (Failures.kind(t) == FailureKind.DEAD || Failures.kind(t) == FailureKind.GONE) {
+                        null
+                    } else {
+                        MessageCache.loadDetail(this, prefs.address.orEmpty(), messageId)
+                    }
+                ui {
+                    if (cached != null) {
+                        render(cached)
+                        snackbar(describeFailure(t))
+                    } else {
+                        showFailure(t)
+                    }
+                }
             }
         }
     }
@@ -235,7 +247,7 @@ class MessageActivity : AppCompatActivity() {
     private fun providerName(): String {
         val bound = prefs.provider
         if (bound.isNotBlank()) return Providers.displayName(bound)
-        return Providers.forAddress(prefs.address)?.displayName ?: Providers.displayName(null)
+        return Providers.displayName(prefs.address?.substringAfter('@', ""))
     }
 
     private fun showFailure(t: Throwable) {
@@ -598,7 +610,8 @@ class MessageActivity : AppCompatActivity() {
                 val directory = File(cacheDir, "attachments").apply { mkdirs() }
                 pruneOldAttachments(directory)
                 val file = File(directory, sanitizeFileName(attachment.filename))
-                withFreshToken(prefs) { token -> Api.download(token, attachment.downloadUrl, file) }
+                val account = prefs.currentAccount() ?: throw ApiException(401, "no account")
+                MailService.download(prefs, account, attachment.downloadUrl, file)
                 ui {
                     snackbar(getString(R.string.downloaded))
                     openFile(file)
@@ -665,7 +678,8 @@ class MessageActivity : AppCompatActivity() {
     private fun deleteMessage() {
         io.execute {
             try {
-                withFreshToken(prefs) { token -> Api.deleteMessage(token, messageId) }
+                val account = prefs.currentAccount() ?: throw ApiException(401, "no account")
+                MailService.deleteMessage(prefs, account, messageId)
                 ui {
                     snackbar(getString(R.string.message_deleted))
                     finish()

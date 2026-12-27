@@ -131,7 +131,10 @@ object RemoteConfig {
 
     private fun readAsset(context: Context): String? =
         runCatching {
-            context.assets.open("config.json").bufferedReader().use { it.readText().take(MAX_CONFIG_BYTES) }
+            context.assets
+                .open("config.json")
+                .bufferedReader()
+                .use { it.readText().take(MAX_CONFIG_BYTES) }
         }.getOrNull()
 
     private fun legacyMessage(text: String?): String? =

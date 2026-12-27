@@ -269,4 +269,11 @@
     <string name="security_blocked_close">Закрыть</string>
     <string name="error_message_gone">Этого письма больше нет на сервере — возможно, оно удалено или устарело</string>
     <string name="mail_private">Новое письмо — откройте приложение</string>
+    <string name="failover_title">Провайдер недоступен</string>
+    <string name="failover_message">%1$s недоступен. %2$s может создать новый адрес. Текущий адрес %3$s и его письма сохранены.</string>
+    <string name="failover_switch">Перейти на %1$s</string>
+    <string name="failover_keep">Оставить текущий</string>
+    <string name="failover_switched">Новый адрес: %1$s. Предыдущий адрес и его письма сохранены.</string>
+    <string name="failover_failed">Не удалось перейти на другого провайдера. Повторите попытку.</string>
+    <string name="provider_chain_failed">Ни один провайдер не смог создать адрес. Проверьте соединение и повторите попытку.</string>
 </resources>

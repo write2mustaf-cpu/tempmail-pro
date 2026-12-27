@@ -262,4 +262,11 @@
     <string name="provider_unknown_state">Nicht geprüft</string>
     <string name="error_message_gone">Diese Nachricht befindet sich nicht mehr auf dem Server – sie wurde möglicherweise gelöscht oder ist abgelaufen</string>
     <string name="mail_private">Neue E-Mail — zum Lesen öffnen</string>
+    <string name="failover_title">Anbieter nicht erreichbar</string>
+    <string name="failover_message">%1$s ist nicht erreichbar. %2$s kann eine neue Adresse erstellen. Ihre aktuelle Adresse %3$s und ihre Nachrichten bleiben gespeichert.</string>
+    <string name="failover_switch">Zu %1$s wechseln</string>
+    <string name="failover_keep">Aktuelle behalten</string>
+    <string name="failover_switched">Neue Adresse: %1$s. Ihre vorherige Adresse und ihre Nachrichten bleiben gespeichert.</string>
+    <string name="failover_failed">Der Wechsel ist fehlgeschlagen. Versuchen Sie es erneut.</string>
+    <string name="provider_chain_failed">Kein Anbieter konnte eine Adresse erstellen. Prüfen Sie die Verbindung und versuchen Sie es erneut.</string>
 </resources>

@@ -18,7 +18,8 @@ class MailPollWorker(
     private fun poll(): Result {
         val context = applicationContext
         val prefs = Prefs(context)
-        if (!prefs.notifyMail || !MailNotifications.allowed(context)) return Result.success()
+        if (!prefs.autoRefresh && !prefs.notifyMail) return Result.success()
+        val canNotify = prefs.notifyMail && MailNotifications.allowed(context)
 
         var accounts = prefs.accounts
         var retry = false
@@ -34,7 +35,7 @@ class MailPollWorker(
             MessageCache.save(context, account.address, messages)
             val since = account.notifiedAt
             val fresh = MailAlerts.fresh(messages, since)
-            if (since > 0L) MailNotifications.show(context, account, fresh)
+            if (canNotify && since > 0L) MailNotifications.show(context, account, fresh)
             accounts = SavedAccounts.withUnread(accounts, account.address, MailAlerts.unread(messages))
             accounts = SavedAccounts.withNotifiedAt(accounts, account.address, MailAlerts.watermark(since, messages))
         }

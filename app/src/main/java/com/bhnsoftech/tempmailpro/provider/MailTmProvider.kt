@@ -67,14 +67,15 @@ internal class MailTmProvider(
                 "account",
             )
         val token =
-            http.json(
-                http.execute(
-                    "POST",
-                    "$baseUrl/token",
-                    body = JSONObject().put("address", address).put("password", password).toString(),
-                ),
-                "token",
-            ).optString("token")
+            http
+                .json(
+                    http.execute(
+                        "POST",
+                        "$baseUrl/token",
+                        body = JSONObject().put("address", address).put("password", password).toString(),
+                    ),
+                    "token",
+                ).optString("token")
         if (token.isBlank()) throw UnexpectedResponseException("mail.tm returned no token")
         val finalAddress = created.optString("address").ifBlank { address }
         return ProviderAccount(
@@ -93,14 +94,15 @@ internal class MailTmProvider(
         password: String,
     ): String {
         val token =
-            http.json(
-                http.execute(
-                    "POST",
-                    "$baseUrl/token",
-                    body = JSONObject().put("address", address).put("password", password).toString(),
-                ),
-                "token",
-            ).optString("token")
+            http
+                .json(
+                    http.execute(
+                        "POST",
+                        "$baseUrl/token",
+                        body = JSONObject().put("address", address).put("password", password).toString(),
+                    ),
+                    "token",
+                ).optString("token")
         if (token.isBlank()) throw UnexpectedResponseException("mail.tm returned no token")
         return token
     }
@@ -123,7 +125,9 @@ internal class MailTmProvider(
                     intro = item.optString("intro"),
                     seen = item.optBoolean("seen", false),
                     hasAttachments = item.optBoolean("hasAttachments", false),
-                    createdAt = com.bhnsoftech.tempmailpro.Api.parseTime(item.optString("createdAt")),
+                    createdAt =
+                        com.bhnsoftech.tempmailpro.Api
+                            .parseTime(item.optString("createdAt")),
                 ),
             )
         }
@@ -175,7 +179,9 @@ internal class MailTmProvider(
             senderAddress = from?.optString("address").orEmpty(),
             to = to,
             subject = json.optString("subject").ifBlank { "(no subject)" },
-            createdAt = com.bhnsoftech.tempmailpro.Api.parseTime(json.optString("createdAt")),
+            createdAt =
+                com.bhnsoftech.tempmailpro.Api
+                    .parseTime(json.optString("createdAt")),
             html = html.toString(),
             text = json.optString("text").ifBlank { stripHtml(html.toString()) },
             attachments = attachments,

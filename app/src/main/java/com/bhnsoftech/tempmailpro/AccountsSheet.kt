@@ -93,7 +93,15 @@ class AccountsSheet : BottomSheetDialogFragment() {
     }
 
     private fun switchTo(account: SavedAccount) {
-        prefs.saveAccount(account.address, account.password, account.accountId, account.token, account.domain)
+        prefs.saveAccount(
+            account.address,
+            account.password,
+            account.accountId,
+            account.token,
+            account.domain,
+            account.provider,
+            account.transport,
+        )
         notify(RESULT_SWITCHED)
         dismiss()
     }
@@ -118,8 +126,7 @@ class AccountsSheet : BottomSheetDialogFragment() {
         io.execute {
             var current = snapshot
             snapshot.forEach { account ->
-                val onFresh: (String) -> Unit = { fresh -> current = SavedAccounts.withToken(current, account.address, fresh) }
-                val unread = runCatching { unreadFor(account, onFresh) }
+                val unread = runCatching { unreadFor(account) }
                 current =
                     if (unread.isSuccess) {
                         SavedAccounts.withDead(
@@ -142,15 +149,7 @@ class AccountsSheet : BottomSheetDialogFragment() {
         }
     }
 
-    private fun unreadFor(
-        account: SavedAccount,
-        onFresh: (String) -> Unit,
-    ): Int =
-        withFreshToken(
-            token = account.token,
-            reLogin = { Api.login(account.address, account.password) },
-            onFresh = onFresh,
-        ) { token -> Api.messages(token).count { !it.seen } }
+    private fun unreadFor(account: SavedAccount): Int = MailService.unread(prefs, account)
 
     private fun notify(result: String) {
         parentFragmentManager.setFragmentResult(

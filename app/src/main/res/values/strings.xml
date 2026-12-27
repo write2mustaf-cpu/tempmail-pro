@@ -263,4 +263,11 @@
     <string name="security_blocked_close">Close</string>
     <string name="error_message_gone">This message is no longer on the server — it may have been deleted or expired</string>
     <string name="mail_private">New mail — unlock to view</string>
+    <string name="failover_title">Provider unavailable</string>
+    <string name="failover_message">%1$s is unavailable. %2$s can create a new address. Your current address %3$s and its messages stay saved.</string>
+    <string name="failover_switch">Switch to %1$s</string>
+    <string name="failover_keep">Keep current</string>
+    <string name="failover_switched">New address: %1$s. Your previous address and its messages are still saved.</string>
+    <string name="failover_failed">Could not switch provider. Try again.</string>
+    <string name="provider_chain_failed">No provider could create an address. Check your connection and try again.</string>
 </resources>

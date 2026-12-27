@@ -58,8 +58,9 @@ internal class GuerrillaMailProvider(
 
     override fun messages(session: ProviderSession): List<MailSummary> {
         val payload = call("get_email_list", "offset" to "0", "limit" to "50", "sid_token" to session.token)
-        val list = payload.optJSONArray("list")
-            ?: throw UnexpectedResponseException("guerrilla returned no message list", payload.toString().take(300))
+        val list =
+            payload.optJSONArray("list")
+                ?: throw UnexpectedResponseException("guerrilla returned no message list", payload.toString().take(300))
         val result = ArrayList<MailSummary>(list.length())
         for (index in 0 until list.length()) {
             val item = list.optJSONObject(index) ?: continue
@@ -96,9 +97,10 @@ internal class GuerrillaMailProvider(
         if (array != null) {
             for (index in 0 until array.length()) {
                 val item = array.optJSONObject(index) ?: continue
-                val attachmentId = item.optString("attachment_id").ifBlank {
-                    item.optString("id").ifBlank { "$id:$index" }
-                }
+                val attachmentId =
+                    item.optString("attachment_id").ifBlank {
+                        item.optString("id").ifBlank { "$id:$index" }
+                    }
                 attachments.add(
                     AttachmentInfo(
                         id = attachmentId,

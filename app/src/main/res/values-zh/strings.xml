@@ -259,4 +259,11 @@
     <string name="provider_unknown_state">未检查</string>
     <string name="error_message_gone">此消息不再在服务器上 - 它可能已被删除或过期</string>
     <string name="mail_private">新邮件 — 打开应用查看</string>
+    <string name="failover_title">提供商不可用</string>
+    <string name="failover_message">%1$s 不可用。%2$s 可以创建新地址。您当前的地址 %3$s 及其邮件仍会保存。</string>
+    <string name="failover_switch">切换到 %1$s</string>
+    <string name="failover_keep">保留当前地址</string>
+    <string name="failover_switched">新地址：%1$s。您之前的地址及其邮件仍已保存。</string>
+    <string name="failover_failed">无法切换提供商。请重试。</string>
+    <string name="provider_chain_failed">没有提供商能创建地址。请检查网络后重试。</string>
 </resources>

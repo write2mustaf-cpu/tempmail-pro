@@ -262,4 +262,11 @@
     <string name="provider_unknown_state">Kontrol edilmedi</string>
     <string name="error_message_gone">Bu mesaj artık sunucuda değil; silinmiş veya süresi dolmuş olabilir</string>
     <string name="mail_private">Yeni posta — görüntülemek için açın</string>
+    <string name="failover_title">Sağlayıcı kullanılamıyor</string>
+    <string name="failover_message">%1$s kullanılamıyor. %2$s yeni bir adres oluşturabilir. Mevcut adresiniz %3$s ve mesajları kayıtlı kalır.</string>
+    <string name="failover_switch">%1$s sağlayıcısına geç</string>
+    <string name="failover_keep">Mevcut adresi koru</string>
+    <string name="failover_switched">Yeni adres: %1$s. Önceki adresiniz ve mesajları hâlâ kayıtlı.</string>
+    <string name="failover_failed">Sağlayıcı değiştirilemedi. Tekrar deneyin.</string>
+    <string name="provider_chain_failed">Hiçbir sağlayıcı adres oluşturamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
 </resources>

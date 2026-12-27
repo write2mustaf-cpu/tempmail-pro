@@ -262,4 +262,11 @@
     <string name="provider_unknown_state">जाँच नहीं हुई</string>
     <string name="error_message_gone">यह संदेश अब सर्वर पर नहीं है - हो सकता है कि इसे हटा दिया गया हो या इसकी समय सीमा समाप्त हो गई हो</string>
     <string name="mail_private">नया मेल — देखने के लिए ऐप खोलें</string>
+    <string name="failover_title">प्रदाता उपलब्ध नहीं है</string>
+    <string name="failover_message">%1$s उपलब्ध नहीं है। %2$s नया पता बना सकता है। आपका मौजूदा पता %3$s और उसके संदेश सुरक्षित रहेंगे।</string>
+    <string name="failover_switch">%1$s पर जाएँ</string>
+    <string name="failover_keep">मौजूदा रखें</string>
+    <string name="failover_switched">नया पता: %1$s। आपका पुराना पता और उसके संदेश अभी भी सुरक्षित हैं।</string>
+    <string name="failover_failed">प्रदाता बदलना विफल रहा। फिर कोशिश करें।</string>
+    <string name="provider_chain_failed">कोई प्रदाता पता नहीं बना सका। कनेक्शन जाँचें और फिर कोशिश करें।</string>
 </resources>

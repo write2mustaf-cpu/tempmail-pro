@@ -25,7 +25,7 @@ data class ProviderSession(
     val domain: String,
 )
 
-fun SavedAccount.session(transport: String): ProviderSession =
+fun SavedAccount.session(): ProviderSession =
     ProviderSession(
         address = address,
         password = password,

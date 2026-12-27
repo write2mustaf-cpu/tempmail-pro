@@ -421,6 +421,7 @@ object Api {
         if (!resolved.startsWith("https://")) throw ApiException(400, "insecure redirect")
         return resolved
     }
+
     /** Attachments stream to disk, so they keep their own connection instead of going through a String transport. */
     private fun open(
         method: String,
@@ -445,8 +446,6 @@ object Api {
         }
         return connection
     }
-
-
 
     fun download(
         token: String,

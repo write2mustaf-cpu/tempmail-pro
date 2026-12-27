@@ -259,4 +259,11 @@
     <string name="provider_unknown_state">未確認</string>
     <string name="error_message_gone">このメッセージはサーバー上にもうありません - 削除されたか期限切れになった可能性があります</string>
     <string name="mail_private">新着メール — アプリで表示</string>
+    <string name="failover_title">プロバイダーを利用できません</string>
+    <string name="failover_message">%1$s は利用できません。%2$s で新しいアドレスを作成できます。現在のアドレス %3$s とメールは保存されます。</string>
+    <string name="failover_switch">%1$s に切り替える</string>
+    <string name="failover_keep">現在のまま</string>
+    <string name="failover_switched">新しいアドレス: %1$s。以前のアドレスとメールは保存されています。</string>
+    <string name="failover_failed">プロバイダーを切り替えられませんでした。もう一度お試しください。</string>
+    <string name="provider_chain_failed">どのプロバイダーもアドレスを作成できませんでした。接続を確認してもう一度お試しください。</string>
 </resources>

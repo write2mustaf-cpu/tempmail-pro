@@ -53,8 +53,7 @@ object Providers {
         return "platform"
     }
 
-    fun of(account: SavedAccount?): MailProvider =
-        byId(transportOf(account)) ?: byId("platform") ?: all().first()
+    fun of(account: SavedAccount?): MailProvider = byId(transportOf(account)) ?: byId("platform") ?: all().first()
 
     fun selectable(): List<MailProvider> = all().filter { it.id != "custom" }
 

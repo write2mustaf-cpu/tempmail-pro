@@ -3,11 +3,23 @@ package com.bhnsoftech.tempmailpro
 import android.app.Application
 import android.app.LocaleManager
 import android.os.Build
+import android.os.StrictMode
 import com.google.android.material.color.DynamicColors
 
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.DEBUG) {
+            StrictMode.setThreadPolicy(
+                StrictMode.ThreadPolicy
+                    .Builder()
+                    .detectNetwork()
+                    .detectDiskReads()
+                    .detectDiskWrites()
+                    .penaltyLog()
+                    .build(),
+            )
+        }
         if (!SecurityGuard.enforce(this)) return
         DynamicColors.applyToActivitiesIfAvailable(this)
 

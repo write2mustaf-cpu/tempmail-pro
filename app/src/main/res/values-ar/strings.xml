@@ -275,4 +275,11 @@
     <string name="security_blocked_close">إغلاق</string>
     <string name="error_message_gone">لم تعد هذه الرسالة موجودة على الخادم — ربما حُذفت أو انتهت مدتها</string>
     <string name="mail_private">رسالة جديدة — افتح التطبيق للعرض</string>
+    <string name="failover_title">المزوّد غير متاح</string>
+    <string name="failover_message">%1$s غير متاح. يمكن لـ%2$s إنشاء عنوان جديد. عنوانك الحالي %3$s ورسائله محفوظة.</string>
+    <string name="failover_switch">التحويل إلى %1$s</string>
+    <string name="failover_keep">الإبقاء على الحالي</string>
+    <string name="failover_switched">العنوان الجديد: %1$s. عنوانك السابق ورسائله ما زالت محفوظة.</string>
+    <string name="failover_failed">تعذّر التحويل إلى مزوّد آخر. أعد المحاولة.</string>
+    <string name="provider_chain_failed">لم يتمكن أي مزوّد من إنشاء عنوان. تحقّق من الاتصال ثم أعد المحاولة.</string>
 </resources>
