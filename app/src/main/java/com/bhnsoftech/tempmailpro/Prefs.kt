@@ -186,10 +186,12 @@ class Prefs(
         token: String,
         domain: String,
         provider: String = "",
+        transport: String = "",
     ) {
         val known = SavedAccounts.find(accounts, address)
         // Keep the provider already bound to this address if the caller did not pass one.
         val boundProvider = provider.ifBlank { known?.provider.orEmpty() }
+        val boundTransport = transport.ifBlank { known?.transport.orEmpty() }
         this.address = address
         this.password = password
         this.accountId = accountId
@@ -208,6 +210,7 @@ class Prefs(
                     unread = known?.unread ?: 0,
                     addedAt = known?.addedAt ?: System.currentTimeMillis(),
                     provider = boundProvider,
+                    transport = boundTransport,
                 ),
             )
     }
