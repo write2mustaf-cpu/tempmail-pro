@@ -2,6 +2,8 @@
 
 **© 2026 Mustafa Abu Muhammad.**
 
+`SPDX-License-Identifier: GPL-3.0-or-later`
+
 - **Owner and original developer:** Mustafa Abu Muhammad.
 - **Official source and releases:** the `write2mustaf-cpu/tempmail-pro` GitHub repository.
 - **License:** [![GNU GPL v3.0 or later](https://img.shields.io/badge/License-GPL_3.0-6B4FBB?style=flat-square)](LICENSE)
