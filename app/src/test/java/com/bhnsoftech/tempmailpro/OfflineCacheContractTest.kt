@@ -63,6 +63,8 @@ class OfflineCacheContractTest {
         assertTrue(activity.contains("MailService.switchTo(prefs, failure.toId)"))
         assertTrue(activity.contains("R.string.failover_switch"))
         val service = File(source, "MailService.kt").readText()
+        assertTrue("creating an address offers the next provider", service.contains("if (next != null) throw failoverFor"))
+        assertTrue("recovery may move on but keeps the dead address", service.contains("autoFailover = true"))
         assertTrue("the old address is not removed", !service.contains("prefs.forgetAccount") || service.contains("fun deleteAccount"))
     }
 }

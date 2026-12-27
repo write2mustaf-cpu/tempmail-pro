@@ -63,6 +63,7 @@ object MailService {
         preferredDomain: String? = null,
         forceNew: Boolean = false,
         onlyProviderId: String? = null,
+        autoFailover: Boolean = false,
     ): SavedAccount {
         requireBackground()
         RateGate.acquire()
@@ -76,14 +77,21 @@ object MailService {
         val failures = ArrayList<String>()
         var last: Throwable? = null
         providers.forEach { provider ->
-            val offered =
-                runCatching { provider.availableDomains() }.getOrElse {
-                    last = it
-                    failures.add("${provider.displayName}: ${it.message}")
-                    emptyList()
-                }
+            val next = if (autoFailover || onlyProviderId != null) null else Providers.nextAfter(provider.id)
+            val domainsResult = runCatching { provider.availableDomains() }
+            val domainsFailure = domainsResult.exceptionOrNull()
+            if (domainsFailure != null) {
+                last = domainsFailure
+                failures.add("${provider.displayName}: ${domainsFailure.message}")
+                if (next != null) throw failoverFor(prefs, provider, next, domainsFailure)
+                return@forEach
+            }
+            val offered = domainsResult.getOrDefault(emptyList())
             if (provider.id == "platform" && offered.isEmpty()) {
-                if (last == null) failures.add("${provider.displayName}: no domain")
+                val reason = ApiException(503, "the platform published no usable domain")
+                last = reason
+                failures.add("${provider.displayName}: no domain")
+                if (next != null) throw failoverFor(prefs, provider, next, reason)
                 return@forEach
             }
             val candidates = candidateAddresses(provider, offered, preferredDomain)
@@ -125,7 +133,10 @@ object MailService {
                     last = e
                     failures.add("${provider.displayName} ${candidate ?: "(allocated)"}: ${e.message}")
                     moveOn = ProviderFailures.unavailable(e) || (e is ApiException && e.status == 429)
-                    if (moveOn) return@forEach
+                    if (moveOn) {
+                        if (next != null) throw failoverFor(prefs, provider, next, e)
+                        return@forEach
+                    }
                 }
             }
             if (moveOn) return@forEach
@@ -162,7 +173,8 @@ object MailService {
     /** Keep every old address: recover creates a new one and leaves the dead one in the account list. */
     fun recover(prefs: Prefs): String {
         val old = prefs.currentAccount()
-        val replacement = createAccount(prefs, preferredDomain = old?.domain, forceNew = true)
+        // Recovering a dead session may use another provider, but the dead address stays in the list.
+        val replacement = createAccount(prefs, preferredDomain = old?.domain, forceNew = true, autoFailover = true)
         return replacement.address
     }
 
@@ -298,6 +310,20 @@ object MailService {
             cause = failure,
         )
     }
+
+    private fun failoverFor(
+        prefs: Prefs,
+        provider: MailProvider,
+        next: MailProvider,
+        failure: Throwable,
+    ) = ProviderFailoverException(
+        fromId = provider.id,
+        fromName = provider.displayName,
+        toId = next.id,
+        toName = next.displayName,
+        address = prefs.address.orEmpty(),
+        cause = failure,
+    )
 }
 
 internal object ProviderFailures {
