@@ -287,19 +287,19 @@ the same key, so newer versions install over older ones without losing your save
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.10.11**
+### ⬇️ أحدث إصدار: **1.10.12**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.10.11.apk`](https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.11/TempMailPro-1.10.11.apk) |
+| **الملف** | [`TempMailPro-1.10.12.apk`](https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.12/TempMailPro-1.10.12.apk) |
 | **الحجم** | 32,894,294 بايت (31.37 ميجابايت) |
-| **SHA-256** | `df8851f5e7af9a07509702ad99b54b7b3451f7268d15985f4646303840c46ec5` — ونفسه في ملف [`SHA256SUMS`](https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.11/SHA256SUMS) المرفق مع الإصدار |
+| **SHA-256** | `f97c73bb9db48fb75292c98f16519aa9295abf67dbc2323ecd0cf11819e85636` — ونفسه في ملف [`SHA256SUMS`](https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.12/SHA256SUMS) المرفق مع الإصدار |
 | **بيانات التحديث** | يقرأ التطبيق [`الإصدارات`](https://api.github.com/repos/write2mustaf-cpu/tempmail-pro/releases/latest) مباشرة؛ وملف `version.json` مرفق للتحقق اليدوي والأدوات |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي (CN=TempMail Pro) |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
-| **Appteka** | [TempMail Pro 1.10.11](https://appteka.store/app/0ffr354250) — نفس APK الموقّع، 8 لقطات شاشة، ومطابقة SHA-256 |
+| **Appteka** | [TempMail Pro 1.10.11](https://appteka.store/app/0ffr354250) — آخر نسخة منشورة هناك؛ نسخة 1.10.12 متاحة أعلاه على GitHub |
 
-<a href="https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.11/TempMailPro-1.10.11.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.10.11-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.10.11"></a>
+<a href="https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.12/TempMailPro-1.10.12.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.10.12-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.10.12"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
