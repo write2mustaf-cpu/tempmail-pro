@@ -33,13 +33,13 @@
     <string name="theme_light">रोशनी</string>
     <string name="theme_dark">अँधेरा</string>
     <string name="about">के बारे में</string>
-    <string name="about_text">सार्वजनिक mail.tm सेवा पर निर्मित एक साफ़, विज्ञापन-मुक्त अस्थायी इनबॉक्स। कोई विज्ञापन नहीं, कोई ट्रैकर नहीं, कोई विश्लेषण नहीं - आपका पता और पासवर्ड इस डिवाइस को कभी नहीं छोड़ेगा।</string>
+    <string name="about_text">स्वतंत्र प्रदाताओं के साथ एक साफ़, विज्ञापन-मुक्त अस्थायी इनबॉक्स: Guerrilla Mail, mail.tm और TempMail Pro प्लेटफ़ॉर्म। कोई विज्ञापन, ट्रैकर या विश्लेषण नहीं — आपका पता और सहेजे गए संदेश इस डिवाइस पर रहते हैं।</string>
     <string name="back">पीछे</string>
     <string name="about_tagline">बिना ट्रैकर्स वाला एक विज्ञापन-मुक्त अस्थायी इनबॉक्स</string>
     <string name="about_what_title">यह ऐप क्या है?</string>
     <string name="step_number">%1$d</string>
     <string name="about_how_title">यह काम किस प्रकार करता है</string>
-    <string name="about_how_step_1">पहली बार लॉन्च होने पर ऐप सार्वजनिक mail.tm सेवा पर एक यादृच्छिक पता बनाता है।</string>
+    <string name="about_how_step_1">पहली बार लॉन्च होने पर ऐप पहले उपलब्ध प्रदाता के साथ एक यादृच्छिक पता बनाता है, जिसकी शुरुआत Guerrilla Mail से होती है।</string>
     <string name="about_how_step_2">कहीं भी साइन अप करने के लिए उस पते का उपयोग करें; संदेश कुछ ही सेकंड में ऐप में पहुंच जाते हैं।</string>
     <string name="about_how_step_3">पता और पासवर्ड आपके डिवाइस पर एन्क्रिप्टेड रूप से संग्रहीत किया जाता है। किसी भी समय पता हटाएं और उसके संदेश उसके साथ चले जाएंगे।</string>
     <string name="about_links_title">हमारे लिंक</string>

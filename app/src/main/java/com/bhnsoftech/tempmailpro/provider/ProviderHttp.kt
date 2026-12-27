@@ -109,7 +109,7 @@ internal class ProviderHttp(
     }
 
     companion object {
-        const val USER_AGENT = "TempMailPro/1.10.10 (Android)"
+        const val USER_AGENT = "TempMailPro/1.10.11 (Android)"
     }
 }
 

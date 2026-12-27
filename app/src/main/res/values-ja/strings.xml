@@ -33,13 +33,13 @@
     <string name="theme_light">ライト</string>
     <string name="theme_dark">暗い</string>
     <string name="about">について</string>
-    <string name="about_text">パブリック mail.tm サービス上に構築された、クリーンで広告のない一時的な受信トレイ。広告、トラッカー、分析はありません。アドレスとパスワードがこのデバイスから離れることはありません。</string>
+    <string name="about_text">独立したプロバイダー（Guerrilla Mail、mail.tm、TempMail Pro プラットフォーム）を備えた、クリーンで広告のない一時的な受信トレイ。広告、トラッカー、分析はありません。アドレスと保存されたメッセージはこのデバイスに残ります。</string>
     <string name="back">戻る</string>
     <string name="about_tagline">トラッカーのない、広告なしの一時的な受信箱</string>
     <string name="about_what_title">このアプリは何ですか?</string>
     <string name="step_number">%1$d</string>
     <string name="about_how_title">仕組み</string>
-    <string name="about_how_step_1">最初の起動時に、アプリはパブリック mail.tm サービスにランダムなアドレスを作成します。</string>
+    <string name="about_how_step_1">初回起動時、アプリは利用可能な最初のプロバイダー（Guerrilla Mail から開始）でランダムなアドレスを作成します。</string>
     <string name="about_how_step_2">そのアドレスを使用してどこでもサインアップできます。メッセージは数秒以内にアプリに届きます。</string>
     <string name="about_how_step_3">アドレスとパスワードはデバイスに暗号化されて保存されます。アドレスはいつでも削除でき、メッセージも一緒に削除されます。</string>
     <string name="about_links_title">私たちのリンク</string>

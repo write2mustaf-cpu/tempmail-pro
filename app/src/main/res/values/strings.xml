@@ -33,13 +33,13 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="about">About</string>
-    <string name="about_text">A clean, ad-free temporary inbox built on the public mail.tm service. No ads, no trackers, no analytics — your address and password never leave this device.</string>
+    <string name="about_text">A clean, ad-free temporary inbox with independent providers: Guerrilla Mail, mail.tm, and the TempMail Pro platform. No ads, no trackers, no analytics — your address and saved messages stay on this device.</string>
     <string name="back">Back</string>
     <string name="about_tagline">An ad-free temporary inbox with no trackers</string>
     <string name="about_what_title">What is this app?</string>
     <string name="step_number">%1$d</string>
     <string name="about_how_title">How it works</string>
-    <string name="about_how_step_1">On first launch the app creates a random address on the public mail.tm service.</string>
+    <string name="about_how_step_1">On first launch the app creates a random address with the first available provider, starting with Guerrilla Mail.</string>
     <string name="about_how_step_2">Use that address to sign up anywhere; the messages arrive in the app within seconds.</string>
     <string name="about_how_step_3">The address and password are stored encrypted on your device. Delete the address at any time and its messages go with it.</string>
     <string name="about_links_title">Our links</string>

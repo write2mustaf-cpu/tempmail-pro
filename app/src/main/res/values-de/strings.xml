@@ -33,13 +33,13 @@
     <string name="theme_light">Licht</string>
     <string name="theme_dark">Dunkel</string>
     <string name="about">Um</string>
-    <string name="about_text">Ein sauberer, werbefreier temporärer Posteingang, der auf dem öffentlichen mail.tm-Dienst basiert. Keine Werbung, keine Tracker, keine Analysen – Ihre Adresse und Ihr Passwort verlassen dieses Gerät niemals.</string>
+    <string name="about_text">Ein sauberer, werbefreier temporärer Posteingang mit unabhängigen Anbietern: Guerrilla Mail, mail.tm und der TempMail Pro-Plattform. Keine Werbung, keine Tracker, keine Analysen – Adresse und gespeicherte Nachrichten bleiben auf diesem Gerät.</string>
     <string name="back">Zurück</string>
     <string name="about_tagline">Ein werbefreier temporärer Posteingang ohne Tracker</string>
     <string name="about_what_title">Was ist diese App?</string>
     <string name="step_number">%1$d</string>
     <string name="about_how_title">Wie es funktioniert</string>
-    <string name="about_how_step_1">Beim ersten Start erstellt die App eine zufällige Adresse im öffentlichen Dienst mail.tm.</string>
+    <string name="about_how_step_1">Beim ersten Start erstellt die App eine zufällige Adresse beim ersten verfügbaren Anbieter, beginnend mit Guerrilla Mail.</string>
     <string name="about_how_step_2">Verwenden Sie diese Adresse, um sich überall anzumelden. Die Nachrichten kommen innerhalb von Sekunden in der App an.</string>
     <string name="about_how_step_3">Adresse und Passwort werden verschlüsselt auf Ihrem Gerät gespeichert. Löschen Sie die Adresse jederzeit und die damit verbundenen Nachrichten.</string>
     <string name="about_links_title">Unsere Links</string>
