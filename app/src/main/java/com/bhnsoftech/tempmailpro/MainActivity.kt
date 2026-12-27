@@ -830,7 +830,9 @@ class MainActivity : AppCompatActivity() {
                     } else if (prefs.hasAccount) {
                         snackbar(describe(t))
                     } else {
-                        showError(getString(R.string.create_failed))
+                        val message =
+                            if (t is AllProvidersFailedException) R.string.provider_chain_failed else R.string.create_failed
+                        showError(getString(message), R.string.retry) { createAccount(forceNew = true) }
                     }
                 }
             }
@@ -1270,32 +1272,39 @@ class MainActivity : AppCompatActivity() {
             }
         column.addView(loading)
         Thread {
-            // Local capability check: no platform endpoint is required just to list providers.
-            val providers =
-                Providers.selectable().map { provider ->
-                    val domains = runCatching { provider.availableDomains() }.getOrNull()
-                    val health =
-                        when {
-                            domains == null -> ProviderHealth.DOWN
-                            provider.id == "mail.tm" && domains.isEmpty() -> ProviderHealth.DOWN
-                            else -> ProviderHealth.WORKING
-                        }
-                    ProviderStatus(
-                        id = provider.id,
-                        name = provider.displayName,
-                        status = health.name.lowercase(),
-                        active = health == ProviderHealth.WORKING,
-                        latencyMs = null,
-                        error = null,
-                        domains = domains.orEmpty(),
-                    )
+            try {
+                // Local capability check: no platform endpoint is required just to list providers.
+                val providers =
+                    Providers.selectable().map { provider ->
+                        val domains = runCatching { provider.availableDomains() }.getOrNull()
+                        val health =
+                            when {
+                                domains == null -> ProviderHealth.DOWN
+                                provider.id == "mail.tm" && domains.isEmpty() -> ProviderHealth.DOWN
+                                else -> ProviderHealth.WORKING
+                            }
+                        ProviderStatus(
+                            id = provider.id,
+                            name = provider.displayName,
+                            status = health.name.lowercase(),
+                            active = health == ProviderHealth.WORKING,
+                            latencyMs = null,
+                            error = null,
+                            domains = domains.orEmpty(),
+                        )
+                    }
+                ui {
+                    column.removeAllViews()
+                    if (providers.isEmpty()) {
+                        column.addView(TextView(this).apply { text = getString(R.string.provider_status_empty) })
+                    } else {
+                        providers.forEach { column.addView(providerRow(it)) }
+                    }
                 }
-            ui {
-                column.removeAllViews()
-                if (providers.isEmpty()) {
-                    column.addView(TextView(this).apply { text = getString(R.string.provider_status_empty) })
-                } else {
-                    providers.forEach { column.addView(providerRow(it)) }
+            } catch (_: Throwable) {
+                ui {
+                    column.removeAllViews()
+                    column.addView(TextView(this).apply { text = getString(R.string.provider_status_failed) })
                 }
             }
         }.start()
