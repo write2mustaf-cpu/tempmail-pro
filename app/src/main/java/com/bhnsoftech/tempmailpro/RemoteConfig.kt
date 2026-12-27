@@ -50,8 +50,8 @@ object RemoteConfig {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val remote = prefs.getString(KEY_REMOTE, null)?.let { AppConfig.parse(it, bundled) }
         ConfigStore.current = remote ?: bundled
-        val cached = validBase(prefs.getString(KEY_BASE, null))
-        if (cached != null) apply(cached, prefs.getString(KEY_FALLBACK, null))
+        // A cached base is a hint, never an authority: refresh() health-checks it before switching.
+        // Until then the build-time base stays in force, so a retired host cannot be restored blindly.
         message = legacyMessage(prefs.getString(KEY_REMOTE, null))
     }
 

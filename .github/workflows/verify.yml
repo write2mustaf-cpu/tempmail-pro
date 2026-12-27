@@ -1,0 +1,86 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android build and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+      - name: Check Kotlin style
+        run: ./gradlew :app:ktlintCheck --no-daemon
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+      - name: Build the debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Upload the debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tempmail-pro-verify-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  platform:
+    name: Platform tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            platform/requirements.txt
+            platform/requirements-dev.txt
+      - name: Install dependencies
+        run: pip install -r platform/requirements.txt -r platform/requirements-dev.txt
+      - name: Run tests
+        run: python -m pytest -q platform/tests
+
+  config:
+    name: Validate shipped configuration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check JSON, HTTPS and secret-free copies
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = json.loads(Path('config.json').read_text())
+          bundled = json.loads(Path('app/src/main/assets/config.json').read_text())
+          web = json.loads(Path('platform/web/config.json').read_text())
+          assert root == bundled == web, 'config copies must stay identical'
+          assert root['apiBases'], 'at least one API base is required'
+          for base in root['apiBases']:
+              assert base.startswith('https://'), base
+          ids = [p['id'] for p in root['providers']]
+          assert ids == ['platform', 'guerrilla', 'mail.tm'], ids
+          text = json.dumps(root).lower()
+          for word in ('apikey', 'api_key', 'secret', 'password', 'authorization'):
+              assert word not in text, f'{word} must never be shipped'
+          for provider in root['providers']:
+              if provider['kind'] != 'platform':
+                  assert provider['baseUrl'].startswith('https://'), provider
+              assert provider['docs'].startswith('https://'), provider
+          print('config ok:', ids)
+          PY

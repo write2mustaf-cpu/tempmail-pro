@@ -6,8 +6,7 @@
     "https://raw.githubusercontent.com/write2mustaf-cpu/tempmail-pro/main/config.json"
   ],
   "apiBases": [
-    "https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/api/v1/mail",
-    "https://tempmail-pro.onrender.com/api/v1/mail"
+    "https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/api/v1/mail"
   ],
   "providers": [
     {
