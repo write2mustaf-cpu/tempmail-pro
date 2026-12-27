@@ -1,22 +1,21 @@
-# إشعار حقوق الملكية — Copyright Notice
+# Copyright & Licensing
 
-**© 2026 مصطفى أبو محمد (Mustafa Abu Muhammad) — جميع الحقوق محفوظة.**
-**All rights reserved.**
+**© 2026 Mustafa Abu Muhammad — All rights reserved.**
 
-- **المطور والمالك الأصلي:** مصطفى أبو محمد
-- **Original developer and owner:** Mustafa Abu Muhammad
-- **المستودع الرسمي / Official repository:** https://github.com/write2mustaf-cpu/tempmail-pro
+- **Owner and original developer:** Mustafa Abu Muhammad.
+- **Official source and releases:** the `write2mustaf-cpu/tempmail-pro` GitHub repository.
+- **License:** [![PolyForm Strict 1.0.0](https://img.shields.io/badge/License-PolyForm_Strict-6B4FBB?style=flat-square)](LICENSE) — source-available, not open-source.
 
-## شروط إلزامية / Mandatory terms
+## Terms
 
-1. يُمنع انتحال هوية المطور الأصلي، أو إزالة إشعارات حقوق الملكية، أو الادعاء بأن هذا
-   المشروع من تطوير شخص آخر.
-   Removing this notice, or claiming authorship of this project, is prohibited.
-2. الاستخدام وإعادة التوزيع يخضعان لملف الترخيص `LICENSE` في هذا المستودع.
-   Use and redistribution are governed by the `LICENSE` file in this repository.
-3. لا يجوز فرض شروط جديدة بأثر رجعي على المساهمات السابقة.
-4. الإصدارات الرسمية هي فقط تلك المنشورة في صفحة Releases لهذا المستودع.
-   Only releases published on this repository's Releases page are official.
+1. Personal and noncommercial use is permitted under the license.
+2. Commercial use, redistribution, modification, sublicensing and derivative works require prior written permission.
+3. You may not remove copyright, license or trademark notices, or claim authorship of this project.
+4. Only releases published on the official GitHub Releases page are official releases.
+5. The app is independent from Guerrilla Mail and mail.tm; their names and marks belong to their respective owners.
 
-هذا الإشعار لا يغيّر ولا يستبدل ترخيص المشروع.
-This notice does not replace or modify the project's license.
+## Contributions
+
+By submitting a contribution, you confirm that you have the right to submit it and grant the copyright holder a perpetual, worldwide, irrevocable, royalty-free, transferable right to use, modify, distribute and sublicense it under this repository's license.
+
+For commercial licensing or other permissions, contact the copyright holder through the official repository.

@@ -12,7 +12,7 @@
 
 ## كيف تحقّقت منه
 
-- [ ] `./gradlew :app:testDebugUnitTest` ناجح (41 اختبارًا)
+- [ ] `./gradlew :app:testDebugUnitTest` ناجح (422 اختبارًا)
 - [ ] `./gradlew :app:lintDebug` بلا أخطاء ولا تحذيرات
 - [ ] `./gradlew :app:ktlintCheck` ناجح
 - [ ] `./gradlew :app:assembleDebug` ناجح
@@ -22,6 +22,8 @@
 | قبل | بعد |
 | :---: | :---: |
 |  |  |
+
+- [ ] قرأت `LICENSE` وأوافق على شروط المساهمة
 
 ## ملاحظات للمراجع
 

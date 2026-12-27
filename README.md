@@ -29,9 +29,28 @@
 | **أحدث إصدار** | 1.10.12 (versionCode 85) |
 | **الحجم** | 32,894,294 بايت — 31.37 ميجابايت |
 | **SHA-256** | `f97c73bb9db48fb75292c98f16519aa9295abf67dbc2323ecd0cf11819e85636` |
-| **GitHub** | [TempMailPro-1.10.12.apk](https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.12/TempMailPro-1.10.12.apk) · [صفحة الإصدار](https://github.com/write2mustaf-cpu/tempmail-pro/releases/tag/v1.10.12) |
-| **Appteka** | [TempMail Pro 1.10.12](https://appteka.store/app/651r354317) — Original · Verified safe · 8 لقطات |
+| **GitHub** | `TempMailPro-1.10.12.apk` — موقّع ومطابق لـ`SHA256SUMS` |
+| **Appteka** | 1.10.12 — Original · Verified safe · 8 لقطات |
 | **المتطلبات** | Android 8.0+ · APK عالمي · لا Root |
+
+## الروابط الرسمية
+
+<div align="center">
+
+<a href="https://github.com/write2mustaf-cpu/tempmail-pro/releases/latest"><img src="https://img.shields.io/badge/Releases-6750A4?style=for-the-badge&logo=github&logoColor=white" alt="Releases"></a>
+<a href="https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.12/TempMailPro-1.10.12.apk"><img src="https://img.shields.io/badge/Download_APK-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
+<a href="https://appteka.store/app/651r354317"><img src="https://img.shields.io/badge/Appteka-3A2140?style=for-the-badge&logo=android&logoColor=white" alt="Appteka"></a>
+<a href="https://github.com/write2mustaf-cpu/tempmail-pro"><img src="https://img.shields.io/badge/Source-1f2328?style=for-the-badge&logo=github&logoColor=white" alt="Source"></a>
+
+<br>
+
+<a href="https://github.com/write2mustaf-cpu/tempmail-pro/issues"><img src="https://img.shields.io/badge/Issues-0B57D0?style=for-the-badge&logo=github&logoColor=white" alt="Issues"></a>
+<a href="SECURITY.md"><img src="https://img.shields.io/badge/Security-B60205?style=for-the-badge" alt="Security"></a>
+<a href="https://t.me/SourceForging"><img src="https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram"></a>
+<a href="mailto:mwings740@gmail.com"><img src="https://img.shields.io/badge/Email-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Email"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-PolyForm_Strict-6B4FBB?style=for-the-badge" alt="License"></a>
+
+</div>
 
 ## المزايا
 
@@ -84,9 +103,11 @@ cd tempmail-pro
 
 التوقيع: يقرأ `app/build.gradle` المفتاح `keystore/release.jks` إن وُجد، مع `KS_PASS` و`KS_ALIAS`. المفتاح غير مضمّن في المستودع؛ نسخة الإصدار تُبنى وتُوقّع في GitHub Actions عند دفع وسم `v*`.
 
+المصدر الحالي يحمل **1.10.13 (versionCode 86)** مع نصوص الترخيص الجديدة؛ آخر حزمة منشورة هي **1.10.12** حتى نشر الوسم التالي.
+
 ## التحقق وCI
 
-كل تعديل يمر عبر GitHub Actions: بناء APK للـdebug والـrelease، اختبارات الوحدة، Android Lint، Kotlin style، CodeQL، واختبارات المنصة. الإصدار 1.10.12 اجتاز **422 اختبارًا بلا فشل**، وتم التحقق من أن APK المنشور على Appteka يطابق SHA-256 نفسه.
+كل تعديل يمر عبر GitHub Actions وDependabot: بناء APK للـdebug والـrelease، اختبارات الوحدة، Android Lint، Kotlin style، CodeQL، Dependency review، واختبارات المنصة. الإصدار 1.10.12 اجتاز **422 اختبارًا بلا فشل**، وتم التحقق من أن APK المنشور على Appteka يطابق SHA-256 نفسه.
 
 ## الأمان والخصوصية
 
@@ -97,15 +118,17 @@ cd tempmail-pro
 
 ## منصة النشر
 
-يحتوي `platform/` على منصة تشغيل الويب والـAPI وبناء Android. التشغيل والواجهات والإعدادات مختصرة في [`platform/README.md`](platform/README.md).
+يحتوي `platform/` على منصة تشغيل الويب والـAPI وبناء Android. التشغيل والواجهات والإعدادات مختصرة في `platform/README.md`.
+
+## الترخيص
+
+**PolyForm Strict License 1.0.0** — ترخيص Source-Available وليس مفتوح المصدر.
+
+الاستخدام الشخصي غير التجاري مسموح. التوزيع أو التعديل أو الاستخدام التجاري أو إعادة الترخيص يتطلب إذنًا كتابيًا مسبقًا. حقوق الملكية والمساهمات موضحة في `COPYRIGHT.md`، والنص الحاكم هو `LICENSE`.
 
 ## الدعم
 
-- **البريد:** mwings740@gmail.com
-- **المشكلات:** [GitHub Issues](https://github.com/write2mustaf-cpu/tempmail-pro/issues)
-- **قناة التحديثات:** https://t.me/SourceForging
-- **الترخيص:** راجع [LICENSE](LICENSE) و[COPYRIGHT.md](COPYRIGHT.md).
-- **الخصوصية:** راجع [SECURITY.md](SECURITY.md).
+للدعم والبلاغات والأسئلة استخدم أزرار **Email** و**Issues** و**Telegram** أعلاه. لا تُرسل بيانات حسابك أو رموز التحقق إلى أي جهة خارجية.
 
 </div>
 
