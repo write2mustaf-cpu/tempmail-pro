@@ -820,7 +820,13 @@ class MainActivity : AppCompatActivity() {
                 ui {
                     showProgress(false)
                     addressView.text = prefs.address ?: getString(R.string.address_label)
-                    if (prefs.hasAccount) snackbar(describe(t)) else showError(getString(R.string.create_failed))
+                    if (t is ProviderFailoverException) {
+                        showFailover(t)
+                    } else if (prefs.hasAccount) {
+                        snackbar(describe(t))
+                    } else {
+                        showError(getString(R.string.create_failed))
+                    }
                 }
             }
         }
@@ -854,10 +860,19 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (t: Throwable) {
                 if (t is ProviderFailoverException) {
+                    val cached = if (all.isEmpty()) MessageCache.load(this, prefs.address.orEmpty()) else emptyList()
                     ui {
                         loading = false
                         swipe.isRefreshing = false
                         showProgress(false)
+                        if (cached.isNotEmpty()) {
+                            // Keep the last known inbox readable while asking about the provider switch.
+                            all.clear()
+                            all.addAll(cached)
+                            bindCategoryFilters()
+                            applyFilter()
+                            updateSubtitle()
+                        }
                         showFailover(t)
                     }
                     return@execute

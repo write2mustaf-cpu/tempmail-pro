@@ -208,6 +208,30 @@ class ProviderBehaviorTest {
     }
 
     @Test
+    fun aNetworkBreakRetriesWithTheConfiguredBackoffThenFails() {
+        val error =
+            runCatching {
+                GuerrillaMailProvider(config, http("guerrilla"))
+                    .messages(ProviderSession("a@grr.la", "", "sid-1", "a@grr.la", "guerrilla", "grr.la"))
+            }.exceptionOrNull()
+        assertTrue(error is IOException)
+        assertEquals(3, calls.size)
+        assertEquals(listOf(10L, 20L), pauses)
+    }
+
+    @Test
+    fun aServerErrorAfterEveryRetryIsReportedNotSwallowed() {
+        repeat(3) { respond(503, "down") }
+        val error =
+            runCatching {
+                GuerrillaMailProvider(config, http("guerrilla"))
+                    .messages(ProviderSession("a@grr.la", "", "sid-1", "a@grr.la", "guerrilla", "grr.la"))
+            }.exceptionOrNull()
+        assertEquals(503, (error as ApiException).status)
+        assertEquals(3, calls.size)
+    }
+
+    @Test
     fun mailTmA401IsFinal() {
         respond(401, """{"detail":"expired"}""")
         val error =

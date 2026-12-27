@@ -125,6 +125,8 @@ object Api {
                             headers = headers,
                             body = body,
                             contentType = contentType,
+                            connectTimeoutMs = ConfigStore.current.connectTimeoutMs,
+                            readTimeoutMs = ConfigStore.current.readTimeoutMs,
                         ),
                     )
                 if (response.status in 200..299) {

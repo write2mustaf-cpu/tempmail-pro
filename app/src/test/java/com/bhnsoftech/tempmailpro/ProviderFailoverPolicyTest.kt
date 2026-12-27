@@ -49,6 +49,18 @@ class ProviderFailoverPolicyTest {
     }
 
     @Test
+    fun theFirstProviderOutageWalksTheWholeConfiguredChainExactlyOnce() {
+        val tried = ArrayList<String>()
+        var current = "platform"
+        while (true) {
+            tried.add(current)
+            val next = ProviderFailures.targetAfter(current, ApiException(500, "down")) ?: break
+            current = next.id
+        }
+        assertEquals(listOf("platform", "guerrilla", "mail.tm"), tried)
+    }
+
+    @Test
     fun aFailoverCarriesBothNamesTheAddressAndTheCause() {
         val cause = ApiException(503, "down")
         val error = ProviderFailoverException("platform", "Linshi", "guerrilla", "Guerrilla Mail", "a@b.c", cause)
