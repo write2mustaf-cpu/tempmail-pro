@@ -81,7 +81,7 @@ class MainActivity : AppCompatActivity() {
         }
 
     /**
-     * A gateway failure (502/504) says the platform is restarting, not that the address is bad. Keep the
+     * A gateway failure (502/504) says a provider is restarting, not that the address is bad. Keep the
      * current screen and try again on our own; the user does not have to press anything.
      */
     private val serverRetryTask =
@@ -784,11 +784,16 @@ class MainActivity : AppCompatActivity() {
         }
         addressView.text = prefs.address
         val saved = prefs.address.orEmpty()
+        val savedAccount = prefs.currentAccount()
+        // A direct account must open without waiting for our platform's domain endpoint.
+        if (savedAccount != null && Providers.of(savedAccount).id != "platform") {
+            loadMessages(silent = false)
+            return
+        }
         io.execute {
             try {
                 val domains = MailService.domains(prefs)
                 val savedDomain = saved.substringAfterLast('@', "").lowercase()
-                val savedAccount = prefs.currentAccount()
                 val directDomain = savedAccount?.let { Providers.of(it).id != "platform" } == true
                 if (!directDomain && domains.isNotEmpty() && savedDomain !in domains) {
                     ui { createAccount(forceNew = true) }
@@ -843,6 +848,20 @@ class MainActivity : AppCompatActivity() {
         cancelServerRetry()
 
         io.execute {
+            val cachedAtStart = if (all.isEmpty()) MessageCache.load(this, prefs.address.orEmpty()) else emptyList()
+            if (cachedAtStart.isNotEmpty()) {
+                ui {
+                    if (loading) {
+                        // Offline-first: the last inbox is readable while the network answers.
+                        showProgress(false)
+                        all.clear()
+                        all.addAll(cachedAtStart)
+                        bindCategoryFilters()
+                        applyFilter()
+                        updateSubtitle()
+                    }
+                }
+            }
             try {
                 val list = fetchMessages()
                 MessageCache.save(this, prefs.address.orEmpty(), list)
@@ -900,7 +919,8 @@ class MainActivity : AppCompatActivity() {
                         applyFilter()
                         updateSubtitle()
                         snackbar(describe(t))
-                    } else if (silent && all.isNotEmpty()) {
+                    } else if (all.isNotEmpty()) {
+                        // A failed refresh must not replace readable cached mail with an error screen.
                         snackbar(describe(t))
                     } else {
                         showError(describe(t))
@@ -1250,24 +1270,33 @@ class MainActivity : AppCompatActivity() {
             }
         column.addView(loading)
         Thread {
-            val result = runCatching { Api.providers() }
+            // Local capability check: no platform endpoint is required just to list providers.
+            val providers =
+                Providers.selectable().map { provider ->
+                    val domains = runCatching { provider.availableDomains() }.getOrNull()
+                    val health =
+                        when {
+                            domains == null -> ProviderHealth.DOWN
+                            provider.id == "mail.tm" && domains.isEmpty() -> ProviderHealth.DOWN
+                            else -> ProviderHealth.WORKING
+                        }
+                    ProviderStatus(
+                        id = provider.id,
+                        name = provider.displayName,
+                        status = health.name.lowercase(),
+                        active = health == ProviderHealth.WORKING,
+                        latencyMs = null,
+                        error = null,
+                        domains = domains.orEmpty(),
+                    )
+                }
             ui {
                 column.removeAllViews()
-                result
-                    .onSuccess { providers ->
-                        if (providers.isEmpty()) {
-                            column.addView(TextView(this).apply { text = getString(R.string.provider_status_empty) })
-                        } else {
-                            providers.forEach { column.addView(providerRow(it)) }
-                        }
-                    }.onFailure {
-                        column.addView(
-                            TextView(this).apply {
-                                text = getString(R.string.provider_status_failed)
-                                setTextColor(Color.RED)
-                            },
-                        )
-                    }
+                if (providers.isEmpty()) {
+                    column.addView(TextView(this).apply { text = getString(R.string.provider_status_empty) })
+                } else {
+                    providers.forEach { column.addView(providerRow(it)) }
+                }
             }
         }.start()
     }

@@ -18,12 +18,12 @@ class AppConfigTest {
     }
 
     @Test
-    fun theProviderOrderIsPlatformThenGuerrillaThenMailTm() {
+    fun theProviderOrderPutsDirectProvidersBeforeThePlatform() {
         val config = AppConfig.parse(bundled)!!
-        assertEquals(listOf("platform", "guerrilla", "mail.tm"), config.orderedProviders.map { it.id })
+        assertEquals(listOf("guerrilla", "mail.tm", "platform"), config.orderedProviders.map { it.id })
         assertTrue(config.orderedProviders.all { it.enabled })
-        assertEquals("https://api.guerrillamail.com/ajax.php", config.orderedProviders[1].baseUrl)
-        assertEquals("https://api.mail.tm", config.orderedProviders[2].baseUrl)
+        assertEquals("https://api.guerrillamail.com/ajax.php", config.orderedProviders[0].baseUrl)
+        assertEquals("https://api.mail.tm", config.orderedProviders[1].baseUrl)
     }
 
     @Test

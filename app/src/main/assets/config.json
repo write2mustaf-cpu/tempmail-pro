@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-27T00:00:00Z",
+  "updatedAt": "2026-12-27T06:30:00Z",
   "configUrls": [
     "https://write2mustaf-cpu.github.io/tempmail-pro/config.json",
     "https://raw.githubusercontent.com/write2mustaf-cpu/tempmail-pro/main/config.json"
@@ -10,19 +10,11 @@
   ],
   "providers": [
     {
-      "id": "platform",
-      "kind": "platform",
-      "name": "TempMail Pro Platform",
-      "enabled": true,
-      "priority": 10,
-      "docs": "https://github.com/write2mustaf-cpu/tempmail-pro"
-    },
-    {
       "id": "guerrilla",
       "kind": "guerrilla",
       "name": "Guerrilla Mail",
       "enabled": true,
-      "priority": 20,
+      "priority": 10,
       "baseUrl": "https://api.guerrillamail.com/ajax.php",
       "docs": "https://www.guerrillamail.com/GuerrillaMailAPI.html",
       "domains": [
@@ -44,9 +36,17 @@
       "kind": "mailtm",
       "name": "Mail.tm",
       "enabled": true,
-      "priority": 30,
+      "priority": 20,
       "baseUrl": "https://api.mail.tm",
       "docs": "https://docs.mail.tm/"
+    },
+    {
+      "id": "platform",
+      "kind": "platform",
+      "name": "TempMail Pro Platform",
+      "enabled": true,
+      "priority": 30,
+      "docs": "https://github.com/write2mustaf-cpu/tempmail-pro"
     }
   ],
   "timeouts": {
@@ -56,7 +56,11 @@
     "healthMs": 5000
   },
   "retry": {
-    "delaysMs": [2000, 5000, 10000],
+    "delaysMs": [
+      2000,
+      5000,
+      10000
+    ],
     "maxRetryAfterMs": 30000
   },
   "refresh": {

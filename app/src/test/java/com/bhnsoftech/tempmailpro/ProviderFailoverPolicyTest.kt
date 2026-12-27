@@ -42,22 +42,22 @@ class ProviderFailoverPolicyTest {
 
     @Test
     fun theNextProviderFollowsTheConfiguredOrder() {
-        assertEquals("guerrilla", ProviderFailures.targetAfter("platform", ApiException(503, "down"))?.id)
-        assertEquals("mail.tm", ProviderFailures.targetAfter("guerrilla", IOException("offline"))?.id)
-        assertNull(ProviderFailures.targetAfter("mail.tm", IOException("offline")))
+        assertEquals("mail.tm", ProviderFailures.targetAfter("guerrilla", ApiException(503, "down"))?.id)
+        assertEquals("platform", ProviderFailures.targetAfter("mail.tm", IOException("offline"))?.id)
+        assertNull(ProviderFailures.targetAfter("platform", IOException("offline")))
         assertNull(ProviderFailures.targetAfter("platform", ApiException(401, "expired")))
     }
 
     @Test
     fun theFirstProviderOutageWalksTheWholeConfiguredChainExactlyOnce() {
         val tried = ArrayList<String>()
-        var current = "platform"
+        var current = "guerrilla"
         while (true) {
             tried.add(current)
             val next = ProviderFailures.targetAfter(current, ApiException(500, "down")) ?: break
             current = next.id
         }
-        assertEquals(listOf("platform", "guerrilla", "mail.tm"), tried)
+        assertEquals(listOf("guerrilla", "mail.tm", "platform"), tried)
     }
 
     @Test

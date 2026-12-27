@@ -6,8 +6,8 @@ import com.bhnsoftech.tempmailpro.MailSummary
 import com.bhnsoftech.tempmailpro.ProviderConfig
 
 /**
- * The project's own proxy. It already aggregates many upstream providers and normalises each reply to
- * the mail.tm shape, so it stays the first choice while it is reachable.
+ * The project's own proxy. It aggregates many upstream providers and normalises each reply to the
+ * mail.tm shape. It is the last choice: a direct provider must keep the inbox usable when this is gone.
  */
 internal class PlatformMailProvider(
     private val config: ProviderConfig,

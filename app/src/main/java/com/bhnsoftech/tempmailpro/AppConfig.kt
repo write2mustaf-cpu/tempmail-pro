@@ -33,7 +33,12 @@ data class AppConfig(
     val backgroundMinutes: Long,
 ) {
     val orderedProviders: List<ProviderConfig>
-        get() = providers.filter { it.enabled }.sortedWith(compareBy({ it.priority }, { it.id }))
+        get() =
+            providers
+                .filter { it.enabled }
+                // Standalone first: the inbox must work when our platform is gone. The platform stays
+                // available as the last fallback for legacy accounts and its custom domains.
+                .sortedWith(compareBy({ it.kind == "platform" }, { it.priority }, { it.id }))
 
     companion object {
         private const val MAX_TIMEOUT_MS = 60_000
@@ -63,13 +68,12 @@ data class AppConfig(
 
         private fun defaultProviders(): List<ProviderConfig> =
             listOf(
-                ProviderConfig("platform", "platform", "TempMail Pro Platform", true, 10, "", "", emptyList()),
                 ProviderConfig(
                     "guerrilla",
                     "guerrilla",
                     "Guerrilla Mail",
                     true,
-                    20,
+                    10,
                     "https://api.guerrillamail.com/ajax.php",
                     "https://www.guerrillamail.com/GuerrillaMailAPI.html",
                     listOf(
@@ -91,11 +95,12 @@ data class AppConfig(
                     "mailtm",
                     "Mail.tm",
                     true,
-                    30,
+                    20,
                     "https://api.mail.tm",
                     "https://docs.mail.tm/",
                     emptyList(),
                 ),
+                ProviderConfig("platform", "platform", "TempMail Pro Platform", true, 30, "", "", emptyList()),
             )
 
         /**

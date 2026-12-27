@@ -43,19 +43,24 @@ object MailService {
     }
 
     /**
-     * Domains offered for a new address: the platform list plus the static domains of direct providers.
-     * A dead platform does not empty the picker because Guerrilla's domains are known locally.
+     * Domains offered for a new address. Direct providers come first and need no server; the platform
+     * list is merged last only when that provider is still enabled.
      */
     fun domains(prefs: Prefs): List<String> {
         requireBackground()
-        val platform = runCatching { DomainStore.refresh(prefs) }.getOrDefault(DomainStore.live(prefs))
         val direct =
             Providers
                 .selectable()
                 .filter { it.id != "platform" }
                 .flatMap { it.domains }
                 .map { it.lowercase(Locale.ROOT).trimEnd('.') }
-        return (platform + direct).distinct().filter { it.isNotBlank() }
+        val platform =
+            if (Providers.byId("platform") == null) {
+                emptyList()
+            } else {
+                runCatching { DomainStore.refresh(prefs) }.getOrDefault(DomainStore.live(prefs))
+            }
+        return (direct + platform).distinct().filter { it.isNotBlank() }
     }
 
     fun createAccount(
@@ -153,7 +158,11 @@ object MailService {
     ): SavedAccount {
         requireBackground()
         RateGate.acquire()
-        val provider = Providers.byId("platform") ?: throw AllProvidersFailedException(listOf("platform provider is disabled"))
+        val domain = address.substringAfterLast('@', "").lowercase(Locale.ROOT)
+        val provider = Providers.forDomain(domain) ?: throw AllProvidersFailedException(listOf("no provider owns $domain"))
+        if (provider.id == "platform" && Providers.byId("platform") == null) {
+            throw AllProvidersFailedException(listOf("the platform provider is disabled"))
+        }
         val created = provider.create(address, password)
         if (!created.address.equals(address, ignoreCase = true)) {
             throw ApiException(409, "requested address is not available")

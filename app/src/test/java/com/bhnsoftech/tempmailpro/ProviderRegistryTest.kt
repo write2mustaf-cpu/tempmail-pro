@@ -66,7 +66,7 @@ class ProviderRegistryTest {
 
     @Test
     fun newAddressesUseTheConfiguredOrder() {
-        assertEquals(listOf("platform", "guerrilla", "mail.tm"), Providers.selectable().map { it.id })
+        assertEquals(listOf("guerrilla", "mail.tm", "platform"), Providers.selectable().map { it.id })
         assertTrue(Providers.selectable().all { it.displayName.isNotBlank() })
     }
 
@@ -76,7 +76,7 @@ class ProviderRegistryTest {
         ConfigStore.current =
             config.copy(providers = config.providers.map { if (it.id == "guerrilla") it.copy(enabled = false) else it })
         assertFalse(Providers.selectable().any { it.id == "guerrilla" })
-        assertEquals("mail.tm", Providers.nextAfter("platform")?.id)
+        assertEquals("platform", Providers.nextAfter("mail.tm")?.id)
     }
 
     @Test
