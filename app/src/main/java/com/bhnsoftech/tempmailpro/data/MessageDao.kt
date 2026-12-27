@@ -9,6 +9,12 @@ interface MessageDao {
     @Query("SELECT * FROM cached_messages WHERE account = :account ORDER BY createdAt DESC")
     suspend fun forAccount(account: String): List<CachedMessage>
 
+    @Query("SELECT * FROM cached_messages WHERE account = :account AND id = :id LIMIT 1")
+    suspend fun find(
+        account: String,
+        id: String,
+    ): CachedMessage?
+
     @Upsert
     suspend fun upsertAll(messages: List<CachedMessage>)
 

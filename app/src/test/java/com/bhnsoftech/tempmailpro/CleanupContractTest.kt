@@ -66,10 +66,11 @@ class CleanupContractTest {
         val worker = text("CleanupWorker.kt")
         assertTrue(worker.contains("if (hours <= AutoDelete.OFF) return Result.success()"))
         assertTrue(worker.contains("AutoDelete.due(messages, System.currentTimeMillis(), hours)"))
-        assertTrue(worker.contains("Api.deleteMessage(account.token, message.id)"))
+        assertTrue(worker.contains("MailService.deleteMessage(prefs, account, message.id)"))
         assertTrue(worker.contains("SavedAccounts.withUnread("))
-        assertTrue("a failing message must not abort the run", worker.contains("runCatching { Api.deleteMessage"))
-        assertTrue(worker.contains("onFresh = { fresh ->"))
+        assertTrue("a failing message must not abort the run", worker.contains("runCatching { MailService.deleteMessage"))
+        val service = text("MailService.kt")
+        assertTrue("the service refreshes the token", service.contains("prefs.updateToken(account.address, fresh)"))
     }
 
     @Test

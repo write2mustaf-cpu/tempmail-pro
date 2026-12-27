@@ -58,7 +58,7 @@ class RateLimitContractTest {
     @Test
     fun theApiReadsRetryAfter() {
         val api = source("src/main/java/com/bhnsoftech/tempmailpro/Api.kt")
-        assertTrue(api.contains("getHeaderField(\"Retry-After\")"))
+        assertTrue(api.contains("headers[\"retry-after\"]"))
         assertEquals(45, Api.retryAfter("45"))
     }
 }

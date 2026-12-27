@@ -33,13 +33,13 @@
     <string name="theme_light">光</string>
     <string name="theme_dark">黑暗的</string>
     <string name="about">关于</string>
-    <string name="about_text">基于公共 mail.tm 服务构建的干净、无广告的临时收件箱。没有广告、没有跟踪器、没有分析——您的地址和密码永远不会离开此设备。</string>
+    <string name="about_text">干净、无广告的临时收件箱，支持独立提供商：Guerrilla Mail、mail.tm 和 TempMail Pro 平台。没有广告、跟踪器或分析——您的地址和已保存的邮件保留在此设备上。</string>
     <string name="back">后退</string>
     <string name="about_tagline">无广告、无跟踪器的临时收件箱</string>
     <string name="about_what_title">这是什么应用程序？</string>
     <string name="step_number">%1$d</string>
     <string name="about_how_title">它是如何运作的</string>
-    <string name="about_how_step_1">首次启动时，该应用程序会在公共 mail.tm 服务上创建一个随机地址。</string>
+    <string name="about_how_step_1">首次启动时，应用会使用第一个可用的提供商（从 Guerrilla Mail 开始）创建一个随机地址。</string>
     <string name="about_how_step_2">使用该地址在任何地方注册；消息在几秒钟内到达应用程序。</string>
     <string name="about_how_step_3">地址和密码以加密方式存储在您的设备上。随时删除该地址及其消息。</string>
     <string name="about_links_title">我们的链接</string>
@@ -259,4 +259,11 @@
     <string name="provider_unknown_state">未检查</string>
     <string name="error_message_gone">此消息不再在服务器上 - 它可能已被删除或过期</string>
     <string name="mail_private">新邮件 — 打开应用查看</string>
+    <string name="failover_title">提供商不可用</string>
+    <string name="failover_message">%1$s 不可用。%2$s 可以创建新地址。您当前的地址 %3$s 及其邮件仍会保存。</string>
+    <string name="failover_switch">切换到 %1$s</string>
+    <string name="failover_keep">保留当前地址</string>
+    <string name="failover_switched">新地址：%1$s。您之前的地址及其邮件仍已保存。</string>
+    <string name="failover_failed">无法切换提供商。请重试。</string>
+    <string name="provider_chain_failed">没有提供商能创建地址。请检查网络后重试。</string>
 </resources>

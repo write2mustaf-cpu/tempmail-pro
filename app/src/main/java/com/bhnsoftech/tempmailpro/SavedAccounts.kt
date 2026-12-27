@@ -15,6 +15,8 @@ data class SavedAccount(
     val dead: Boolean = false,
     /** The provider that owns this address; a request for it never goes to another one. */
     val provider: String = "",
+    /** The client transport: "platform", "guerrilla" or "mail.tm". Empty means a legacy platform account. */
+    val transport: String = "",
 )
 
 /**
@@ -22,7 +24,7 @@ data class SavedAccount(
  * de-duplication and unread bookkeeping can be tested without Android.
  */
 object SavedAccounts {
-    const val LIMIT = 5
+    const val LIMIT = 20
 
     fun parse(json: String?): List<SavedAccount> {
         if (json.isNullOrBlank()) return emptyList()
@@ -48,7 +50,8 @@ object SavedAccounts {
                     .put("addedAt", account.addedAt)
                     .put("notifiedAt", account.notifiedAt)
                     .put("dead", account.dead)
-                    .put("provider", account.provider),
+                    .put("provider", account.provider)
+                    .put("transport", account.transport),
             )
         }
         return array.toString()
@@ -69,6 +72,7 @@ object SavedAccounts {
                         addedAt = it.addedAt,
                         // Never drop a known provider when a caller saves the address again without one.
                         provider = account.provider.ifBlank { it.provider },
+                        transport = account.transport.ifBlank { it.transport },
                     )
                 } else {
                     it
@@ -111,6 +115,12 @@ object SavedAccounts {
         provider: String,
     ): List<SavedAccount> = accounts.map { if (it.address == address) it.copy(provider = provider) else it }
 
+    fun withTransport(
+        accounts: List<SavedAccount>,
+        address: String,
+        transport: String,
+    ): List<SavedAccount> = accounts.map { if (it.address == address) it.copy(transport = transport) else it }
+
     fun find(
         accounts: List<SavedAccount>,
         address: String?,
@@ -130,5 +140,6 @@ object SavedAccounts {
             notifiedAt = json.optLong("notifiedAt", 0L),
             dead = json.optBoolean("dead", false),
             provider = json.optString("provider"),
+            transport = json.optString("transport"),
         )
 }

@@ -24,7 +24,7 @@ if [ -f "$STATE_DIR/container.env" ]; then
   . "$STATE_DIR/container.env"
   set +a
 fi
-PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev}"
+PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev}"
 SITE_PUBLIC_URL="${SITE_PUBLIC_URL:-$PUBLIC_BASE_URL}"
 BACKEND_PUBLIC_URL="${BACKEND_PUBLIC_URL:-https://work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev}"
 BACKEND_INTERNAL_URL="${BACKEND_INTERNAL_URL:-http://127.0.0.1:12001}"

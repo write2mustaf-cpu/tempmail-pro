@@ -13,12 +13,20 @@ internal object Failures {
     fun kind(t: Throwable): FailureKind =
         when {
             SessionRecovery.isDeadSession(t) -> FailureKind.DEAD
-            t is ApiException && t.status == 404 -> FailureKind.GONE
+            t is ApiException && t.status == 404 && looksLikeProviderJson(t.body) -> FailureKind.GONE
             RateLimit.isThrottled(t) -> FailureKind.THROTTLED
+            // A gateway/proxy answered HTML or plain text: that is the platform, not the mailbox.
+            t is ApiException && t.status == 404 -> FailureKind.SERVER
             t is ApiException && (t.status == 502 || t.status == 504) && !t.body.contains("\"provider\"") -> FailureKind.SERVER
+            t is UnexpectedResponseException -> FailureKind.GENERIC
             t is IOException -> FailureKind.OFFLINE
             else -> FailureKind.GENERIC
         }
+
+    private fun looksLikeProviderJson(body: String): Boolean {
+        val text = body.trimStart()
+        return text.startsWith("{") || text.startsWith("[")
+    }
 
     /** The label for the action button: only a message that no longer exists is not worth retrying. */
     fun actionRes(kind: FailureKind): Int = if (kind == FailureKind.GONE) R.string.back else R.string.retry

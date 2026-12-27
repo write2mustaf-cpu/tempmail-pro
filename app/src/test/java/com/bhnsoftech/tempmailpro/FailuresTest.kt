@@ -14,8 +14,13 @@ class FailuresTest {
 
     @Test
     fun aPurgedMessageIsNotAGenericError() {
-        assertEquals(FailureKind.GONE, Failures.kind(ApiException(404, "not found")))
+        assertEquals(FailureKind.GONE, Failures.kind(ApiException(404, """{"detail":"not found"}""")))
         assertEquals(R.string.back, Failures.actionRes(FailureKind.GONE))
+    }
+
+    @Test
+    fun aPlainText404IsTheServerNotAMissingMessage() {
+        assertEquals(FailureKind.SERVER, Failures.kind(ApiException(404, "404 page not found")))
     }
 
     @Test

@@ -1,70 +1,90 @@
 package com.bhnsoftech.tempmailpro
 
-import com.bhnsoftech.tempmailpro.provider.BackendProvider
-import com.bhnsoftech.tempmailpro.provider.CustomDomainProvider
-import com.bhnsoftech.tempmailpro.provider.GuerrillaProvider
-import com.bhnsoftech.tempmailpro.provider.LinshiProvider
 import com.bhnsoftech.tempmailpro.provider.ProviderHealth
 import com.bhnsoftech.tempmailpro.provider.Providers
-import com.bhnsoftech.tempmailpro.provider.TempMailPlusProvider
-import com.bhnsoftech.tempmailpro.provider.TempmEmailProvider
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class ProviderRegistryTest {
+    private var previous: AppConfig = ConfigStore.current
+
+    @Before
+    fun setUp() {
+        ConfigStore.current = AppConfig.default()
+    }
+
+    @After
+    fun tearDown() {
+        ConfigStore.current = previous
+    }
+
     private fun account(
         address: String,
         provider: String = "",
+        transport: String = "",
+        token: String = "t",
     ) = SavedAccount(
         address = address,
         password = "p",
         accountId = "id",
-        token = "t",
+        token = token,
         domain = address.substringAfter('@'),
         unread = 0,
         addedAt = 1L,
         provider = provider,
+        transport = transport,
     )
 
     @Test
-    fun everyDomainRoutesToItsOwnProvider() {
-        assertEquals(TempMailPlusProvider, Providers.forDomain("rover.info"))
-        assertEquals(TempMailPlusProvider, Providers.forDomain("ROVER.INFO"))
-        assertEquals(LinshiProvider, Providers.forDomain("linshi.xyz"))
-        assertEquals(TempmEmailProvider, Providers.forDomain("tempm.email"))
-        assertEquals(GuerrillaProvider, Providers.forDomain("grr.la"))
-        assertNull(Providers.forDomain("unknown.example"))
+    fun everyDirectDomainRoutesToItsOwnTransport() {
+        assertEquals("guerrilla", Providers.forDomain("grr.la")?.id)
+        assertEquals("guerrilla", Providers.forDomain("GRR.LA")?.id)
+        assertEquals("guerrilla", Providers.forDomain("sharklasers.com")?.id)
+        assertEquals("platform", Providers.forDomain("tempm.email")?.id)
+        assertEquals("platform", Providers.forDomain("unknown.example")?.id)
     }
 
     @Test
-    fun aStoredProviderWinsOverTheDomain() {
-        val bound = account("user@rover.info", provider = "linshi")
-        assertEquals(LinshiProvider, Providers.of(bound))
+    fun aStoredTransportWinsOverTheDomain() {
+        val bound = account("user@grr.la", transport = "platform", provider = "linshi")
+        assertEquals("platform", Providers.of(bound).id)
+        val direct = account("user@tempm.email", transport = "guerrilla")
+        assertEquals("guerrilla", Providers.of(direct).id)
     }
 
     @Test
-    fun anAddressWithoutAStoredProviderFallsBackToItsDomain() {
-        assertEquals(TempMailPlusProvider, Providers.of(account("user@rover.info")))
-        assertEquals(GuerrillaProvider, Providers.of(account("user@sharklasers.com")))
+    fun legacyAccountsStayOnThePlatformProxy() {
+        assertEquals("platform", Providers.of(account("user@rover.info", provider = "tempm.email")).id)
+        assertEquals("platform", Providers.of(account("user@grr.la", token = "mp.guerrilla.eA")).id)
+        assertEquals("platform", Providers.of(null).id)
     }
 
     @Test
-    fun anUnknownAddressUsesTheNeutralBackendProvider() {
-        assertEquals(BackendProvider, Providers.of(account("user@nothing.example")))
-        assertEquals(BackendProvider, Providers.of(null))
-        assertEquals("TempMail Pro", Providers.displayName(null))
+    fun newAddressesUseTheConfiguredOrder() {
+        assertEquals(listOf("guerrilla", "mail.tm", "platform"), Providers.selectable().map { it.id })
+        assertTrue(Providers.selectable().all { it.displayName.isNotBlank() })
     }
 
     @Test
-    fun newAddressesAreOnlyOfferedByRealProviders() {
-        val ids = Providers.selectable().map { it.id }
-        assertTrue(ids.contains(TempMailPlusProvider.id))
-        assertFalse(ids.contains(CustomDomainProvider.id))
-        assertFalse(ids.contains(BackendProvider.id))
-        assertFalse(ids.contains("mail.gw"))
+    fun aDisabledProviderIsNotOffered() {
+        val config = AppConfig.default()
+        ConfigStore.current =
+            config.copy(providers = config.providers.map { if (it.id == "guerrilla") it.copy(enabled = false) else it })
+        assertFalse(Providers.selectable().any { it.id == "guerrilla" })
+        assertEquals("platform", Providers.nextAfter("mail.tm")?.id)
+    }
+
+    @Test
+    fun labelsKeepTheServerProviderName() {
+        assertEquals("Linshi", Providers.displayName("linshi"))
+        assertEquals("Guerrilla Mail", Providers.displayName("guerrilla"))
+        assertEquals("tempm.email", Providers.displayName("tempm.email"))
+        assertEquals("TempMail Pro Platform", Providers.displayName(null))
     }
 
     @Test
@@ -75,5 +95,11 @@ class ProviderRegistryTest {
         assertEquals(ProviderHealth.DOWN, ProviderHealth.from("unhealthy"))
         assertEquals(ProviderHealth.DOWN, ProviderHealth.from("unavailable"))
         assertEquals(ProviderHealth.UNKNOWN, ProviderHealth.from(null))
+    }
+
+    @Test
+    fun aMissingProviderFallsBackToThePlatform() {
+        assertNull(Providers.byId("nope"))
+        assertEquals("platform", Providers.of(account("a@b.c", transport = "nope")).id)
     }
 }

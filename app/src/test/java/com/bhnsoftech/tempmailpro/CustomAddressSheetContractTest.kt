@@ -66,7 +66,9 @@ class CustomAddressSheetContractTest {
     fun creationHandlesTheTakenNameAndTheRateLimit() {
         assertTrue(source.contains("422"))
         assertTrue(source.contains("429"))
-        assertTrue(source.contains("RateGate.acquire()"))
+        assertTrue(source.contains("MailService.createCustomAddress(prefs, address, randomPassword())"))
+        val service = File("src/main/java/com/bhnsoftech/tempmailpro/MailService.kt").readText()
+        assertTrue("the service owns the rate gate", service.contains("RateGate.acquire()"))
         assertTrue("suggestions must be offered", source.contains("alternatives("))
     }
 

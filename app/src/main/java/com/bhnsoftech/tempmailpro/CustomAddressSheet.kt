@@ -177,35 +177,18 @@ class CustomAddressSheet : BottomSheetDialogFragment() {
                 .orEmpty()
         if (domain.isBlank()) return
         val address = "$name@$domain"
-        val previousId = prefs.accountId
-        val previousToken = prefs.token
 
         setBusy(true)
         io.execute {
             try {
-                RateGate.acquire()
-                val password = randomPassword()
-                val created = Api.createAccountInfo(address, password)
-                val token = Api.login(address, password)
-                if (token.isBlank()) throw ApiException(401, "empty token")
-                prefs.saveAccount(
-                    address,
-                    password,
-                    created.address,
-                    token,
-                    domain,
-                    created.provider.ifBlank { Providers.forDomain(domain)?.id.orEmpty() },
-                )
-                if (previousId != null && previousToken != null) {
-                    runCatching { Api.deleteAccount(previousToken, previousId) }
-                }
+                val created = MailService.createCustomAddress(prefs, address, randomPassword())
                 main.post {
                     if (!isAdded) return@post
                     setBusy(false)
                     parentFragmentManager.setFragmentResult(
                         RESULT_KEY,
                         Bundle().apply {
-                            putString(RESULT_ADDRESS, address)
+                            putString(RESULT_ADDRESS, created.address)
                             putString(RESULT_DOMAIN, domain)
                         },
                     )
@@ -271,8 +254,9 @@ class CustomAddressSheet : BottomSheetDialogFragment() {
 
     private fun describe(t: Throwable): String {
         val provider =
-            Providers.forDomain(prefs.address?.substringAfter('@', ""))?.displayName
-                ?: Providers.displayName(null)
+            Providers.displayName(
+                prefs.provider.ifBlank { prefs.address?.substringAfter('@', "").orEmpty() },
+            )
         return Failures.message(requireContext(), t, provider)
     }
 

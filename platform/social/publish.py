@@ -26,10 +26,10 @@ DEFAULT_CAPTION = """<b>أُنشئ هذا المنشور بمساعدة وكيل
 ✅ خدمات خلفية Docker على نفس المنصة
 
 🌐 <b>الموقع:</b>
-https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/site/
+https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/site/
 
 📱 <b>التطبيق:</b>
-https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/downloads/android/latest.apk
+https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/downloads/android/latest.apk
 
 🤖 <b>البوت:</b>
 https://t.me/to6support13BOT

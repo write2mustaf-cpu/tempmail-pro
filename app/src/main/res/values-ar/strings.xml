@@ -33,13 +33,13 @@
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
     <string name="about">حول التطبيق</string>
-    <string name="about_text">صندوق بريد مؤقت نظيف بدون إعلانات، يعتمد على خدمة mail.tm العامة. لا إعلانات ولا متتبعات ولا تحليلات — عنوانك وكلمة مرورك لا يغادران جهازك.</string>
+    <string name="about_text">صندوق بريد مؤقت نظيف بدون إعلانات مع مزوّدين مستقلّين: Guerrilla Mail وmail.tm ومنصّة TempMail Pro. لا إعلانات ولا متتبّعات ولا تحليلات — يبقى عنوانك ورسائلك المحفوظة على جهازك.</string>
     <string name="back">رجوع</string>
     <string name="about_tagline">صندوق بريد مؤقت بلا إعلانات ولا تتبّع</string>
     <string name="about_what_title">ما هو التطبيق؟</string>
     <string name="step_number">%1$d</string>
     <string name="about_how_title">كيف يعمل؟</string>
-    <string name="about_how_step_1">يُنشئ التطبيق عنوانًا عشوائيًا على خدمة mail.tm عند أول تشغيل.</string>
+    <string name="about_how_step_1">يُنشئ التطبيق عنوانًا عشوائيًا عبر أول مزوّد متاح عند أول تشغيل، بدءًا من Guerrilla Mail.</string>
     <string name="about_how_step_2">استخدم العنوان في أي موقع أو تطبيق للتسجيل، وتصلك رسائله في التطبيق خلال ثوانٍ.</string>
     <string name="about_how_step_3">العنوان وكلمة المرور محفوظان مشفّرين على جهازك، واحذف العنوان في أي وقت فتُحذف رسائله.</string>
     <string name="about_links_title">روابطنا</string>
@@ -275,4 +275,11 @@
     <string name="security_blocked_close">إغلاق</string>
     <string name="error_message_gone">لم تعد هذه الرسالة موجودة على الخادم — ربما حُذفت أو انتهت مدتها</string>
     <string name="mail_private">رسالة جديدة — افتح التطبيق للعرض</string>
+    <string name="failover_title">المزوّد غير متاح</string>
+    <string name="failover_message">%1$s غير متاح. يمكن لـ%2$s إنشاء عنوان جديد. عنوانك الحالي %3$s ورسائله محفوظة.</string>
+    <string name="failover_switch">التحويل إلى %1$s</string>
+    <string name="failover_keep">الإبقاء على الحالي</string>
+    <string name="failover_switched">العنوان الجديد: %1$s. عنوانك السابق ورسائله ما زالت محفوظة.</string>
+    <string name="failover_failed">تعذّر التحويل إلى مزوّد آخر. أعد المحاولة.</string>
+    <string name="provider_chain_failed">لم يتمكن أي مزوّد من إنشاء عنوان. تحقّق من الاتصال ثم أعد المحاولة.</string>
 </resources>

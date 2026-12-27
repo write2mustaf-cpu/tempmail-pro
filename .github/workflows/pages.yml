@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "platform/web/**"
+      - "config.json"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -59,6 +60,7 @@ jobs:
           rm -rf _site
           mkdir -p _site
           cp -R platform/web/. _site/
+          cp config.json _site/config.json
           cat > _site/build.json <<JSON
           {
             "version": "${version}",
@@ -84,12 +86,14 @@ jobs:
           ROBOTS
           test -f _site/index.html
           test -f _site/VERSION
+          test -f _site/config.json
           test -f _site/assets/app.css
           test -f _site/assets/app.js
           test -f _site/assets/icon-32.png
           test -f _site/manifest.webmanifest
           test -f _site/sw.js
           grep -q '"apiBase"' _site/build.json
+          python3 -c "import json; json.load(open('_site/config.json'))"
           ! grep -q '__SITE_URL__\|__API_ORIGIN__' _site/index.html
 
       - uses: actions/upload-pages-artifact@v3

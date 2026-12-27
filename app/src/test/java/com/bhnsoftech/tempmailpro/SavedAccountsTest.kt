@@ -1,6 +1,7 @@
 package com.bhnsoftech.tempmailpro
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,11 +55,12 @@ class SavedAccountsTest {
     }
 
     @Test
-    fun theListStopsAtFiveAndDropsTheOldest() {
+    fun theListStopsAtTheCapAndDropsTheOldest() {
         var list = emptyList<SavedAccount>()
-        (1..7).forEach { list = SavedAccounts.upsert(list, account("a$it@x.com")) }
+        (1..SavedAccounts.LIMIT + 2).forEach { list = SavedAccounts.upsert(list, account("a$it@x.com")) }
         assertEquals(SavedAccounts.LIMIT, list.size)
-        assertEquals(listOf("a7@x.com", "a6@x.com", "a5@x.com", "a4@x.com", "a3@x.com"), list.map { it.address })
+        assertEquals("a${SavedAccounts.LIMIT + 2}@x.com", list.first().address)
+        assertFalse(list.any { it.address == "a1@x.com" })
     }
 
     @Test

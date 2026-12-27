@@ -104,8 +104,8 @@ class AccountsSheetContractTest {
         assertTrue(sheet.contains("prefs.accounts = accounts"))
         assertTrue(sheet.contains("SavedAccounts.remove(accounts, account.address)"))
         assertTrue("removing must not call the delete endpoint", !sheet.contains("Api.deleteAccount"))
-        assertTrue("an unread count comes from the inbox", sheet.contains("Api.messages(token).count { !it.seen }"))
-        assertTrue("an expired token is refreshed", sheet.contains("reLogin = { Api.login(account.address, account.password) }"))
+        assertTrue("an unread count goes through the provider service", sheet.contains("MailService.unread(prefs, account)"))
+        assertTrue("the service refreshes an expired token", !sheet.contains("Api.messages("))
     }
 
     @Test

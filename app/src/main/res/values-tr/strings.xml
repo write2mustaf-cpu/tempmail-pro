@@ -33,13 +33,13 @@
     <string name="theme_light">Işık</string>
     <string name="theme_dark">Karanlık</string>
     <string name="about">Hakkında</string>
-    <string name="about_text">Genel mail.tm hizmeti üzerine oluşturulmuş temiz, reklamsız bir geçici gelen kutusu. Reklam yok, izleyici yok, analiz yok; adresiniz ve şifreniz bu cihazdan asla dışarı çıkmaz.</string>
+    <string name="about_text">Bağımsız sağlayıcılarla temiz, reklamsız bir geçici gelen kutusu: Guerrilla Mail, mail.tm ve TempMail Pro platformu. Reklam, izleyici ve analiz yok; adresiniz ve kaydedilen mesajlarınız bu cihazda kalır.</string>
     <string name="back">Geri</string>
     <string name="about_tagline">İzleyici içermeyen, reklamsız, geçici bir gelen kutusu</string>
     <string name="about_what_title">Bu uygulama nedir?</string>
     <string name="step_number">%1$d</string>
     <string name="about_how_title">Nasıl çalışır?</string>
-    <string name="about_how_step_1">Uygulama ilk başlatıldığında genel mail.tm hizmetinde rastgele bir adres oluşturur.</string>
+    <string name="about_how_step_1">Uygulama ilk başlatıldığında, Guerrilla Mail\'den başlayarak ilk kullanılabilir sağlayıcıda rastgele bir adres oluşturur.</string>
     <string name="about_how_step_2">Herhangi bir yere kaydolmak için bu adresi kullanın; mesajlar saniyeler içinde uygulamaya ulaşır.</string>
     <string name="about_how_step_3">Adres ve şifre cihazınızda şifrelenmiş olarak saklanır. Adresi istediğiniz zaman silin; mesajları da onunla birlikte gider.</string>
     <string name="about_links_title">Bağlantılarımız</string>
@@ -262,4 +262,11 @@
     <string name="provider_unknown_state">Kontrol edilmedi</string>
     <string name="error_message_gone">Bu mesaj artık sunucuda değil; silinmiş veya süresi dolmuş olabilir</string>
     <string name="mail_private">Yeni posta — görüntülemek için açın</string>
+    <string name="failover_title">Sağlayıcı kullanılamıyor</string>
+    <string name="failover_message">%1$s kullanılamıyor. %2$s yeni bir adres oluşturabilir. Mevcut adresiniz %3$s ve mesajları kayıtlı kalır.</string>
+    <string name="failover_switch">%1$s sağlayıcısına geç</string>
+    <string name="failover_keep">Mevcut adresi koru</string>
+    <string name="failover_switched">Yeni adres: %1$s. Önceki adresiniz ve mesajları hâlâ kayıtlı.</string>
+    <string name="failover_failed">Sağlayıcı değiştirilemedi. Tekrar deneyin.</string>
+    <string name="provider_chain_failed">Hiçbir sağlayıcı adres oluşturamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
 </resources>

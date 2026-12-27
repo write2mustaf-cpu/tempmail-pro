@@ -1,5 +1,6 @@
 package com.bhnsoftech.tempmailpro
 
+import com.bhnsoftech.tempmailpro.provider.Providers
 import org.json.JSONArray
 
 /**
@@ -16,7 +17,6 @@ internal object DomainStore {
 
     val fallback =
         listOf(
-            "linshi.xyz",
             "guerrillamail.com",
             "grr.la",
             "sharklasers.com",
@@ -28,6 +28,7 @@ internal object DomainStore {
             "spam4.me",
             "pokemail.net",
             "guerrillamail.info",
+            "linshi.xyz",
         )
 
     private val clean = setOf("linshi.xyz")
@@ -78,6 +79,7 @@ internal object DomainStore {
 
     /** Fetches and stores active domains; returns the local inventory if the network is down. */
     fun refresh(prefs: Prefs): List<String> {
+        if (Providers.byId("platform") == null) return live(prefs)
         RateGate.acquire()
         val fetched = runCatching { normalizeAll(Api.domains()) }.getOrDefault(emptyList())
         if (fetched.isEmpty()) return live(prefs)

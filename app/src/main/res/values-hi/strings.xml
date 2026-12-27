@@ -33,13 +33,13 @@
     <string name="theme_light">रोशनी</string>
     <string name="theme_dark">अँधेरा</string>
     <string name="about">के बारे में</string>
-    <string name="about_text">सार्वजनिक mail.tm सेवा पर निर्मित एक साफ़, विज्ञापन-मुक्त अस्थायी इनबॉक्स। कोई विज्ञापन नहीं, कोई ट्रैकर नहीं, कोई विश्लेषण नहीं - आपका पता और पासवर्ड इस डिवाइस को कभी नहीं छोड़ेगा।</string>
+    <string name="about_text">स्वतंत्र प्रदाताओं के साथ एक साफ़, विज्ञापन-मुक्त अस्थायी इनबॉक्स: Guerrilla Mail, mail.tm और TempMail Pro प्लेटफ़ॉर्म। कोई विज्ञापन, ट्रैकर या विश्लेषण नहीं — आपका पता और सहेजे गए संदेश इस डिवाइस पर रहते हैं।</string>
     <string name="back">पीछे</string>
     <string name="about_tagline">बिना ट्रैकर्स वाला एक विज्ञापन-मुक्त अस्थायी इनबॉक्स</string>
     <string name="about_what_title">यह ऐप क्या है?</string>
     <string name="step_number">%1$d</string>
     <string name="about_how_title">यह काम किस प्रकार करता है</string>
-    <string name="about_how_step_1">पहली बार लॉन्च होने पर ऐप सार्वजनिक mail.tm सेवा पर एक यादृच्छिक पता बनाता है।</string>
+    <string name="about_how_step_1">पहली बार लॉन्च होने पर ऐप पहले उपलब्ध प्रदाता के साथ एक यादृच्छिक पता बनाता है, जिसकी शुरुआत Guerrilla Mail से होती है।</string>
     <string name="about_how_step_2">कहीं भी साइन अप करने के लिए उस पते का उपयोग करें; संदेश कुछ ही सेकंड में ऐप में पहुंच जाते हैं।</string>
     <string name="about_how_step_3">पता और पासवर्ड आपके डिवाइस पर एन्क्रिप्टेड रूप से संग्रहीत किया जाता है। किसी भी समय पता हटाएं और उसके संदेश उसके साथ चले जाएंगे।</string>
     <string name="about_links_title">हमारे लिंक</string>
@@ -262,4 +262,11 @@
     <string name="provider_unknown_state">जाँच नहीं हुई</string>
     <string name="error_message_gone">यह संदेश अब सर्वर पर नहीं है - हो सकता है कि इसे हटा दिया गया हो या इसकी समय सीमा समाप्त हो गई हो</string>
     <string name="mail_private">नया मेल — देखने के लिए ऐप खोलें</string>
+    <string name="failover_title">प्रदाता उपलब्ध नहीं है</string>
+    <string name="failover_message">%1$s उपलब्ध नहीं है। %2$s नया पता बना सकता है। आपका मौजूदा पता %3$s और उसके संदेश सुरक्षित रहेंगे।</string>
+    <string name="failover_switch">%1$s पर जाएँ</string>
+    <string name="failover_keep">मौजूदा रखें</string>
+    <string name="failover_switched">नया पता: %1$s। आपका पुराना पता और उसके संदेश अभी भी सुरक्षित हैं।</string>
+    <string name="failover_failed">प्रदाता बदलना विफल रहा। फिर कोशिश करें।</string>
+    <string name="provider_chain_failed">कोई प्रदाता पता नहीं बना सका। कनेक्शन जाँचें और फिर कोशिश करें।</string>
 </resources>

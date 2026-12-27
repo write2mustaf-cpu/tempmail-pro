@@ -38,7 +38,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import org.json.JSONObject
 import java.util.concurrent.Executors
-import kotlin.random.Random
 
 class MainActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
@@ -82,7 +81,7 @@ class MainActivity : AppCompatActivity() {
         }
 
     /**
-     * A gateway failure (502/504) says the platform is restarting, not that the address is bad. Keep the
+     * A gateway failure (502/504) says a provider is restarting, not that the address is bad. Keep the
      * current screen and try again on our own; the user does not have to press anything.
      */
     private val serverRetryTask =
@@ -103,7 +102,7 @@ class MainActivity : AppCompatActivity() {
      * Normally the next tick is [REFRESH_INTERVAL_MS] away, but a throttled server asks for more room and the
      * caller passes that wait instead — polling anyway only extends the ban.
      */
-    private fun scheduleAutoRefresh(delayMs: Long = REFRESH_INTERVAL_MS) {
+    private fun scheduleAutoRefresh(delayMs: Long = ConfigStore.current.foregroundSeconds * 1_000L) {
         main.removeCallbacks(autoRefreshTask)
         if (prefs.autoRefresh) main.postDelayed(autoRefreshTask, delayMs)
     }
@@ -540,10 +539,24 @@ class MainActivity : AppCompatActivity() {
     /** A restored address carries no token, so the first one is signed in again right away. */
     private fun signIn(account: SavedAccount) {
         Thread {
-            val token = runCatching { Api.login(account.address, account.password) }.getOrNull()
+            val provider = Providers.of(account)
+            val token =
+                if (provider.supportsLogin) {
+                    runCatching { provider.login(account.address, account.password) }.getOrDefault(account.token)
+                } else {
+                    account.token
+                }
             runOnUiThread {
-                if (!token.isNullOrBlank()) {
-                    prefs.saveAccount(account.address, account.password, account.accountId, token, account.domain)
+                if (token.isNotBlank()) {
+                    prefs.saveAccount(
+                        account.address,
+                        account.password,
+                        account.accountId,
+                        token,
+                        account.domain,
+                        account.provider,
+                        account.transport,
+                    )
                     onAccountSwitched()
                 }
             }
@@ -771,11 +784,18 @@ class MainActivity : AppCompatActivity() {
         }
         addressView.text = prefs.address
         val saved = prefs.address.orEmpty()
+        val savedAccount = prefs.currentAccount()
+        // A direct account must open without waiting for our platform's domain endpoint.
+        if (savedAccount != null && Providers.of(savedAccount).id != "platform") {
+            loadMessages(silent = false)
+            return
+        }
         io.execute {
             try {
-                val domains = runCatching { DomainStore.refresh(prefs) }.getOrElse { DomainStore.live(prefs) }
+                val domains = MailService.domains(prefs)
                 val savedDomain = saved.substringAfterLast('@', "").lowercase()
-                if (domains.isNotEmpty() && savedDomain !in domains) {
+                val directDomain = savedAccount?.let { Providers.of(it).id != "platform" } == true
+                if (!directDomain && domains.isNotEmpty() && savedDomain !in domains) {
                     ui { createAccount(forceNew = true) }
                 } else {
                     ui { loadMessages(silent = false) }
@@ -792,52 +812,12 @@ class MainActivity : AppCompatActivity() {
     ) {
         showProgress(true)
         addressView.text = getString(R.string.creating)
-        val previousId = prefs.accountId
-        val previousToken = prefs.token
         io.execute {
             try {
-                if (forceNew && previousId != null && previousToken != null) {
-                    runCatching { Api.deleteAccount(previousToken, previousId) }
-                }
-                val domains = runCatching { DomainStore.refresh(prefs) }.getOrElse { DomainStore.live(prefs) }
-                if (domains.isEmpty()) throw IllegalStateException(getString(R.string.no_domains))
-                val candidates = DomainStore.candidates(domains, preferredDomain, prefs.domain, forceNew)
-                if (candidates.isEmpty()) throw IllegalStateException(getString(R.string.no_domains))
-
-                var address = ""
-                var password = ""
-                var accountId = ""
-                var chosenDomain = ""
-                var providerId = ""
-                var failure: Throwable? = null
-                var success = false
-                for (domain in candidates.take(6)) {
-                    for (attempt in 0 until 2) {
-                        address = randomLocalPart() + "@" + domain
-                        password = randomPassword()
-                        try {
-                            val created = Api.createAccountInfo(address, password)
-                            accountId = created.address
-                            providerId = created.provider.ifBlank { Providers.forDomain(domain)?.id.orEmpty() }
-                            chosenDomain = domain
-                            success = true
-                            failure = null
-                            break
-                        } catch (e: ApiException) {
-                            failure = e
-                            if (e.status == 429 || e.status == 0) throw e
-                            if (e.status != 422 && e.status != 409) throw e
-                        }
-                    }
-                    if (success) break
-                }
-                if (!success) throw failure ?: IllegalStateException(getString(R.string.create_failed))
-
-                val token = Api.login(address, password)
-                prefs.saveAccount(address, password, accountId, token, chosenDomain, providerId)
+                val created = MailService.createAccount(prefs, preferredDomain, forceNew)
                 ui {
                     showProgress(false)
-                    addressView.text = address
+                    addressView.text = created.address
                     snackbar(getString(R.string.new_address_created))
                     loadMessages(silent = false)
                 }
@@ -845,7 +825,15 @@ class MainActivity : AppCompatActivity() {
                 ui {
                     showProgress(false)
                     addressView.text = prefs.address ?: getString(R.string.address_label)
-                    if (prefs.hasAccount) snackbar(describe(t)) else showError(getString(R.string.create_failed))
+                    if (t is ProviderFailoverException) {
+                        showFailover(t)
+                    } else if (prefs.hasAccount) {
+                        snackbar(describe(t))
+                    } else {
+                        val message =
+                            if (t is AllProvidersFailedException) R.string.provider_chain_failed else R.string.create_failed
+                        showError(getString(message), R.string.retry) { createAccount(forceNew = true) }
+                    }
                 }
             }
         }
@@ -862,6 +850,20 @@ class MainActivity : AppCompatActivity() {
         cancelServerRetry()
 
         io.execute {
+            val cachedAtStart = if (all.isEmpty()) MessageCache.load(this, prefs.address.orEmpty()) else emptyList()
+            if (cachedAtStart.isNotEmpty()) {
+                ui {
+                    if (loading) {
+                        // Offline-first: the last inbox is readable while the network answers.
+                        showProgress(false)
+                        all.clear()
+                        all.addAll(cachedAtStart)
+                        bindCategoryFilters()
+                        applyFilter()
+                        updateSubtitle()
+                    }
+                }
+            }
             try {
                 val list = fetchMessages()
                 MessageCache.save(this, prefs.address.orEmpty(), list)
@@ -878,6 +880,24 @@ class MainActivity : AppCompatActivity() {
                     MailWidget.update(this@MainActivity)
                 }
             } catch (t: Throwable) {
+                if (t is ProviderFailoverException) {
+                    val cached = if (all.isEmpty()) MessageCache.load(this, prefs.address.orEmpty()) else emptyList()
+                    ui {
+                        loading = false
+                        swipe.isRefreshing = false
+                        showProgress(false)
+                        if (cached.isNotEmpty()) {
+                            // Keep the last known inbox readable while asking about the provider switch.
+                            all.clear()
+                            all.addAll(cached)
+                            bindCategoryFilters()
+                            applyFilter()
+                            updateSubtitle()
+                        }
+                        showFailover(t)
+                    }
+                    return@execute
+                }
                 if (SessionRecovery.isDeadSession(t)) {
                     ui {
                         loading = false
@@ -901,7 +921,8 @@ class MainActivity : AppCompatActivity() {
                         applyFilter()
                         updateSubtitle()
                         snackbar(describe(t))
-                    } else if (silent && all.isNotEmpty()) {
+                    } else if (all.isNotEmpty()) {
+                        // A failed refresh must not replace readable cached mail with an error screen.
                         snackbar(describe(t))
                     } else {
                         showError(describe(t))
@@ -915,7 +936,50 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun fetchMessages(): List<MailSummary> = withFreshToken(prefs) { Api.messages(it) }
+    private fun fetchMessages(): List<MailSummary> {
+        val account = prefs.currentAccount() ?: throw ApiException(401, "no account")
+        return MailService.messages(prefs, account)
+    }
+
+    private var failoverShown = false
+
+    /**
+     * The provider failed, but the address and its mail are still valid data. Offer the next provider
+     * explicitly and say that the address will change; never switch silently.
+     */
+    private fun showFailover(failure: ProviderFailoverException) {
+        if (failoverShown) return
+        failoverShown = true
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.failover_title)
+            .setMessage(
+                getString(
+                    R.string.failover_message,
+                    failure.fromName,
+                    failure.toName,
+                    failure.address,
+                ),
+            ).setNegativeButton(R.string.failover_keep) { _, _ -> failoverShown = false }
+            .setPositiveButton(getString(R.string.failover_switch, failure.toName)) { _, _ ->
+                io.execute {
+                    val result = runCatching { MailService.switchTo(prefs, failure.toId) }
+                    ui {
+                        failoverShown = false
+                        result
+                            .onSuccess { account ->
+                                all.clear()
+                                adapter.submit(emptyList())
+                                addressView.text = account.address
+                                bindCategoryFilters()
+                                updateSubtitle()
+                                snackbar(getString(R.string.failover_switched, account.address))
+                                loadMessages(silent = false)
+                            }.onFailure { snackbar(getString(R.string.failover_failed)) }
+                    }
+                }
+            }.setCancelable(false)
+            .show()
+    }
 
     /**
      * The stored account is gone from the server (mail.tm purges idle accounts and retires domains), so the
@@ -1077,23 +1141,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun confirmDeleteAccount() {
         Dialogs.confirmDelete(this, R.string.confirm_delete_account, R.string.delete) {
-            val token = prefs.token
-            val accountId = prefs.accountId
-            prefs.clearAccount()
+            val account = prefs.currentAccount()
             all.clear()
             adapter.submit(emptyList())
             updateSubtitle()
-            if (token != null && accountId != null) {
-                io.execute { runCatching { Api.deleteAccount(token, accountId) } }
+            io.execute {
+                if (account != null) runCatching { MailService.deleteAccount(prefs, account) }
+                prefs.clearAccount()
+                ui { snackbar(getString(R.string.account_deleted)) }
             }
-            snackbar(getString(R.string.account_deleted))
         }
     }
 
     private fun chooseDomain() {
         io.execute {
             try {
-                val domains = runCatching { DomainStore.refresh(prefs) }.getOrElse { DomainStore.live(prefs) }
+                val domains = MailService.domains(prefs)
                 ui {
                     if (domains.isEmpty()) {
                         snackbar(getString(R.string.no_domains))
@@ -1209,24 +1272,40 @@ class MainActivity : AppCompatActivity() {
             }
         column.addView(loading)
         Thread {
-            val result = runCatching { Api.providers() }
-            ui {
-                column.removeAllViews()
-                result
-                    .onSuccess { providers ->
-                        if (providers.isEmpty()) {
-                            column.addView(TextView(this).apply { text = getString(R.string.provider_status_empty) })
-                        } else {
-                            providers.forEach { column.addView(providerRow(it)) }
-                        }
-                    }.onFailure {
-                        column.addView(
-                            TextView(this).apply {
-                                text = getString(R.string.provider_status_failed)
-                                setTextColor(Color.RED)
-                            },
+            try {
+                // Local capability check: no platform endpoint is required just to list providers.
+                val providers =
+                    Providers.selectable().map { provider ->
+                        val domains = runCatching { provider.availableDomains() }.getOrNull()
+                        val health =
+                            when {
+                                domains == null -> ProviderHealth.DOWN
+                                provider.id == "mail.tm" && domains.isEmpty() -> ProviderHealth.DOWN
+                                else -> ProviderHealth.WORKING
+                            }
+                        ProviderStatus(
+                            id = provider.id,
+                            name = provider.displayName,
+                            status = health.name.lowercase(),
+                            active = health == ProviderHealth.WORKING,
+                            latencyMs = null,
+                            error = null,
+                            domains = domains.orEmpty(),
                         )
                     }
+                ui {
+                    column.removeAllViews()
+                    if (providers.isEmpty()) {
+                        column.addView(TextView(this).apply { text = getString(R.string.provider_status_empty) })
+                    } else {
+                        providers.forEach { column.addView(providerRow(it)) }
+                    }
+                }
+            } catch (_: Throwable) {
+                ui {
+                    column.removeAllViews()
+                    column.addView(TextView(this).apply { text = getString(R.string.provider_status_failed) })
+                }
             }
         }.start()
     }
@@ -1276,21 +1355,7 @@ class MainActivity : AppCompatActivity() {
     private fun providerName(): String {
         val bound = prefs.provider
         if (bound.isNotBlank()) return Providers.displayName(bound)
-        return Providers.forAddress(prefs.address)?.displayName ?: Providers.displayName(null)
-    }
-
-    private fun randomLocalPart(): String {
-        val chars = "abcdefghijklmnopqrstuvwxyz0123456789"
-        val builder = StringBuilder("user")
-        repeat(6) { builder.append(chars[Random.nextInt(chars.length)]) }
-        return builder.toString()
-    }
-
-    private fun randomPassword(): String {
-        val chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%"
-        val builder = StringBuilder()
-        repeat(14) { builder.append(chars[Random.nextInt(chars.length)]) }
-        return builder.toString()
+        return Providers.displayName(prefs.address?.substringAfter('@', ""))
     }
 
     private companion object {

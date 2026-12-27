@@ -33,13 +33,13 @@
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>
     <string name="about">О приложении</string>
-    <string name="about_text">Чистый временный ящик без рекламы на основе публичного сервиса mail.tm. Без рекламы, трекеров и аналитики — адрес и пароль не покидают устройство.</string>
+    <string name="about_text">Чистый временный ящик без рекламы с независимыми провайдерами: Guerrilla Mail, mail.tm и платформа TempMail Pro. Без рекламы, трекеров и аналитики — адрес и сохранённые сообщения остаются на устройстве.</string>
     <string name="back">Назад</string>
     <string name="about_tagline">Временный ящик без рекламы и трекеров</string>
     <string name="about_what_title">Что это за приложение?</string>
     <string name="step_number">%1$d</string>
     <string name="about_how_title">Как это работает</string>
-    <string name="about_how_step_1">При первом запуске приложение создаёт случайный адрес в публичном сервисе mail.tm.</string>
+    <string name="about_how_step_1">При первом запуске приложение создаёт случайный адрес у первого доступного провайдера, начиная с Guerrilla Mail.</string>
     <string name="about_how_step_2">Используйте этот адрес для регистрации где угодно — письма приходят в приложение за секунды.</string>
     <string name="about_how_step_3">Адрес и пароль хранятся в зашифрованном виде на устройстве. Удалите адрес в любой момент — письма удалятся вместе с ним.</string>
     <string name="about_links_title">Наши ссылки</string>
@@ -269,4 +269,11 @@
     <string name="security_blocked_close">Закрыть</string>
     <string name="error_message_gone">Этого письма больше нет на сервере — возможно, оно удалено или устарело</string>
     <string name="mail_private">Новое письмо — откройте приложение</string>
+    <string name="failover_title">Провайдер недоступен</string>
+    <string name="failover_message">%1$s недоступен. %2$s может создать новый адрес. Текущий адрес %3$s и его письма сохранены.</string>
+    <string name="failover_switch">Перейти на %1$s</string>
+    <string name="failover_keep">Оставить текущий</string>
+    <string name="failover_switched">Новый адрес: %1$s. Предыдущий адрес и его письма сохранены.</string>
+    <string name="failover_failed">Не удалось перейти на другого провайдера. Повторите попытку.</string>
+    <string name="provider_chain_failed">Ни один провайдер не смог создать адрес. Проверьте соединение и повторите попытку.</string>
 </resources>

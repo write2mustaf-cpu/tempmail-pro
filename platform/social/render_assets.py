@@ -15,8 +15,8 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).resolve().parent
 ICON = ROOT / "platform/web/assets/icon-512.png"
-SITE = "https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/site/"
-APK = "https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/downloads/android/latest.apk"
+SITE = "https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/site/"
+APK = "https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/downloads/android/latest.apk"
 BOT = "https://t.me/to6support13BOT"
 
 BRAND = (103, 80, 164)

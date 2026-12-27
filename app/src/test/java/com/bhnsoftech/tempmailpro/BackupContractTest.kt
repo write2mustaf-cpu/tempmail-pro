@@ -65,7 +65,8 @@ class BackupContractTest {
         assertTrue("the jobs follow the restored settings", main.contains("MailPoll.sync(this)"))
         assertTrue(main.contains("Cleanup.sync(this)"))
         assertTrue(main.contains("private fun signIn(account: SavedAccount)"))
-        assertTrue(main.contains("prefs.saveAccount(account.address, account.password, account.accountId, token, account.domain)"))
+        assertTrue(main.contains("prefs.saveAccount("))
+        assertTrue("the restored transport is kept", main.contains("account.transport,"))
     }
 
     @Test

@@ -9,6 +9,10 @@ object RetryPolicy {
     val DELAYS_MS = longArrayOf(2_000L, 5_000L, 10_000L)
     const val MAX_RETRY_AFTER_MS = 30_000L
 
+    /** Tests replace this so a retry test does not wait for the real backoff. */
+    @Volatile
+    internal var pause: (Long) -> Unit = { Thread.sleep(it) }
+
     fun retryable(error: ApiException): Boolean = error.status == 429 || error.status >= 500
 
     fun delayMillis(

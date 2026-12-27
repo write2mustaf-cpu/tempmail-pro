@@ -31,15 +31,7 @@ internal object InboxFetch {
         account: SavedAccount,
     ): Result {
         var current = accounts
-        val onFresh: (String) -> Unit = { fresh -> current = SavedAccounts.withToken(current, account.address, fresh) }
-        val attempt =
-            runCatching {
-                withFreshToken(
-                    token = account.token,
-                    reLogin = { Api.login(account.address, account.password) },
-                    onFresh = onFresh,
-                ) { token -> Api.messages(token) }
-            }
+        val attempt = runCatching { MailService.messages(prefs, account) }
         attempt.getOrNull()?.let { messages ->
             return Result(messages, SavedAccounts.withDead(current, account.address, false))
         }
@@ -54,8 +46,9 @@ internal object InboxFetch {
         val recovered =
             runCatching { SessionRecovery.recover(prefs) }.getOrNull()
                 ?: return Result(null, SavedAccounts.withDead(current, account.address, true), failure)
-        val token = prefs.token ?: return Result(null, current, failure)
-        val retried = runCatching { Api.messages(token) }.getOrNull() ?: return Result(null, current, failure)
-        return Result(retried, SavedAccounts.withDead(prefs.accounts, recovered, false))
+        current = SavedAccounts.withDead(prefs.accounts, recovered, false)
+        val freshAccount = SavedAccounts.find(current, recovered) ?: return Result(null, current, failure)
+        val retried = runCatching { MailService.messages(prefs, freshAccount) }.getOrNull() ?: return Result(null, current, failure)
+        return Result(retried, current)
     }
 }

@@ -3,11 +3,23 @@ package com.bhnsoftech.tempmailpro
 import android.app.Application
 import android.app.LocaleManager
 import android.os.Build
+import android.os.StrictMode
 import com.google.android.material.color.DynamicColors
 
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.DEBUG) {
+            StrictMode.setThreadPolicy(
+                StrictMode.ThreadPolicy
+                    .Builder()
+                    .detectNetwork()
+                    .detectDiskReads()
+                    .detectDiskWrites()
+                    .penaltyLog()
+                    .build(),
+            )
+        }
         if (!SecurityGuard.enforce(this)) return
         DynamicColors.applyToActivitiesIfAvailable(this)
 
@@ -21,6 +33,8 @@ class App : Application() {
             LocaleSettings.apply(prefs.language)
         }
         SecurityGuard.assessInBackground(this)
+        // Bundled config is read without a network; the remote copy is refreshed on its own thread.
+        RemoteConfig.ensure(this)
         RemoteConfig.refresh(this)
     }
 

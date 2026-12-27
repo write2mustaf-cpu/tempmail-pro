@@ -5,7 +5,7 @@
 - **Name:** TempMail Pro — بريد مؤقت
 - **Username:** `TempMailProAr` (fallback: `TempMailProApp`)
 - **Category:** Software / Internet service
-- **Website:** https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/site/
+- **Website:** https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/site/
 - **Profile image:** `platform/social/profile-1024.png`
 - **Cover image:** `platform/social/cover-1500x500.png`
 
@@ -15,8 +15,8 @@
 بريد مؤقت عربي سريع بلا حساب ولا إعلانات.
 موقع ويب متجاوب + تطبيق Android + بوت تيليجرام، على نفس المنصة والخدمات الخلفية.
 
-الموقع: https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/site/
-التطبيق: https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/downloads/android/latest.apk
+الموقع: https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/site/
+التطبيق: https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/downloads/android/latest.apk
 البوت: https://t.me/to6support13BOT
 ```
 
@@ -30,8 +30,8 @@
 ✅ بوت تيليجرام عربي/إنجليزي
 ✅ خدمات خلفية Docker تعمل على نفس المنصة
 
-الموقع: https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/site/
-التطبيق: https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/downloads/android/latest.apk
+الموقع: https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/site/
+التطبيق: https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/downloads/android/latest.apk
 البوت: https://t.me/to6support13BOT
 
 #TempMail #Email #Privacy #Android #Telegram

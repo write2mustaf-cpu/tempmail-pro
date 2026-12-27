@@ -287,19 +287,19 @@ the same key, so newer versions install over older ones without losing your save
 
 <div align="center">
 
-### ⬇️ أحدث إصدار: **1.10.2**
+### ⬇️ أحدث إصدار: **1.10.11**
 
 | | |
 | :--- | :--- |
-| **الملف** | [`TempMailPro-1.10.2.apk`](https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.2/TempMailPro-1.10.2.apk) |
-| **الحجم** | 32,802,481 بايت (32.80 ميجابايت) |
-| **SHA-256** | `70ab1491df42e0f1d625b9e90aee33df9dfe57e059c2b96089e522cb24dd1997` — ونفسه في ملف [`SHA256SUMS`](https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.2/SHA256SUMS) المرفق مع الإصدار |
+| **الملف** | [`TempMailPro-1.10.11.apk`](https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.11/TempMailPro-1.10.11.apk) |
+| **الحجم** | 32,894,294 بايت (31.37 ميجابايت) |
+| **SHA-256** | `df8851f5e7af9a07509702ad99b54b7b3451f7268d15985f4646303840c46ec5` — ونفسه في ملف [`SHA256SUMS`](https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.11/SHA256SUMS) المرفق مع الإصدار |
 | **بيانات التحديث** | يقرأ التطبيق [`الإصدارات`](https://api.github.com/repos/write2mustaf-cpu/tempmail-pro/releases/latest) مباشرة؛ وملف `version.json` مرفق للتحقق اليدوي والأدوات |
 | **التوقيع** | موقّع بمفتاح الإصدار الرسمي (CN=TempMail Pro) |
 | **المتطلبات** | Android 8.0+ · APK عالمي |
-| **Appteka** | [TempMail Pro 1.10.2](https://appteka.store/app/f7br353472) — نفس APK الموقّع، 6 لقطات شاشة، ومطابقة SHA-256 |
+| **Appteka** | [TempMail Pro 1.10.11](https://appteka.store/app/0ffr354250) — نفس APK الموقّع، 8 لقطات شاشة، ومطابقة SHA-256 |
 
-<a href="https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.2/TempMailPro-1.10.2.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.10.2-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.10.2"></a>
+<a href="https://github.com/write2mustaf-cpu/tempmail-pro/releases/download/v1.10.11/TempMailPro-1.10.11.apk"><img src="https://img.shields.io/badge/%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20APK%201.10.11-2ea043?style=for-the-badge&logo=android&logoColor=white" alt="تحميل APK 1.10.11"></a>
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/%D8%B5%D9%81%D8%AD%D8%A9%20%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-6750A4?style=for-the-badge&logo=github" alt="صفحة الإصدار"></a>
 
 </div>
@@ -795,12 +795,12 @@ cd tempmail-pro
 
 | الهدف | الرابط العام | ما يحدث فعليًا |
 | :--- | :--- | :--- |
-| الموقع | [`/site/`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/site/) | تجميع `platform/web/` في نسخة مؤرَّخة، التحقق من الملفات، وحساب بصمة SHA-256 |
+| الموقع | [`/site/`](https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/site/) | تجميع `platform/web/` في نسخة مؤرَّخة، التحقق من الملفات، وحساب بصمة SHA-256 |
 | الموقع عبر المستودع | [write2mustaf-cpu.github.io/tempmail-pro](https://write2mustaf-cpu.github.io/tempmail-pro/) | نشر تلقائي لمجلد `platform/web/` عبر GitHub Pages، ويقرأ عنوان الـAPI من متغيّر المستودع `TEMPMAIL_API_BASE` |
-| تطبيق Android | [`/downloads/android/TempMailPro-1.10.2.apk`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/downloads/android/TempMailPro-1.10.2.apk) | بناء APK موقّع من شفرة Kotlin داخل حاوية JDK، ثم التحقق من التوقيع والبصمة وبنية الـ APK قبل النشر |
+| تطبيق Android | [`/downloads/android/TempMailPro-1.10.2.apk`](https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/downloads/android/TempMailPro-1.10.2.apk) | بناء APK موقّع من شفرة Kotlin داخل حاوية JDK، ثم التحقق من التوقيع والبصمة وبنية الـ APK قبل النشر |
 | الخدمات الخلفية | [work-2](https://work-2-vhmserxphhsemrey.prod-runtime.all-hands.dev) | `docker pull` ثم `docker run` مع متغيّرات البيئة والمنفذ 12001، ثم فحص `/healthz` |
-| لوحة النشر | [`/deploy/`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/deploy/) | حالة كل هدف، السجلات، إعادة البناء، وإدارة الإصدارات |
-| واجهة API | [`/api/v1/mail`](https://work-1-vhmserxphhsemrey.prod-runtime.all-hands.dev/api/v1/mail/domains) | واجهة بريد موحّدة بين الموقع والتطبيق بنفس عقد mail.tm |
+| لوحة النشر | [`/deploy/`](https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/deploy/) | حالة كل هدف، السجلات، إعادة البناء، وإدارة الإصدارات |
+| واجهة API | [`/api/v1/mail`](https://work-1-vgwgdramfhdvipuh.prod-runtime.all-hands.dev/api/v1/mail/domains) | واجهة بريد موحّدة بين الموقع والتطبيق بنفس عقد mail.tm |
 
 **واجهات النطاقات والموثوقية (إضافية ومتوافقة مع العملاء الحاليين):**
 

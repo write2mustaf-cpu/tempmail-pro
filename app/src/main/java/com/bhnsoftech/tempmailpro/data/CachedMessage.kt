@@ -19,4 +19,7 @@ data class CachedMessage(
     @ColumnInfo(name = "hasAttachments") val hasAttachments: Boolean,
     @ColumnInfo(name = "createdAt") val createdAt: Long,
     @ColumnInfo(name = "cachedAt") val cachedAt: Long,
+    @ColumnInfo(name = "text") val text: String = "",
+    @ColumnInfo(name = "html") val html: String = "",
+    @ColumnInfo(name = "attachmentsJson") val attachmentsJson: String = "",
 )

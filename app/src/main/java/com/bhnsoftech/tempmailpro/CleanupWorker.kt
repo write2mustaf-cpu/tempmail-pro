@@ -22,23 +22,12 @@ class CleanupWorker(
 
         var accounts = prefs.accounts
         accounts.forEach { account ->
-            var current = accounts
-            val messages =
-                runCatching {
-                    withFreshToken(
-                        token = account.token,
-                        reLogin = { Api.login(account.address, account.password) },
-                        onFresh = { fresh -> current = SavedAccounts.withToken(current, account.address, fresh) },
-                    ) { token -> Api.messages(token) }
-                }.getOrNull() ?: run {
-                    accounts = current
-                    return@forEach
-                }
+            val messages = runCatching { MailService.messages(prefs, account) }.getOrNull() ?: return@forEach
             val due = AutoDelete.due(messages, System.currentTimeMillis(), hours)
-            due.forEach { message -> runCatching { Api.deleteMessage(account.token, message.id) } }
+            due.forEach { message -> runCatching { MailService.deleteMessage(prefs, account, message.id) } }
             val left = messages.filterNot { message -> due.any { it.id == message.id } }
-            current = SavedAccounts.withUnread(current, account.address, MailAlerts.unread(left))
-            accounts = current
+            // MailService may have refreshed the token, so merge into the latest list.
+            accounts = SavedAccounts.withUnread(prefs.accounts, account.address, MailAlerts.unread(left))
         }
         prefs.accounts = accounts
         return Result.success()

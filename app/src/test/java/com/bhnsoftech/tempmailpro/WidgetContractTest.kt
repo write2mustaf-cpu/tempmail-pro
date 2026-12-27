@@ -99,7 +99,7 @@ class WidgetContractTest {
 
         val worker = File(source, "WidgetSyncWorker.kt").readText()
         assertTrue(worker.contains("InboxFetch.fetch(prefs, accounts, account)"))
-        assertTrue(File(source, "InboxFetch.kt").readText().contains("Api.messages(token)"))
+        assertTrue(File(source, "InboxFetch.kt").readText().contains("MailService.messages(prefs, account)"))
         assertTrue(worker.contains("SavedAccounts.withUnread("))
         assertTrue(worker.contains("MailWidget.update(context)"))
 

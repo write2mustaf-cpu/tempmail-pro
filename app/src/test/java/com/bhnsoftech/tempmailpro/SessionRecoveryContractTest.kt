@@ -24,17 +24,19 @@ class SessionRecoveryContractTest {
     fun theReplacementUsesFreshDomainsNotTheCache() {
         assertTrue("the inbox asks the shared recovery", main.contains("SessionRecovery.recover(prefs)"))
         val recovery = File("src/main/java/com/bhnsoftech/tempmailpro/SessionRecovery.kt").readText()
-        assertTrue(recovery.contains("DomainStore.refresh(prefs)"))
-        assertTrue("the old domain must be skipped", recovery.contains("candidate(domains, deadDomain"))
-        assertTrue(recovery.contains("prefs.address?.substringAfter('@', \"\")"))
+        assertTrue("recovery delegates to the provider service", recovery.contains("MailService.recover(prefs)"))
+        val service = File("src/main/java/com/bhnsoftech/tempmailpro/MailService.kt").readText()
+        assertTrue(service.contains("DomainStore.refresh(prefs)"))
+        assertTrue("the old address stays in the list", service.contains("preferredDomain = old?.domain"))
     }
 
     @Test
     fun theReplacementIsRegisteredAndStored() {
         val recovery = File("src/main/java/com/bhnsoftech/tempmailpro/SessionRecovery.kt").readText()
-        assertTrue(recovery.contains("Api.createAccount(address, password)"))
-        assertTrue(recovery.contains("Api.login(address, password)"))
-        assertTrue(recovery.contains("prefs.saveAccount(address, password, accountId, token"))
+        assertTrue(recovery.contains("MailService.recover(prefs)"))
+        val service = File("src/main/java/com/bhnsoftech/tempmailpro/MailService.kt").readText()
+        assertTrue(service.contains("provider.create(candidate"))
+        assertTrue("the service stores the new address", service.contains("prefs.saveAccount("))
     }
 
     @Test
